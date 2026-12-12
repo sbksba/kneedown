@@ -46,6 +46,7 @@ The web page picks up new data on reload; no restart needed.
 | `SEED_DEMO` | `false` (`true` in compose) | Load the demo session when the database does not exist yet. |
 | `LIVE_SOURCE` | `pulselive` | `pulselive` polls motogp.com during sessions, `off` disables it, `sim:<session id>` replays a stored session as a live feed. |
 | `LIVE_SIM_SPEED` | `1` | Speed of the simulated feed. |
+| `PIT_SHARE` | on | `off` turns off sharing a live track day with the pits (`/api/pit`). Rooms are in memory only, at most 500 at once. |
 | `PORT` | `8000` | |
 | `MOTOGP_DB` | `/data/motogp.db` | |
 | `CIRCUITS_DIR` | `/app/circuits` | Bundled layouts; imported layouts override them. |
@@ -60,4 +61,4 @@ docker exec motogp sh -c 'cp /data/motogp.db /data/backup-$(date +%F).db'
 
 ## Public deployment
 
-Any host that runs a container and keeps a volume works (a small VM, Fly.io, Railway, Render with a disk...). Put it behind HTTPS (the host's proxy, or Caddy/Traefik) before enabling `IMPORT_TOKEN`: the token travels in a header. Behind nginx, turn off buffering for `/api/live/stream` (`proxy_buffering off;`) and allow WebSocket upgrades on `/api/live/ingest`; the page falls back on polling if the stream is buffered.
+Any host that runs a container and keeps a volume works (a small VM, Fly.io, Railway, Render with a disk...). Put it behind HTTPS (the host's proxy, or Caddy/Traefik) before enabling `IMPORT_TOKEN`: the token travels in a header. HTTPS is also what lets phones use their GPS for live track-day timing. Behind nginx, turn off buffering for `/api/live/stream` and `/api/pit/*/stream` (`proxy_buffering off;`) and allow WebSocket upgrades on `/api/live/ingest`; the page falls back on polling if the stream is buffered.

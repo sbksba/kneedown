@@ -63,7 +63,20 @@ support.
 - **Needs.** HTTPS (or `localhost`), location permission for the site, and the page kept open. The screen is kept on with the Screen Wake Lock API where the browser supports it. Browsers stop sending positions to a page whose screen is off or which is in the background.
 - **Try it at home.** *Replay a file as live* feeds a GPX, VBO, NMEA or GPS CSV file through the same live timing at ×1, ×10 or ×30.
 
-Nothing leaves the device: positions go from the browser's geolocation API straight to the Rust timing code compiled to WebAssembly (`crates/core/src/trackday_live.rs`).
+Nothing leaves the device unless you share with the pits (below): positions go from the browser's geolocation API straight to the Rust timing code compiled to WebAssembly (`crates/core/src/trackday_live.rs`).
+
+### Sharing with the pits
+
+![The pits following a rider, synthetic data](screens/pit-view-en.png)
+
+While timing live, **Share with the pits** opens a short-lived room on the Kneedown server that serves the app, and shows a link and a QR code. Friends open it on their phone or laptop and follow the rider: running lap time, delta, sectors, last and best laps, speed, the laps table and the position on the map (2D or ISO).
+
+![The link and QR code on the rider's phone](screens/pit-share-en.png)
+
+- **How it travels.** The rider's phone sends one small update (a few hundred bytes, the layout only once) at most every second, one request at a time. On a weak network, updates are skipped rather than queued, and the pits see "last update N s ago" while the lap timer keeps running. Viewers follow with Server-Sent Events.
+- **Privacy.** Sharing is opt-in, per session. The room id and its write key are 128-bit random values; only the rider's phone has the key. Rooms live **in memory only**: nothing goes to the database or the logs. A room ends when the rider stops sharing or stops the session, after 30 minutes without updates, or after 12 hours. Anyone with the link can follow until then.
+- **Hosting.** This is the one part of My track day that needs a server: the app must be served by a Kneedown server (the container), reachable from the phones. A browser page cannot act as a server, and phone-to-phone WebRTC would still need a signalling server, plus a relay (TURN) on most mobile networks. `PIT_SHARE=off` turns it off ([DEPLOY.md](DEPLOY.md)).
+- **API.** `POST /api/pit` opens a room (`{room, key}`); `POST /api/pit/{room}` with header `x-pit-key` sends an update (`PitUpdate` in `crates/core/src/pit.rs`); `DELETE` the same URL closes it; `GET /api/pit/{room}` returns the latest update and `/stream` follows it.
 
 ### Other live sources, checked in December 2026
 
