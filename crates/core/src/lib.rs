@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod replay;
 pub mod stints;
+pub mod track;
 pub use stints::{Stint, build_stints};
 
 /// One lap from Dorna's Analysis PDF.
