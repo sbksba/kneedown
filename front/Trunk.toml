@@ -1,0 +1,7 @@
+[build]
+target = "index.html"
+dist = "dist"
+
+# `trunk serve` forwards API calls to a local motogp-api on :8000
+[[proxy]]
+backend = "http://127.0.0.1:8000/api/"

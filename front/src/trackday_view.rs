@@ -1,0 +1,430 @@
+//! "My track day": for amateur riders. Files are read and analysed in the
+//! browser (WASM); sessions stay on this device (localStorage) and can be
+//! exported to a file. Nothing is uploaded.
+
+use leptos::{prelude::*, task::spawn_local};
+use motogp_core::{
+    Lap, fmt_lap,
+    replay::EQUAL_SPLITS,
+    track::Track,
+    trackday::{StoredSession, TdError, analyse, parse},
+};
+use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::JsFuture;
+
+use crate::{
+    LapChart, MapTools,
+    i18n::{I18n, use_i18n},
+    rider_colour,
+    track_view::{MapView, SessionTrack, TrackReplay},
+};
+
+const STORE_KEY: &str = "kneedown.sessions.v1";
+const ME: u32 = 1;
+
+fn storage() -> Option<web_sys::Storage> {
+    web_sys::window()?.local_storage().ok().flatten()
+}
+
+fn load_all() -> Vec<StoredSession> {
+    storage()
+        .and_then(|s| s.get_item(STORE_KEY).ok().flatten())
+        .and_then(|j| serde_json::from_str(&j).ok())
+        .unwrap_or_default()
+}
+
+fn save_all(v: &[StoredSession], i: I18n) -> Result<(), String> {
+    let s = storage().ok_or_else(|| i.t("td.err.storage"))?;
+    let json = serde_json::to_string(v).map_err(|e| e.to_string())?;
+    s.set_item(STORE_KEY, &json).map_err(|_| i.t("td.err.full"))
+}
+
+fn new_id() -> String {
+    format!(
+        "{:x}{:04x}",
+        js_sys::Date::now() as u64,
+        (js_sys::Math::random() * 65536.0) as u32
+    )
+}
+
+fn download(name: &str, text: &str) {
+    let parts = js_sys::Array::of1(&wasm_bindgen::JsValue::from_str(text));
+    let opts = web_sys::BlobPropertyBag::new();
+    opts.set_type("application/json");
+    let Ok(blob) = web_sys::Blob::new_with_str_sequence_and_options(&parts, &opts) else {
+        return;
+    };
+    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else {
+        return;
+    };
+    if let Some(doc) = web_sys::window().and_then(|w| w.document())
+        && let Ok(a) = doc.create_element("a")
+    {
+        let a: web_sys::HtmlAnchorElement = a.unchecked_into();
+        a.set_href(&url);
+        a.set_download(name);
+        a.click();
+    }
+    let _ = web_sys::Url::revoke_object_url(&url);
+}
+
+async fn read(file: web_sys::File, i: I18n) -> Result<(String, String), String> {
+    let text = JsFuture::from(file.text())
+        .await
+        .map_err(|_| i.t("td.err.read"))?;
+    Ok((
+        file.name(),
+        text.as_string().ok_or_else(|| i.t("td.err.text"))?,
+    ))
+}
+
+fn td_error(i: I18n, e: &TdError) -> String {
+    match e {
+        TdError::Unrecognised => i.t("tdx.Unrecognised"),
+        TdError::TooFewPoints { format, n } => i.tf(
+            "tdx.TooFewPoints",
+            &[("format", format.to_string()), ("n", n.to_string())],
+        ),
+        TdError::NeverFast => i.t("tdx.NeverFast"),
+        TdError::NoFinishLine => i.t("tdx.NoFinishLine"),
+        TdError::NoFullLap => i.t("tdx.NoFullLap"),
+        TdError::ShortLap => i.t("tdx.ShortLap"),
+        TdError::Vbo(what) => i.tf("tdx.Vbo", &[("what", what.to_string())]),
+    }
+}
+
+/// Turns one dropped file into a stored session (or several, for an export).
+fn ingest(
+    name: &str,
+    text: &str,
+    rider: &str,
+    circuit: &str,
+    i: I18n,
+) -> Result<Vec<StoredSession>, String> {
+    // Our own export: one session or a list.
+    if name.ends_with(".json") {
+        if let Ok(s) = serde_json::from_str::<StoredSession>(text) {
+            return Ok(vec![s]);
+        }
+        if let Ok(v) = serde_json::from_str::<Vec<StoredSession>>(text) {
+            return Ok(v);
+        }
+    }
+    let parsed = parse(text).map_err(|e| format!("{name}: {}", td_error(i, &e)))?;
+    let me = i.t("td.default_name");
+    let rider = if rider.trim().is_empty() {
+        me.as_str()
+    } else {
+        rider.trim()
+    };
+    let td = analyse(&parsed, ME, rider).map_err(|e| format!("{name}: {}", td_error(i, &e)))?;
+    if td.laps.is_empty() {
+        return Err(format!("{name}: {}", i.t("td.err.no_lap")));
+    }
+    let circuit = if circuit.trim().is_empty() {
+        name.rsplit_once('.')
+            .map_or(name, |x| x.0)
+            .replace(['_', '-'], " ")
+    } else {
+        circuit.trim().to_string()
+    };
+    Ok(vec![StoredSession::from_track_day(
+        td,
+        new_id(),
+        circuit,
+        rider.to_string(),
+    )])
+}
+
+fn best_sectors(laps: &[Lap]) -> [Option<u32>; 4] {
+    let mut b = [None; 4];
+    for l in laps.iter().filter(|l| !l.is_pit && !l.is_cancelled) {
+        for (best, sector) in b.iter_mut().zip(l.sectors_ms) {
+            if let Some(s) = sector
+                && best.is_none_or(|x| s < x)
+            {
+                *best = Some(s);
+            }
+        }
+    }
+    b
+}
+
+#[component]
+pub fn TrackDayPage(
+    map_view: ReadSignal<MapView>,
+    set_map_view: WriteSignal<MapView>,
+) -> impl IntoView {
+    let i = use_i18n();
+    let (sessions, set_sessions) = signal(load_all());
+    let (current, set_current) = signal(sessions.get_untracked().last().map(|s| s.id.clone()));
+    let (rider, set_rider) = signal(String::new());
+    let (circuit, set_circuit) = signal(String::new());
+    let (message, set_message) = signal(None::<Result<String, String>>);
+    let (pasted, set_pasted) = signal(String::new());
+    let (dragging, set_dragging) = signal(false);
+    let file_ref = NodeRef::<leptos::html::Input>::new();
+
+    let add = move |new: Vec<StoredSession>| {
+        let n = new.len();
+        let last = new.last().map(|s| s.id.clone());
+        let mut all = sessions.get_untracked();
+        for s in new {
+            all.retain(|x| x.id != s.id);
+            all.push(s);
+        }
+        match save_all(&all, i) {
+            Ok(()) => set_message.set(Some(Ok(i.tf("td.added", &[("n", n.to_string())])))),
+            Err(e) => set_message.set(Some(Err(e))),
+        }
+        set_sessions.set(all);
+        if last.is_some() {
+            set_current.set(last);
+        }
+    };
+
+    let handle_files = move |files: web_sys::FileList| {
+        let files: Vec<web_sys::File> = (0..files.length()).filter_map(|k| files.get(k)).collect();
+        let (r, c) = (rider.get_untracked(), circuit.get_untracked());
+        spawn_local(async move {
+            let mut ok = Vec::new();
+            let mut errors = Vec::new();
+            for f in files {
+                match read(f, i)
+                    .await
+                    .and_then(|(name, text)| ingest(&name, &text, &r, &c, i))
+                {
+                    Ok(v) => ok.extend(v),
+                    Err(e) => errors.push(e),
+                }
+            }
+            if !ok.is_empty() {
+                add(ok);
+            }
+            if !errors.is_empty() {
+                set_message.set(Some(Err(errors.join("\n"))));
+            }
+        });
+    };
+
+    let session = Memo::new(move |_| {
+        let id = current.get()?;
+        sessions.get().into_iter().find(|s| s.id == id)
+    });
+
+    let delete = move |id: String| {
+        let mut all = sessions.get_untracked();
+        all.retain(|s| s.id != id);
+        let _ = save_all(&all, i);
+        set_current.set(all.last().map(|s| s.id.clone()));
+        set_sessions.set(all);
+    };
+
+    view! {
+        <section class="card trackday-intro">
+            <div class="card-head">
+                <h2>{move || i.t("td.title")}</h2>
+                <span class="label">{move || i.t("td.private")}</span>
+            </div>
+            <p class="hint">
+                {move || i.t("td.intro")}
+            </p>
+            <div class="grid-2">
+                <label class="field">{move || i.t("td.name")}<input type="text" placeholder=move || i.t("td.name_ph") prop:value=rider on:input=move |e| set_rider.set(event_target_value(&e))/></label>
+                <label class="field">{move || i.t("td.circuit")}<input type="text" placeholder=move || i.t("td.circuit_ph") prop:value=circuit on:input=move |e| set_circuit.set(event_target_value(&e))/></label>
+            </div>
+            <div class="dropzone" class:over=dragging
+                on:dragover=move |e: web_sys::DragEvent| { e.prevent_default(); set_dragging.set(true); }
+                on:dragleave=move |_| set_dragging.set(false)
+                on:drop=move |e: web_sys::DragEvent| {
+                    e.prevent_default();
+                    set_dragging.set(false);
+                    if let Some(files) = e.data_transfer().and_then(|d| d.files()) { handle_files(files); }
+                }
+                on:click=move |_| { if let Some(input) = file_ref.get() { input.click(); } }>
+                <div class="drop-title">{move || i.t("td.drop")}</div>
+                <div class="label">{move || i.t("td.drop_sub")}</div>
+                <input type="file" multiple class="hidden" node_ref=file_ref
+                    on:change=move |_| { if let Some(f) = file_ref.get().and_then(|input| input.files()) { handle_files(f); } }/>
+            </div>
+            <details class="paste">
+                <summary>{move || i.t("td.paste")}</summary>
+                <textarea rows="6" placeholder="Lap\tTime\n1\t1:58.123\n2\t1:55.001" prop:value=pasted on:input=move |e| set_pasted.set(event_target_value(&e))></textarea>
+                <button class="primary" on:click=move |_| {
+                    match ingest(&i.t("td.pasted"), &pasted.get_untracked(), &rider.get_untracked(), &circuit.get_untracked(), i) {
+                        Ok(v) => { add(v); set_pasted.set(String::new()); }
+                        Err(e) => set_message.set(Some(Err(e))),
+                    }
+                }>{move || i.t("td.add_laps")}</button>
+            </details>
+            {move || message.get().map(|m| match m {
+                Ok(t) => view! { <p class="ok-line">{t}</p> }.into_any(),
+                Err(e) => view! { <pre class="error">{e}</pre> }.into_any(),
+            })}
+        </section>
+
+        {move || (!sessions.get().is_empty()).then(|| view! {
+            <section class="card">
+                <div class="card-head">
+                    <h3>{move || i.t("td.sessions")}</h3>
+                    <button class="ghost" on:click=move |_| download("kneedown-sessions.json", &serde_json::to_string_pretty(&sessions.get_untracked()).unwrap_or_default())>{move || i.t("td.export_all")}</button>
+                </div>
+                <div class="session-list">
+                    {move || {
+                        let mut v = sessions.get();
+                        v.reverse();
+                        v.into_iter().map(|s| {
+                            let id = s.id.clone();
+                            let best = s.laps.iter().filter(|l| !l.is_pit).filter_map(|l| l.lap_time_ms).min();
+                            let on = { let id = id.clone(); move || current.get().as_deref() == Some(id.as_str()) };
+                            view! {
+                                <button class="session-chip" class:on=on on:click=move |_| set_current.set(Some(id.clone()))>
+                                    <span class="chip-title">{s.circuit.clone()}</span>
+                                    <span class="label">{[s.date.clone().unwrap_or_default(), i.tf("td.laps_n", &[("n", s.laps.len().to_string())]), i.tf("td.best_x", &[("t", fmt_lap(best))])].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ")}</span>
+                                </button>
+                            }
+                        }).collect_view()
+                    }}
+                </div>
+            </section>
+        })}
+
+        {move || session.get().map(|s| view! { <SessionView s=s map_view=map_view set_map_view=set_map_view on_delete=move |id| delete(id)/> })}
+    }
+}
+
+#[component]
+fn SessionView(
+    s: StoredSession,
+    map_view: ReadSignal<MapView>,
+    set_map_view: WriteSignal<MapView>,
+    #[prop(into)] on_delete: Callback<String>,
+) -> impl IntoView {
+    let i = use_i18n();
+    let laps = s.laps.clone();
+    let clean: Vec<&Lap> = laps
+        .iter()
+        .filter(|l| !l.is_pit && !l.is_cancelled)
+        .collect();
+    let best = clean.iter().filter_map(|l| l.lap_time_ms).min();
+    let bests = best_sectors(&laps);
+    let ideal = bests
+        .iter()
+        .all(Option::is_some)
+        .then(|| bests.iter().map(|x| x.unwrap()).sum::<u32>());
+    let top = laps
+        .iter()
+        .filter_map(|l| l.top_speed_kmh)
+        .fold(0.0f32, f32::max);
+    let has_sectors = laps
+        .iter()
+        .any(|l| l.sectors_ms.iter().any(Option::is_some));
+    let track = (s.layout.len() > 10).then(|| SessionTrack {
+        track: Track::from_lon_lat(&s.id, &s.circuit, &s.layout),
+        splits: s.splits.unwrap_or(EQUAL_SPLITS),
+        splits_estimated: false,
+        note: Some(use_i18n().t("td.layout_note")),
+    });
+    let (sel, _) = signal(vec![ME]);
+    // Deleting is two clicks: the session only exists on this device.
+    let (armed, set_armed) = signal(false);
+    let id = s.id.clone();
+    let export = s.clone();
+    let chart_laps: Vec<Lap> = laps.iter().filter(|l| !l.is_pit).cloned().collect();
+    let riders: std::collections::BTreeSet<u32> = laps.iter().map(|l| l.rider_number).collect();
+    let chart_sel: Vec<u32> = riders.into_iter().take(3).collect();
+
+    view! {
+        <section class="stats">
+            <div class="stat hero">
+                <div class="label">{move || i.t("td.best")}</div>
+                <div class="value">{fmt_lap(best)}</div>
+                <div class="who">{s.circuit.clone()}{s.date.clone().map(|d| format!(" · {d}"))}</div>
+            </div>
+            <div class="stat">
+                <div class="label">{move || i.t("td.ideal")}</div>
+                <div class="value">{ideal.map(|i| fmt_lap(Some(i))).unwrap_or("–".into())}</div>
+                <div class="who">{move || match (ideal, best) { (Some(x), Some(b)) if b > x => i.tf("td.to_find", &[("s", format!("{:.3}", (b - x) as f64 / 1000.0))]), _ => i.t("td.ideal_sub") }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">{move || i.t("stats.top_speed")}</div>
+                <div class="value">{if top > 0.0 { format!("{top:.0}") } else { "–".into() }}<small>"km/h"</small></div>
+            </div>
+            <div class="stat">
+                <div class="label">{move || i.t("td.laps_len")}</div>
+                <div class="value">{format!("{}", laps.len())}<small>{s.length_m.map(|m| format!("· {:.2} km", m / 1000.0)).unwrap_or_default()}</small></div>
+            </div>
+        </section>
+
+        {track.map(|t| view! {
+            <section class="card">
+                <div class="card-head">
+                    <h2>{move || i.t("td.replay")}</h2>
+                    <div class="map-tools"><span class="label">{let src = s.source.clone(); move || i.tf("td.from", &[("f", src.clone())])}</span><MapTools map_view=map_view set_map_view=set_map_view/></div>
+                </div>
+                <TrackReplay data=t laps=laps.clone() selected=sel map_view=map_view on_toggle=|_| ()/>
+            </section>
+        })}
+
+        <section class="card">
+            <div class="card-head">
+                <h2>{move || i.t("td.laps")}</h2>
+                <div class="map-tools">
+                    <button class="ghost" on:click=move |_| download(&format!("kneedown-{}.json", export.circuit.replace(' ', "-").to_lowercase()), &serde_json::to_string_pretty(&export).unwrap_or_default())>"Export"</button>
+                    <button class="ghost danger" class:armed=armed
+                        on:click=move |_| if armed.get_untracked() { on_delete.run(id.clone()) } else { set_armed.set(true) }>
+                        {move || if armed.get() { i.t("td.delete_confirm") } else { i.t("td.delete") }}
+                    </button>
+                </div>
+            </div>
+            <table class="laps-table">
+                <thead><tr>
+                    <th>{move || i.t("td.lap")}</th><th>{move || i.t("td.run")}</th><th class="num">{move || i.t("td.time")}</th><th class="num">{move || i.t("td.delta")}</th>
+                    {has_sectors.then(|| view! { <th class="num">"S1"</th><th class="num">"S2"</th><th class="num">"S3"</th><th class="num">"S4"</th> })}
+                    <th class="num">{move || i.t("td.top")}</th>
+                </tr></thead>
+                <tbody>
+                    {laps.iter().map(|l| {
+                        let t = l.lap_time_ms;
+                        let is_best = t.is_some() && t == best;
+                        let delta = match (t, best) { (Some(t), Some(b)) if !l.is_pit && t != b => format!("+{:.3}", (t - b) as f64 / 1000.0), _ => String::new() };
+                        let sectors = l.sectors_ms;
+                        view! {
+                            <tr class:best=is_best class:pit=l.is_pit>
+                                <td>{l.lap_number}{(riders_label(&laps, l)).map(|n| view! { <span class="muted">{format!(" {n}")}</span> })}</td>
+                                <td class="muted">{l.run_number.map(|r| r.to_string()).unwrap_or_default()}{l.is_pit.then(|| i.t("td.slow"))}</td>
+                                <td class="num">{fmt_lap(t)}</td>
+                                <td class="num muted">{delta}</td>
+                                {has_sectors.then(|| (0..4).map(|k| {
+                                    let v = sectors[k];
+                                    let purple = v.is_some() && v == bests[k];
+                                    view! { <td class="num" class:sector-best=purple>{v.map(|x| format!("{:.3}", x as f64 / 1000.0)).unwrap_or("–".into())}</td> }
+                                }).collect_view())}
+                                <td class="num">{l.top_speed_kmh.map(|v| format!("{v:.0}")).unwrap_or_default()}</td>
+                            </tr>
+                        }
+                    }).collect_view()}
+                </tbody>
+            </table>
+            <p class="hint">{move || i.t("td.laps_hint")}</p>
+        </section>
+
+        <section class="card">
+            <h2>{move || i.t("chart.title")}</h2>
+            <div class="legend">
+                {chart_sel.iter().map(|n| {
+                    let name = chart_laps.iter().find(|l| l.rider_number == *n).map(|l| l.rider_name.clone()).unwrap_or_default();
+                    let c = rider_colour(*n);
+                    view! { <span><i class="swatch" style=format!("background:{c};color:{c}")></i>{name}</span> }
+                }).collect_view()}
+            </div>
+            <LapChart laps=chart_laps.clone() selected=chart_sel.clone()/>
+        </section>
+    }
+}
+
+/// Rider name next to the lap number when a list holds several riders.
+fn riders_label(laps: &[Lap], l: &Lap) -> Option<String> {
+    let several = laps.iter().any(|x| x.rider_number != laps[0].rider_number);
+    several.then(|| l.rider_name.clone())
+}
