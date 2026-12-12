@@ -8,7 +8,7 @@ Kneedown lit le rythme de course moto comme un ingénieur de piste : temps au to
 
 Tout est en Rust, de la base SQLite jusqu'au navigateur (WebAssembly). Le même code d'analyse tourne côté serveur et côté client. L'appli se livre en une seule image Docker, et une équipe peut y brancher ses propres données (CSV, JSON, GeoJSON, ou événements en direct par HTTP et WebSocket). Le code est sous licence AGPL-3.0.
 
-En chiffres : 5 crates, environ 10 100 lignes de Rust, 44 commits conventionnels, 4 langues (FR/EN/IT/ES), 3 thèmes, 8 tracés de circuits, 6 formats de fichiers amateurs lus dans le navigateur.
+En chiffres : 5 crates, environ 10 100 lignes de Rust, 49 commits conventionnels, 4 langues (FR/EN/IT/ES), 3 thèmes, 8 tracés de circuits, 6 formats de fichiers amateurs lus dans le navigateur.
 
 Phrase d'accroche pour un entretien : « Il n'existe aucune télémétrie MotoGP publique. Kneedown reconstruit ce qu'un ingénieur voit à partir des seuls chronos officiels, puis donne le même outil aux amateurs avec le GPS de leur téléphone. »
 
@@ -337,13 +337,16 @@ Chaque décision ci-dessous a une alternative écartée. C'est la partie la plus
 
 ## Déploiement, CI et tests
 
-### Image Docker
+### Image Docker ou Podman
 
-Un `Dockerfile` en deux étapes. L'étape de build (`rust:1-slim`) installe la cible `wasm32-unknown-unknown`, trunk, et `wasm-bindgen-cli` à la version exacte lue dans `Cargo.lock` (sinon le WASM et sa colle JS ne correspondent pas). Elle compile `motogp-api` et `motogp-ingest` en release, puis la web-app. L'étape finale (`debian:stable-slim`) n'emporte que les deux binaires, la web-app compilée, les tracés, les exemples, et `poppler-utils` pour le parseur PDF. Elle tourne avec un utilisateur système non root (uid 10001) et garde la base dans le volume `/data`.
+Un `Dockerfile` en deux étapes, qui marche aussi tel quel avec Podman. L'étape de build (`docker.io/library/rust:1-slim`) installe la cible `wasm32-unknown-unknown`, trunk, et `wasm-bindgen-cli` à la version exacte lue dans `Cargo.lock` (sinon le WASM et sa colle JS ne correspondent pas). Elle compile `motogp-api` et `motogp-ingest` en release, puis la web-app. L'étape finale (`docker.io/library/debian:stable-slim`) n'emporte que les deux binaires, la web-app compilée, les tracés, les exemples, et `poppler-utils` pour le parseur PDF. Elle tourne avec un utilisateur système non root (uid 10001) et garde la base dans le volume `/data`.
 
 ```bash
 docker compose up -d --build   # puis http://localhost:8000, données de démo au premier démarrage
+podman compose up -d --build   # pareil avec Podman, y compris sans root
 ```
+
+Pour Podman : les images de base ont leur nom complet (`docker.io/...`) et l'image locale s'appelle `localhost/motogp-stints`, donc aucun réglage des noms courts n'est nécessaire. Le volume nommé marche sans rien faire. Pour un dossier de l'hôte, il faut `:Z` (étiquette SELinux, Fedora) et, sans root, `podman unshare chown 10001:10001 data`. Podman sans root n'a pas de démon qui relance les conteneurs : `docker/quadlet/` fournit un service systemd utilisateur (Quadlet) pour démarrer Kneedown au boot. Le serveur s'arrête tout de suite sur SIGTERM (`docker stop` ou `podman stop`) : il n'attend pas la fin des flux live, qui ne se terminent jamais d'eux-mêmes.
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
@@ -358,11 +361,12 @@ docker compose up -d --build   # puis http://localhost:8000, données de démo a
 
 ### Intégration continue
 
-`.github/workflows/ci.yml`, à chaque push sur main et chaque pull request, en 3 jobs :
+`.github/workflows/ci.yml`, à chaque push sur main ou dev et chaque pull request, en 4 jobs :
 
 1. **Format, lint, tests** : `cargo fmt --check`, Clippy en `-D warnings` sur les crates serveur et sur le front en cible `wasm32`, puis `cargo test` sur tout le workspace sauf le front.
 2. **Build de la web-app** : `trunk build --release`, résultat publié en artefact 7 jours.
 3. **Image Docker** (après le job 1) : build avec cache GitHub Actions, puis smoke test : démarrer le conteneur avec la démo, attendre que `/api/seasons` réponde, vérifier que la page contient `<title>Kneedown`.
+4. **Image Podman** (après le job 1) : même build et même smoke test avec `podman build` et `podman run`, pour garder la compatibilité.
 
 `.github/workflows/pages.yml` publie `site/` sur GitHub Pages quand le site change (réglage requis : Pages > Source = GitHub Actions). Dependabot surveille les dépendances.
 
@@ -381,7 +385,7 @@ Les tests d'API utilisent une base SQLite en mémoire et appellent le routeur Ax
 
 ### Historique Git
 
-44 commits conventionnels (`feat(core)`, `feat(api)`, `docs`, `ci`, `build(docker)`…), dans l'ordre de construction : modèle de tour, replay, géométrie, live, protocole poussé, parseurs amateurs, store, CLI, circuits, API, front, Docker, CI, docs, site, chrono live, partage au stand, thèmes, italien et espagnol. Le dépôt a README, CONTRIBUTING, SECURITY, CHANGELOG, THIRD\_PARTY\_NOTICES, modèles d'issues et de pull request.
+49 commits conventionnels (`feat(core)`, `feat(api)`, `docs`, `ci`, `build(docker)`…), dans l'ordre de construction : modèle de tour, replay, géométrie, live, protocole poussé, parseurs amateurs, store, CLI, circuits, API, front, Docker, CI, docs, site, chrono live, partage au stand, thèmes, italien et espagnol. Le dépôt a README, CONTRIBUTING, SECURITY, CHANGELOG, THIRD\_PARTY\_NOTICES, modèles d'issues et de pull request.
 
 ## Roadmap et modèle économique
 
