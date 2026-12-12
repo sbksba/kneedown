@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  TRUNK_VERSION: v0.22.2
+
+jobs:
+  check:
+    name: Format, lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy (server crates)
+        run: cargo clippy --workspace --exclude motogp-front --all-targets --locked -- -D warnings
+      - name: Clippy (web-app, wasm32)
+        run: cargo clippy -p motogp-front --target wasm32-unknown-unknown --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --exclude motogp-front --locked
+
+  web:
+    name: Build the web-app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install trunk
+        run: |
+          curl -sSfL "https://github.com/trunk-rs/trunk/releases/download/${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C /usr/local/bin trunk
+      - name: trunk build
+        working-directory: front
+        run: trunk build --release --locked
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-app
+          path: front/dist
+          retention-days: 7
+
+  docker:
+    name: Build the Docker image
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: kneedown:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          docker run -d --name kneedown -p 8000:8000 -e SEED_DEMO=true -e IMPORT_TOKEN=ci-token-0123456789abcdef kneedown:ci
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/api/seasons && break; sleep 1; done
+          curl -sf http://localhost:8000/ | grep -q '<title>Kneedown'
+          docker logs kneedown
