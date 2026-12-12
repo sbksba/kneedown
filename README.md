@@ -28,7 +28,7 @@ It ships as one container, and teams can **plug in their own data** (CSV, JSON, 
 | **Live** | Follows the public live feed, or your own timing system and GPS loggers pushed over HTTP or WebSocket and streamed to every browser with Server-Sent Events. |
 | **2D or isometric** | Every circuit map can be tilted into an isometric view on a glowing plinth and rotated a quarter turn at a time. |
 | **My track day** | GPX, NMEA, VBO (RaceBox, VBOX), GPS CSV (RaceChrono, AiM, RaceBox) and transponder lap lists. The finish line and sectors are found from the trace. Runs in the browser as WebAssembly, with no account. **Live timing** with the phone's GPS: lap time, sectors and delta to your best lap while you ride, and an opt-in link or QR code so friends in the pits can follow. |
-| **Self-hosted** | One Docker image: API, web-app and ingest CLI. Imports and live ingest are protected by a token. |
+| **Self-hosted** | One container image for Docker or Podman: API, web-app and ingest CLI. Imports and live ingest are protected by a token. |
 | **English, French, Italian and Spanish** | Language picker at the top right. Adding a language is one JSON file and one line of code. |
 | **Three themes** | Neon paddock, Carbon and Swiss minimal (light). A theme is a set of CSS variables, so maps and charts follow it. |
 
@@ -45,11 +45,14 @@ It ships as one container, and teams can **plug in their own data** (CSV, JSON, 
 
 ## Quick start
 
-With Docker, demo data is loaded on first start:
+With Docker or Podman, demo data is loaded on first start:
 
 ```bash
 docker compose up -d --build        # then open http://localhost:8000
+podman compose up -d --build        # same with Podman, rootless included
 ```
+
+Podman details (SELinux volumes, start at boot with Quadlet) are in [docs/DEPLOY.md](docs/DEPLOY.md#podman).
 
 From source, you need Rust (stable, edition 2024), the `wasm32-unknown-unknown` target and [trunk](https://trunkrs.dev):
 
@@ -121,7 +124,7 @@ cargo test --workspace --exclude motogp-front
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-The tests cover stint analysis, replay, the live estimate, pushed events, the PDF parser, import formats, track-day parsers (GPX, NMEA, VBO, GPS CSV, lap lists) and the API routes and auth. CI runs them, along with the WebAssembly build and the Docker image, on every push.
+The tests cover stint analysis, replay, the live estimate, pushed events, the PDF parser, import formats, track-day parsers (GPX, NMEA, VBO, GPS CSV, lap lists) and the API routes and auth. CI runs them, along with the WebAssembly build and the container image (built with Docker and with Podman), on every push.
 
 ## Roadmap
 
