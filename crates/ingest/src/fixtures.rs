@@ -3,7 +3,7 @@
 
 use motogp_core::Lap;
 use motogp_store::rusqlite::Connection;
-use rand::{rngs::StdRng, RngExt, SeedableRng};
+use rand::{RngExt, SeedableRng, rngs::StdRng};
 use rand_distr::{Distribution, Normal};
 
 use motogp_store::{self as db, EventRow, SessionRow};
