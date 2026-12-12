@@ -27,6 +27,7 @@ use tower_http::{cors::CorsLayer, services::ServeDir};
 
 mod circuits;
 mod live;
+mod pit;
 mod push;
 
 type Db = Arc<Mutex<Connection>>;
@@ -37,6 +38,7 @@ pub struct AppState {
     circuits: Arc<circuits::Circuits>,
     live: live::Shared,
     push: Arc<push::Push>,
+    pit: Arc<pit::Pit>,
     import_token: Option<Arc<str>>,
 }
 
@@ -77,6 +79,12 @@ pub fn router(state: AppState) -> Router {
         .route("/api/live/events", post(push::post_events))
         .route("/api/live/ingest", get(push::ws_ingest))
         .route("/api/live/save", post(push::save))
+        .route("/api/pit", post(pit::open))
+        .route(
+            "/api/pit/{room}",
+            get(pit::get_latest).post(pit::update).delete(pit::close),
+        )
+        .route("/api/pit/{room}/stream", get(pit::stream))
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .with_state(state)
         .layer(CorsLayer::permissive())
@@ -86,12 +94,14 @@ pub fn router(state: AppState) -> Router {
 struct Config {
     version: &'static str,
     imports_enabled: bool,
+    pit_share: bool,
 }
 
 async fn config(State(s): State<AppState>) -> Json<Config> {
     Json(Config {
         version: env!("CARGO_PKG_VERSION"),
         imports_enabled: s.import_token.is_some(),
+        pit_share: s.pit.enabled(),
     })
 }
 
@@ -387,6 +397,9 @@ async fn main() -> anyhow::Result<()> {
         circuits: Arc::new(circuits),
         live: live_shared,
         push: Default::default(),
+        pit: Arc::new(pit::Pit::new(
+            std::env::var("PIT_SHARE").map_or(true, |v| v != "off"),
+        )),
         import_token: import_token.map(Arc::from),
     };
     let app = router(state).fallback_service(ServeDir::new(env_or("STATIC_DIR", "front/dist")));
@@ -427,6 +440,7 @@ mod tests {
             circuits: Arc::new(circuits::Circuits::load(std::path::Path::new(dir)).unwrap()),
             live: Default::default(),
             push: Default::default(),
+            pit: Default::default(),
             import_token: token.map(Arc::from),
         }
     }
@@ -624,5 +638,82 @@ mod tests {
     async fn unknown_session_is_404() {
         let (st, _) = get_json("/api/sessions/nope/laps").await;
         assert_eq!(st, StatusCode::NOT_FOUND);
+    }
+
+    async fn pit_call(
+        app: &Router,
+        method: &str,
+        uri: &str,
+        key: &str,
+        body: String,
+    ) -> StatusCode {
+        let req = axum::http::Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("x-pit-key", key)
+            .body(Body::from(body))
+            .unwrap();
+        app.clone().oneshot(req).await.unwrap().status()
+    }
+
+    #[tokio::test]
+    async fn pit_room_relays_updates_until_closed() {
+        let app = router(state(None));
+        let (st, room) = call(&app, "POST", "/api/pit", None, "").await;
+        assert_eq!(st, StatusCode::OK);
+        let (id, key) = (
+            room["room"].as_str().unwrap(),
+            room["key"].as_str().unwrap(),
+        );
+        let run = motogp_core::trackday_live::LiveRun::new(1, "Me", &[]);
+        let update = |layout: bool| {
+            serde_json::to_string(&motogp_core::pit::PitUpdate {
+                rider: "Me".into(),
+                circuit: "Oval".into(),
+                status: run.status(),
+                laps: vec![],
+                layout: layout.then(|| vec![(7.0, 45.0), (7.001, 45.0)]),
+                received_ms: 0,
+                ended: false,
+            })
+            .unwrap()
+        };
+        let uri = format!("/api/pit/{id}");
+        assert_eq!(
+            pit_call(&app, "POST", &uri, "wrong", update(true)).await,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            pit_call(&app, "POST", &uri, key, update(true)).await,
+            StatusCode::NO_CONTENT
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        // later updates without the layout keep the one sent first
+        assert_eq!(
+            pit_call(&app, "POST", &uri, key, update(false)).await,
+            StatusCode::NO_CONTENT
+        );
+        let (st, latest) = get_json_on(&app, &uri).await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(latest["rider"], "Me");
+        assert_eq!(latest["layout"].as_array().map(Vec::len), Some(2));
+        assert!(latest["received_ms"].as_u64().unwrap() > 0);
+        assert_eq!(
+            pit_call(&app, "DELETE", &uri, key, String::new()).await,
+            StatusCode::NO_CONTENT
+        );
+        assert_eq!(get_json_on(&app, &uri).await.0, StatusCode::NOT_FOUND);
+    }
+
+    async fn get_json_on(app: &Router, uri: &str) -> (StatusCode, serde_json::Value) {
+        call(app, "GET", uri, None, "").await
+    }
+
+    #[tokio::test]
+    async fn pit_sharing_can_be_disabled() {
+        let mut st = state(None);
+        st.pit = Arc::new(pit::Pit::new(false));
+        let (code, _) = call(&router(st), "POST", "/api/pit", None, "").await;
+        assert_eq!(code, StatusCode::FORBIDDEN);
     }
 }
