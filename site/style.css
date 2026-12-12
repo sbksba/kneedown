@@ -442,3 +442,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.
 .td-live-title { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); letter-spacing: -.02em; }
 .td-live-lede { margin: 0 0 4px; color: var(--muted); }
 .td-live-shot img { aspect-ratio: 1144 / 926; object-fit: contain; }
+/* track day: share with the pits */
+.td-pit { margin-top: 28px; align-items: center; }
+.td-pit .kicker { margin: 0; }
+.td-pit-share { display: block; width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid var(--line); margin: 4px 0; }
+.td-pit-shot img { aspect-ratio: 1280 / 1210; object-fit: contain; }

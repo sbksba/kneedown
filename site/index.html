@@ -261,6 +261,21 @@
         <p class="td-private reveal" data-i18n="td.live.honest"><span class="dot-live"></span> Honest limits: a phone gives about one position per second, so lap times are good to a few tenths. HTTPS is required for GPS, and Bluetooth loggers are not supported yet.</p>
       </div>
     </div>
+    <div class="td td-pit">
+      <div class="td-copy">
+        <p class="kicker label reveal" data-i18n="td.pit.kicker">New · Share with the pits</p>
+        <h3 class="td-live-title reveal" data-i18n="td.pit.title">Your friends at the pit wall, live.</h3>
+        <p class="td-live-lede reveal" data-i18n="td.pit.lede">While you ride, share a link or a QR code. Whoever opens it follows your lap time, delta, sectors and position on the map, as it happens.</p>
+        <img class="td-pit-share reveal" src="assets/screens/pit-share-en.png" data-screen="pit-share" data-no-iso alt="The rider's share card: a QR code, the link, Copy link and Stop sharing" loading="lazy" width="1106" height="184" data-i18n-attr="alt:a.img.pitshare">
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s1">Opt-in</span><p data-i18n="td.pit.s1.text">Nothing is shared until you tap Share. The link ends when you stop, after 30 minutes idle, or after 12 hours.</p></div>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s2">Private</span><p data-i18n="td.pit.s2.text">Data goes through the Kneedown server in memory only: nothing is stored. Self-hosters can turn it off with PIT_SHARE=off.</p></div>
+        <p class="td-private reveal" data-i18n="td.pit.note"><span class="dot-live"></span> Needs the app served by a Kneedown server. The rider's phone sends about one update per second, so on a weak network some are skipped.</p>
+      </div>
+      <div class="browser td-shot td-pit-shot reveal">
+        <div class="browser-bar"><i></i><i></i><i></i><span data-i18n="td.pit.bar">Pit view</span></div>
+        <img src="assets/screens/pit-view-en.png" data-screen="pit-view" data-no-iso alt="The friend's pit view: the rider's running lap, delta, sectors, map and lap table, live" loading="lazy" width="1280" height="1210" data-i18n-attr="alt:a.img.pitview">
+      </div>
+    </div>
     <p class="caption reveal" data-i18n="td.caption">Screenshot taken with a synthetic GPX file, not a real ride.</p>
   </section>
 
