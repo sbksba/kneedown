@@ -700,17 +700,17 @@ pub struct TrackDay {
 }
 
 #[derive(Clone, Copy)]
-struct P {
-    t: f64,
-    x: f64,
-    y: f64,
-    v: f64, // m/s
-    lat: f64,
-    lon: f64,
+pub(crate) struct P {
+    pub(crate) t: f64,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    pub(crate) v: f64, // m/s
+    pub(crate) lat: f64,
+    pub(crate) lon: f64,
 }
 
 #[derive(Clone, Copy)]
-struct Gate {
+pub(crate) struct Gate {
     x: f64,
     y: f64,
     hx: f64,
@@ -720,7 +720,7 @@ struct Gate {
 const GATE_HALF_WIDTH_M: f64 = 30.0;
 
 /// Times at which the trace crosses `g` forwards, at least `min_gap` s apart.
-fn crossings(pts: &[P], g: Gate, from: f64, to: f64, min_gap: f64) -> Vec<f64> {
+pub(crate) fn crossings(pts: &[P], g: Gate, from: f64, to: f64, min_gap: f64) -> Vec<f64> {
     let mut out: Vec<f64> = Vec::new();
     for w in pts.windows(2) {
         let (a, b) = (w[0], w[1]);
@@ -747,7 +747,7 @@ fn crossings(pts: &[P], g: Gate, from: f64, to: f64, min_gap: f64) -> Vec<f64> {
     out
 }
 
-fn gate_at(pts: &[P], i: usize) -> Gate {
+pub(crate) fn gate_at(pts: &[P], i: usize) -> Gate {
     let a = pts[i.saturating_sub(3)];
     let b = pts[(i + 3).min(pts.len() - 1)];
     let (dx, dy) = (b.x - a.x, b.y - a.y);
@@ -958,7 +958,7 @@ pub fn analyse(p: &Parsed, rider_number: u32, rider_name: &str) -> Result<TrackD
 
 /// Laps much slower than the median (pit stop, red flag, traffic) are marked
 /// as pit laps so the pace analysis leaves them out.
-fn flag_slow_laps(laps: &mut [Lap]) {
+pub(crate) fn flag_slow_laps(laps: &mut [Lap]) {
     let mut times: Vec<u32> = laps.iter().filter_map(|l| l.lap_time_ms).collect();
     if times.is_empty() {
         return;
@@ -973,7 +973,7 @@ fn flag_slow_laps(laps: &mut [Lap]) {
 }
 
 /// A track day is a series of short runs: a new run starts after a pit lap.
-fn number_runs(laps: &mut [Lap]) {
+pub(crate) fn number_runs(laps: &mut [Lap]) {
     let mut run = 1;
     for l in laps {
         l.run_number = Some(run);
@@ -984,11 +984,11 @@ fn number_runs(laps: &mut [Lap]) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// An oval with a straight, ridden at a varying speed, sampled at 10 Hz.
-    fn synthetic_fixes(laps: usize) -> Vec<Fix> {
+    pub(crate) fn synthetic_fixes(laps: usize) -> Vec<Fix> {
         let (lat0, lon0): (f64, f64) = (45.0, 7.0);
         let k = lat0.to_radians().cos();
         let mut fixes = Vec::new();
