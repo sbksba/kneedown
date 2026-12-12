@@ -5,6 +5,7 @@
 use leptos::{prelude::*, task::spawn_local};
 use motogp_core::{
     fmt_lap,
+    pit::{PitRoom, PitUpdate},
     track::Track,
     trackday::{Fix, StoredSession, parse},
     trackday_live::{LiveRun, LiveState, LiveStatus},
@@ -20,13 +21,42 @@ use crate::{
 
 /// Points `(lon, lat)` to draw, and whether they are a closed lap
 /// (the circuit) or the open trace ridden so far.
-type MapShape = (Vec<(f64, f64)>, bool);
+pub(crate) type MapShape = (Vec<(f64, f64)>, bool);
 
 /// Where the fixes come from.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Source {
     Phone,
     Replay,
+}
+
+/// A pit share in progress: where to send, and what was sent.
+struct Share {
+    room: PitRoom,
+    in_flight: bool,
+    last_sent: f64,
+    layout_sent: usize,
+}
+
+/// Link friends open to follow the rider.
+pub(crate) fn pit_link(room: &str) -> String {
+    let origin = web_sys::window()
+        .and_then(|w| w.location().origin().ok())
+        .unwrap_or_default();
+    format!("{origin}/?pit={room}")
+}
+
+fn qr_svg(text: &str) -> String {
+    use qrcode::render::svg;
+    qrcode::QrCode::new(text.as_bytes())
+        .map(|c| {
+            c.render::<svg::Color>()
+                .min_dimensions(180, 180)
+                .dark_color(svg::Color("#0b0612"))
+                .light_color(svg::Color("#ffffff"))
+                .build()
+        })
+        .unwrap_or_default()
 }
 
 /// Browser resources of a running session, dropped on stop.
@@ -92,7 +122,7 @@ fn today() -> String {
     iso.chars().take(10).collect()
 }
 
-fn fmt_delta(ms: i32) -> String {
+pub(crate) fn fmt_delta(ms: i32) -> String {
     let sign = if ms < 0 { "−" } else { "+" };
     format!("{sign}{:.2}", ms.unsigned_abs() as f64 / 1000.0)
 }
@@ -116,6 +146,114 @@ pub fn LiveTrackDay(
     let (error, set_error) = signal(None::<String>);
     let (speed, set_speed) = signal(10.0f64);
     let replay_ref = NodeRef::<leptos::html::Input>::new();
+    let share = StoredValue::new(None::<Share>);
+    let (sharing, set_sharing) = signal(None::<String>); // room id
+    // Some(true) last update went through, Some(false) it did not
+    let (share_ok, set_share_ok) = signal(None::<bool>);
+    let (share_err, set_share_err) = signal(None::<String>);
+
+    // Sends the latest status to the pit room, at most once a second and
+    // one request at a time: on a weak network updates are simply skipped.
+    let send_share = move |force_end: bool| {
+        let now = js_sys::Date::now();
+        let Some((room, key, layout)) = share.with_value(|sh| {
+            let sh = sh.as_ref()?;
+            if !force_end && (sh.in_flight || now - sh.last_sent < 1000.0) {
+                return None;
+            }
+            let layout = run.with_value(|r| {
+                r.as_ref()
+                    .map(|r| r.layout().to_vec())
+                    .filter(|l| l.len() > 10 && l.len() != sh.layout_sent)
+            });
+            Some((sh.room.room.clone(), sh.room.key.clone(), layout))
+        }) else {
+            return;
+        };
+        let Some(st) = status.get_untracked() else {
+            return;
+        };
+        let me = laps.with_untracked(|l| l.first().map(|l| l.rider_name.clone()));
+        let update = PitUpdate {
+            rider: me
+                .or_else(|| Some(rider.get_untracked()))
+                .filter(|r| !r.trim().is_empty())
+                .unwrap_or_else(|| i.t("td.default_name")),
+            circuit: circuit.get_untracked(),
+            status: st,
+            laps: laps.get_untracked(),
+            layout: layout.clone(),
+            received_ms: 0,
+            ended: force_end,
+        };
+        let sent_layout = layout.as_ref().map(Vec::len);
+        share.update_value(|sh| {
+            if let Some(sh) = sh {
+                sh.in_flight = true;
+                sh.last_sent = now;
+            }
+        });
+        spawn_local(async move {
+            let body = serde_json::to_string(&update).unwrap_or_default();
+            let res = gloo_net::http::Request::post(&format!("/api/pit/{room}"))
+                .header("x-pit-key", &key)
+                .header("content-type", "application/json")
+                .body(body);
+            let ok = match res {
+                Ok(r) => r.send().await.is_ok_and(|r| r.ok() || r.status() == 429),
+                Err(_) => false,
+            };
+            set_share_ok.set(Some(ok));
+            share.update_value(|sh| {
+                if let Some(sh) = sh {
+                    sh.in_flight = false;
+                    if ok && let Some(n) = sent_layout {
+                        sh.layout_sent = n;
+                    }
+                }
+            });
+        });
+    };
+
+    let start_share = move |_| {
+        set_share_err.set(None);
+        spawn_local(async move {
+            let res = gloo_net::http::Request::post("/api/pit").send().await;
+            match res {
+                Ok(r) if r.ok() => match r.json::<PitRoom>().await {
+                    Ok(room) => {
+                        set_sharing.set(Some(room.room.clone()));
+                        share.set_value(Some(Share {
+                            room,
+                            in_flight: false,
+                            last_sent: 0.0,
+                            layout_sent: 0,
+                        }));
+                        send_share(false);
+                    }
+                    Err(e) => set_share_err.set(Some(e.to_string())),
+                },
+                Ok(r) if r.status() == 403 => set_share_err.set(Some(i.t("pit.disabled"))),
+                _ => set_share_err.set(Some(i.t("pit.no_server"))),
+            }
+        });
+    };
+
+    let stop_share = move || {
+        let Some(sh) = share.with_value(|s| s.as_ref().map(|s| s.room.clone())) else {
+            return;
+        };
+        send_share(true);
+        share.set_value(None);
+        set_sharing.set(None);
+        set_share_ok.set(None);
+        spawn_local(async move {
+            let _ = gloo_net::http::Request::delete(&format!("/api/pit/{}", sh.room))
+                .header("x-pit-key", &sh.key)
+                .send()
+                .await;
+        });
+    };
 
     // Pushes fixes into the run and refreshes what the screen shows.
     let push = move |fixes: &[Fix]| {
@@ -136,6 +274,7 @@ pub fn LiveTrackDay(
                 }
             }
         });
+        send_share(false);
     };
 
     let begin = move |source: Source| {
@@ -245,6 +384,7 @@ pub fn LiveTrackDay(
     };
 
     let stop = move |save: bool| {
+        stop_share();
         feed.update_value(Feed::stop);
         set_running.set(None);
         let r = run.with_value(|r| r.as_ref().map(LiveRun::finish));
@@ -274,7 +414,10 @@ pub fn LiveTrackDay(
             _ => set_error.set(Some(i.t("td.err.no_lap"))),
         }
     };
-    on_cleanup(move || feed.update_value(Feed::stop));
+    on_cleanup(move || {
+        stop_share();
+        feed.update_value(Feed::stop);
+    });
 
     let best_sectors = move || status.get().map(|s| s.best_sectors_ms).unwrap_or_default();
 
@@ -343,6 +486,43 @@ pub fn LiveTrackDay(
                     <div class="map-tools"><MapTools map_view=map_view set_map_view=set_map_view/></div>
                 </div>
                 <LiveMap map=map status=status map_view=map_view/>
+                <div class="pit-share">
+                    {move || match sharing.get() {
+                        None => view! {
+                            <div>
+                                <button class="ghost" on:click=start_share>{move || i.t("pit.share")}</button>
+                                <p class="hint small">{move || i.t("pit.share_hint")}</p>
+                                {move || share_err.get().map(|e| view! { <pre class="error">{e}</pre> })}
+                            </div>
+                        }.into_any(),
+                        Some(room) => {
+                            let link = pit_link(&room);
+                            let qr = qr_svg(&link);
+                            let copy = link.clone();
+                            view! {
+                                <div class="pit-on">
+                                    <div class="pit-qr" inner_html=qr></div>
+                                    <div class="pit-text">
+                                        <div class="label">{move || i.t("pit.on")}</div>
+                                        <a class="pit-link" href=link.clone() target="_blank" rel="noopener">{link.clone()}</a>
+                                        <div class="live-actions">
+                                            <button class="ghost" on:click=move |_| {
+                                                if let Some(w) = web_sys::window() {
+                                                    let _ = w.navigator().clipboard().write_text(&copy);
+                                                }
+                                            }>{move || i.t("pit.copy")}</button>
+                                            <button class="ghost danger" on:click=move |_| stop_share()>{move || i.t("pit.stop")}</button>
+                                        </div>
+                                        <p class="hint small" class:warn=move || share_ok.get() == Some(false)>{move || match share_ok.get() {
+                                            Some(false) => i.t("pit.offline"),
+                                            _ => i.t("pit.private"),
+                                        }}</p>
+                                    </div>
+                                </div>
+                            }.into_any()
+                        }
+                    }}
+                </div>
                 <div class="live-actions">
                     <button class="primary" on:click=move |_| stop(true)>{move || i.t("tdl.stop_save")}</button>
                     <button class="ghost" on:click=move |_| stop(false)>{move || i.t("tdl.cancel")}</button>
@@ -354,7 +534,7 @@ pub fn LiveTrackDay(
 
 /// The circuit (or the trace so far) with the rider's position.
 #[component]
-fn LiveMap(
+pub(crate) fn LiveMap(
     map: ReadSignal<Option<MapShape>>,
     status: ReadSignal<Option<LiveStatus>>,
     map_view: ReadSignal<MapView>,

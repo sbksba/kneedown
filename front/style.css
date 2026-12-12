@@ -285,3 +285,12 @@ button.ghost.danger.armed { border-color: var(--red); color: #fff; background: r
 .live-map .live-line.open { stroke-dasharray: 2 0; stroke: #8b5cf6; opacity: .8; }
 .live-map .live-me { fill: #fff; stroke: var(--red); stroke-width: 4; filter: drop-shadow(0 0 8px var(--red)); }
 @media (max-width: 640px) { .live-board { grid-template-columns: 1fr; } }
+/* sharing with the pits */
+.pit-share { margin: 14px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pit-on { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.pit-qr svg { display: block; width: 168px; height: 168px; border-radius: 12px; }
+.pit-text { flex: 1; min-width: 220px; }
+.pit-link { font-family: var(--mono); font-size: .82rem; color: var(--orange); word-break: break-all; }
+.hint.warn, .label.warn { color: #ffb020; }
+.live-board.stale { opacity: .55; }
+.pit-view .laps-table { margin-top: 14px; }

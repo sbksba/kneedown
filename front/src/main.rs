@@ -9,6 +9,7 @@ mod i18n;
 mod import_view;
 use i18n::{LangPicker, provide_i18n, use_i18n};
 mod live_view;
+mod pit_view;
 use import_view::ImportPage;
 mod track_view;
 mod trackday_live_view;
@@ -226,8 +227,15 @@ fn App() -> impl IntoView {
     let (selected, set_selected) = signal(Vec::<u32>::new());
     let (live, set_live) = signal(false);
     let (map_view, set_map_view) = signal(MapView::default());
-    // 0 analysis (MotoGP), 1 my track day (amateurs), 2 import (engineers)
-    let (page, set_page) = signal(0u8);
+    // A friend following a rider from the pits: `/?pit=<room>`
+    let pit_room = web_sys::window()
+        .and_then(|w| w.location().search().ok())
+        .and_then(|q| web_sys::UrlSearchParams::new_with_str(&q).ok())
+        .and_then(|p| p.get("pit"))
+        .filter(|r| r.len() >= 16 && r.chars().all(|c| c.is_ascii_alphanumeric()));
+    // 0 analysis (MotoGP), 1 my track day (amateurs), 2 import (engineers),
+    // 3 following a rider from the pits
+    let (page, set_page) = signal(if pit_room.is_some() { 3u8 } else { 0 });
     let importing = Memo::new(move |_| page.get() != 0);
     // Sort stints by median pace and pre-select the two fastest riders.
     let stints = move || -> Vec<Stint> {
@@ -321,6 +329,7 @@ fn App() -> impl IntoView {
                 </div>
             </header>
             {move || (page.get() == 1).then(|| view! { <TrackDayPage map_view=map_view set_map_view=set_map_view/> })}
+            {let room = pit_room.clone(); move || (page.get() == 3).then(|| room.clone()).flatten().map(|room| view! { <pit_view::PitView room=room map_view=map_view set_map_view=set_map_view/> })}
             {move || (page.get() == 2).then(|| view! {
                 <ImportPage on_imported=move |_| { seasons.refetch(); events.refetch(); data.refetch(); }/>
             })}

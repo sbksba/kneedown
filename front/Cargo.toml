@@ -14,5 +14,6 @@ js-sys = "0.3"
 serde_json.workspace = true
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["HtmlInputElement", "File", "FileList", "Blob", "EventSource", "MessageEvent", "Window", "Document", "Storage", "DragEvent", "DataTransfer", "Url", "BlobPropertyBag", "HtmlAnchorElement", "HtmlTextAreaElement", "Navigator", "Location", "Element", "Geolocation", "PositionOptions"] }
+web-sys = { version = "0.3", features = ["HtmlInputElement", "File", "FileList", "Blob", "EventSource", "MessageEvent", "Window", "Document", "Storage", "DragEvent", "DataTransfer", "Url", "BlobPropertyBag", "HtmlAnchorElement", "HtmlTextAreaElement", "Navigator", "Location", "Element", "Geolocation", "PositionOptions", "Clipboard", "UrlSearchParams"] }
 send_wrapper = "0.6"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
