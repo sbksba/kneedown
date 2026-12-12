@@ -1,0 +1,27 @@
+# Podman Quadlet: run Kneedown as a systemd service (rootless).
+#   mkdir -p ~/.config/containers/systemd
+#   cp docker/quadlet/kneedown.* ~/.config/containers/systemd/
+#   podman build -t localhost/motogp-stints:latest .
+#   systemctl --user daemon-reload && systemctl --user start kneedown
+#   loginctl enable-linger "$USER"     # keep it running after you log out
+# See docs/DEPLOY.md.
+[Unit]
+Description=Kneedown web-app
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=kneedown
+Image=localhost/motogp-stints:latest
+PublishPort=8000:8000
+Volume=kneedown-data.volume:/data
+Environment=SEED_DEMO=true
+Environment=LIVE_SOURCE=pulselive
+# Put IMPORT_TOKEN=<16+ characters> in this file to enable web imports.
+EnvironmentFile=-%h/.config/kneedown.env
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

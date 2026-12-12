@@ -1,13 +1,18 @@
 # docker compose up -d   →   http://localhost:8000
+# Podman works too: `podman compose up -d` (Podman 4.7+, with podman-compose or
+# docker-compose installed) or `podman-compose up -d`. See docs/DEPLOY.md.
 # Put IMPORT_TOKEN (16+ characters) in a .env file next to this one, or leave
 # it empty to run read-only (imports then only through `motogp-ingest`).
 services:
   motogp:
     build: .
-    image: motogp-stints:latest
+    # Fully qualified so Docker and Podman name the local build the same way.
+    image: localhost/motogp-stints:latest
     ports:
       - "8000:8000"
     volumes:
+      # A named volume needs no SELinux label and is writable rootless.
+      # For a host folder instead, use "./data:/data:Z" and see docs/DEPLOY.md.
       - motogp-data:/data
     environment:
       IMPORT_TOKEN: ${IMPORT_TOKEN:-}
