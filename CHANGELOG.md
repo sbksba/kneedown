@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **Live timing in My track day**: lap times, sectors and delta to the best lap while riding, from the phone's GPS, with the screen kept on. The finish line comes from a saved session of the same circuit or is found after a few laps. A file can be replayed as live to try it. The session is saved on the device at the end.
 - **Share with the pits**: while timing live, an opt-in link and QR code let friends follow the rider's lap time, delta, sectors and position. Updates go through short-lived in-memory rooms on the Kneedown server (`/api/pit`), which end when the rider stops, after 30 minutes idle or after 12 hours. `PIT_SHARE=off` turns it off.
+- **Three themes**: Neon paddock (default), Carbon and Swiss minimal, picked at the top right and remembered on the device (`kneedown.theme`, shared with the showcase site). `?theme=neon|carbon|swiss` also works.
 
 ## [0.1.0] - 2026-12-11
 

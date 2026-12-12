@@ -30,6 +30,7 @@ It ships as one container, and teams can **plug in their own data** (CSV, JSON, 
 | **My track day** | GPX, NMEA, VBO (RaceBox, VBOX), GPS CSV (RaceChrono, AiM, RaceBox) and transponder lap lists. The finish line and sectors are found from the trace. Runs in the browser as WebAssembly, with no account. **Live timing** with the phone's GPS: lap time, sectors and delta to your best lap while you ride, and an opt-in link or QR code so friends in the pits can follow. |
 | **Self-hosted** | One Docker image: API, web-app and ingest CLI. Imports and live ingest are protected by a token. |
 | **English and French** | Language picker at the top right. Adding a language is one JSON file and one line of code. |
+| **Three themes** | Neon paddock, Carbon and Swiss minimal (light). A theme is a set of CSS variables, so maps and charts follow it. |
 
 <table>
 <tr>
@@ -80,7 +81,7 @@ IMPORT_TOKEN=a-long-local-secret-123 cargo run -p motogp-ingest -- \
 | [docs/TRACKDAY.md](docs/TRACKDAY.md) | Track-day file formats, lap detection, privacy |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, conventions, adding a language |
 
-Screenshots of every view, in both languages and in 2D and ISO, are in [docs/screens/](docs/screens/).
+Screenshots of every view, in both languages and in 2D and ISO, are in [docs/screens/](docs/screens/), with Replay in each theme (`theme-<id>-<lang>.png`).
 
 ## Architecture
 

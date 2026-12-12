@@ -8,7 +8,7 @@ Kneedown lit le rythme de course moto comme un ingénieur de piste : temps au to
 
 Tout est en Rust, de la base SQLite jusqu'au navigateur (WebAssembly). Le même code d'analyse tourne côté serveur et côté client. L'appli se livre en une seule image Docker, et une équipe peut y brancher ses propres données (CSV, JSON, GeoJSON, ou événements en direct par HTTP et WebSocket). Le code est sous licence AGPL-3.0.
 
-En chiffres : 5 crates, environ 10 100 lignes de Rust, 30 commits conventionnels, 2 langues (FR/EN), 8 tracés de circuits, 6 formats de fichiers amateurs lus dans le navigateur.
+En chiffres : 5 crates, environ 10 100 lignes de Rust, 37 commits conventionnels, 2 langues (FR/EN), 3 thèmes, 8 tracés de circuits, 6 formats de fichiers amateurs lus dans le navigateur.
 
 Phrase d'accroche pour un entretien : « Il n'existe aucune télémétrie MotoGP publique. Kneedown reconstruit ce qu'un ingénieur voit à partir des seuls chronos officiels, puis donne le même outil aux amateurs avec le GPS de leur téléphone. »
 
@@ -83,6 +83,16 @@ Option explicite : le téléphone du pilote ouvre une salle sur le serveur et y 
 ### Import (page 2)
 
 Pour les équipes qui auto-hébergent le conteneur (`import_view.rs`) : envoi de tours en CSV ou JSON, ou d'un tracé de circuit en GeoJSON (avec option "inverser le sens" et lignes de secteur facultatives). Il faut le jeton d'import. Si le serveur n'a pas d'`IMPORT_TOKEN`, la page l'explique et renvoie vers la commande CLI.
+
+### Thèmes
+
+Trois thèmes au choix, dans un menu en haut à droite à côté de la langue :
+
+- **Néon paddock** (par défaut) : nuit violette, lueurs rouge et orange, tracés néon, Space Grotesk et JetBrains Mono.
+- **Carbone** : tissage carbone, rouge course `#e10600` comme seule couleur chaude, gris métal brossé, meilleur secteur en violet `#a970ff`, coins moins arrondis.
+- **Suisse minimal** : thème clair. Papier `#fbfbf9`, filets fins gris et filets épais noirs, un seul accent rouge `#e4002b` (qui marque aussi le meilleur secteur, en pastille pleine), Helvetica partout, aucun effet lumineux, coins carrés. Les couleurs des pilotes passent sur les teintes claires de la palette validée.
+
+Un thème n'est qu'un jeu de variables CSS dans `front/style.css`, activé par `data-theme` sur `<html>` (`carbon`, `swiss` ; le néon est le `:root`). Les couleurs qui étaient écrites en dur (lueurs, socle iso, ligne d'arrivée, meilleur secteur, logo) lisent désormais des variables, donc cartes 2D/ISO et graphiques suivent. Le choix vient de `?theme=`, puis de `localStorage` (`kneedown.theme`, partagé avec le site vitrine), sinon néon. Un petit script dans `index.html` l'applique avant le chargement du WebAssembly pour éviter un flash. Le site utilise les mêmes ids et les mêmes valeurs (`site/theme.css`). Captures : `docs/screens/theme-<id>-<langue>.png`.
 
 ### Langues
 
@@ -196,7 +206,7 @@ Leptos en rendu client (CSR), compilé par trunk. État réactif avec `signal`, 
 | `import_view.rs` | Page Import |
 | `i18n.rs` | Traductions, sélecteur de langue |
 
-Le style (`front/style.css`) partage ses jetons de design avec le site vitrine (`site/theme.css`) : Space Grotesk et JetBrains Mono auto-hébergées, dégradés violet → rouge → orange.
+Le style (`front/style.css`) partage ses jetons de design avec le site vitrine (`site/theme.css`) : Space Grotesk et JetBrains Mono auto-hébergées, dégradés violet → rouge → orange pour le thème néon, plus les thèmes Carbone et Suisse minimal (`front/src/theme.rs` pour le menu et la mémorisation).
 
 ### site : le site vitrine
 
@@ -371,7 +381,7 @@ Les tests d'API utilisent une base SQLite en mémoire et appellent le routeur Ax
 
 ### Historique Git
 
-30 commits conventionnels (`feat(core)`, `feat(api)`, `docs`, `ci`, `build(docker)`…), dans l'ordre de construction : modèle de tour, replay, géométrie, live, protocole poussé, parseurs amateurs, store, CLI, circuits, API, front, Docker, CI, docs, site, chrono live, partage au stand. Le dépôt a README, CONTRIBUTING, SECURITY, CHANGELOG, THIRD\_PARTY\_NOTICES, modèles d'issues et de pull request.
+37 commits conventionnels (`feat(core)`, `feat(api)`, `docs`, `ci`, `build(docker)`…), dans l'ordre de construction : modèle de tour, replay, géométrie, live, protocole poussé, parseurs amateurs, store, CLI, circuits, API, front, Docker, CI, docs, site, chrono live, partage au stand, thèmes. Le dépôt a README, CONTRIBUTING, SECURITY, CHANGELOG, THIRD\_PARTY\_NOTICES, modèles d'issues et de pull request.
 
 ## Roadmap et modèle économique
 
@@ -385,6 +395,7 @@ Les tests d'API utilisent une base SQLite en mémoire et appellent le routeur Ax
 - [x] Chrono live avec le GPS du téléphone
 - [x] Partage avec le stand (lien ou QR code)
 - [x] Français et anglais
+- [x] Trois thèmes : Néon paddock, Carbone, Suisse minimal
 
 ### Ce qui reste à vérifier ou construire
 
