@@ -1,0 +1,12 @@
+[package]
+name = "motogp-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Shared types and stint analysis, used by the API and the WASM front-end"
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
