@@ -447,3 +447,11 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.
 .td-pit .kicker { margin: 0; }
 .td-pit-share { display: block; width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid var(--line); margin: 4px 0; }
 .td-pit-shot img { aspect-ratio: 1280 / 1210; object-fit: contain; }
+/* track map: coming soon circuits */
+.tracks-next { margin-top: 20px; padding: 24px 26px; border-radius: var(--r-lg); display: grid; gap: 16px; }
+.tn-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tn-head h3 { margin: 0; font-size: 1.25rem; }
+.tn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .tn-grid { grid-template-columns: 1fr; } }
+.tn-grid .label { color: var(--orange); }
+.tn-grid p { margin: 6px 0 0; color: #d2c9dc; }
