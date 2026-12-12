@@ -429,6 +429,15 @@
     setLab(); langHooks.push(setLab);
   })();
 
+  /* ---------- app theme preview (Neon / Carbon / Swiss minimal mockups) ---------- */
+  (() => {
+    const box = $(".themes"); if (!box) return;
+    $$("[data-tmsel]").forEach((b) => b.addEventListener("click", () => {
+      box.dataset.tmshow = b.dataset.tmsel;
+      $$("[data-tmsel]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    }));
+  })();
+
   /* ---------- screenshot tabs, 2D/ISO and language variants + tilt ---------- */
   // Screens come from docs/screens/<view>[-iso]-<lang>.png. List here the views that have an -iso variant.
   const ISO_SCREENS = new Set(["replay", "live", "analysis"]);

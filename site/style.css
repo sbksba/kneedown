@@ -455,3 +455,27 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.
 @media (max-width: 760px) { .tn-grid { grid-template-columns: 1fr; } }
 .tn-grid .label { color: var(--orange); }
 .tn-grid p { margin: 6px 0 0; color: #d2c9dc; }
+/* track map: three app themes */
+.themes { margin-top: 20px; display: grid; gap: 14px; }
+.themes .tn-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.themes .tn-head h3 { margin: 0; font-size: 1.25rem; }
+.themes .soon { margin-left: 0; }
+.themes-lede { margin: 0; color: var(--muted); max-width: 70ch; }
+.tm-sel { display: flex; gap: 8px; flex-wrap: wrap; }
+.tm-sel button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 12px; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); font: 600 .74rem var(--mono); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.tm-sel button:hover { color: var(--text); }
+.tm-sel button[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--grad-btn); }
+.tm-sw { display: inline-flex; }
+.tm-sw i { width: 14px; height: 14px; border-radius: 50%; margin-right: -4px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.5); }
+.tm-stage .tm { display: none; }
+.tm-stage .tm svg { display: block; width: 100%; height: auto; }
+.tm-desc { display: none; margin: 0; color: #d2c9dc; }
+html:not([lang="fr"]) .themes[data-tmshow="neon"] .tm[data-tm="neon"][data-tm-lang="en"],
+html[lang="fr"] .themes[data-tmshow="neon"] .tm[data-tm="neon"][data-tm-lang="fr"],
+.themes[data-tmshow="neon"] .tm-desc[data-tmd="neon"] { display: block; }
+html:not([lang="fr"]) .themes[data-tmshow="carbon"] .tm[data-tm="carbon"][data-tm-lang="en"],
+html[lang="fr"] .themes[data-tmshow="carbon"] .tm[data-tm="carbon"][data-tm-lang="fr"],
+.themes[data-tmshow="carbon"] .tm-desc[data-tmd="carbon"] { display: block; }
+html:not([lang="fr"]) .themes[data-tmshow="swiss"] .tm[data-tm="swiss"][data-tm-lang="en"],
+html[lang="fr"] .themes[data-tmshow="swiss"] .tm[data-tm="swiss"][data-tm-lang="fr"],
+.themes[data-tmshow="swiss"] .tm-desc[data-tmd="swiss"] { display: block; }
