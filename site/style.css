@@ -435,3 +435,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.
   .reveal { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
 }
+/* track day: live timing */
+.td-live { margin-top: 28px; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; }
+@media (max-width: 900px) { .td-live { grid-template-columns: 1fr; } .td-live .td-copy { order: -1; } }
+.td-live .kicker { margin: 0; }
+.td-live-title { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); letter-spacing: -.02em; }
+.td-live-lede { margin: 0 0 4px; color: var(--muted); }
+.td-live-shot img { aspect-ratio: 1144 / 926; object-fit: contain; }
