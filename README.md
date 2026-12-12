@@ -143,7 +143,7 @@ The tests cover stint analysis, replay, the live estimate, pushed events, the PD
 
 ## Showcase site
 
-`site/` holds the static showcase site (no build step), published to GitHub Pages by `.github/workflows/pages.yml`. In the repository settings, set Pages > Source to "GitHub Actions".
+`site/` holds the static showcase site (no build step): `index.html` presents the product to riders and teams, and `engineers.html` ("Under the hood") covers the features, data protocol, stack and how to run it. It is published to GitHub Pages by `.github/workflows/pages.yml`. In the repository settings, set Pages > Source to "GitHub Actions".
 
 ## License
 
