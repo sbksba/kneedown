@@ -29,7 +29,7 @@ It ships as one container, and teams can **plug in their own data** (CSV, JSON, 
 | **2D or isometric** | Every circuit map can be tilted into an isometric view on a glowing plinth and rotated a quarter turn at a time. |
 | **My track day** | GPX, NMEA, VBO (RaceBox, VBOX), GPS CSV (RaceChrono, AiM, RaceBox) and transponder lap lists. The finish line and sectors are found from the trace. Runs in the browser as WebAssembly, with no account. **Live timing** with the phone's GPS: lap time, sectors and delta to your best lap while you ride, and an opt-in link or QR code so friends in the pits can follow. |
 | **Self-hosted** | One Docker image: API, web-app and ingest CLI. Imports and live ingest are protected by a token. |
-| **English and French** | Language picker at the top right. Adding a language is one JSON file and one line of code. |
+| **English, French, Italian and Spanish** | Language picker at the top right. Adding a language is one JSON file and one line of code. |
 | **Three themes** | Neon paddock, Carbon and Swiss minimal (light). A theme is a set of CSS variables, so maps and charts follow it. |
 
 <table>
@@ -81,7 +81,7 @@ IMPORT_TOKEN=a-long-local-secret-123 cargo run -p motogp-ingest -- \
 | [docs/TRACKDAY.md](docs/TRACKDAY.md) | Track-day file formats, lap detection, privacy |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, conventions, adding a language |
 
-Screenshots of every view, in both languages and in 2D and ISO, are in [docs/screens/](docs/screens/), with Replay in each theme (`theme-<id>-<lang>.png`).
+Screenshots of every view, in English and French, in 2D and ISO, are in [docs/screens/](docs/screens/) (the main views also in Italian and Spanish), with Replay in each theme (`theme-<id>-<lang>.png`).
 
 ## Architecture
 
@@ -133,7 +133,7 @@ The tests cover stint analysis, replay, the live estimate, pushed events, the PD
 - [x] Live track-day timing with the phone's GPS
 - [x] Share a live track day with the pits (link or QR code, short-lived, in memory)
 - [ ] Bluetooth GPS loggers (RaceBox and others) through Web Bluetooth
-- [x] English and French
+- [x] English, French, Italian and Spanish
 - [ ] Parser checked against real Analysis PDFs from several seasons
 - [ ] Finish line and direction checked for each layout; MotoGP-only circuits added
 - [ ] Live mode checked during a real session

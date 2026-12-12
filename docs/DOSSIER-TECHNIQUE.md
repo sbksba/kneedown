@@ -8,7 +8,7 @@ Kneedown lit le rythme de course moto comme un ingénieur de piste : temps au to
 
 Tout est en Rust, de la base SQLite jusqu'au navigateur (WebAssembly). Le même code d'analyse tourne côté serveur et côté client. L'appli se livre en une seule image Docker, et une équipe peut y brancher ses propres données (CSV, JSON, GeoJSON, ou événements en direct par HTTP et WebSocket). Le code est sous licence AGPL-3.0.
 
-En chiffres : 5 crates, environ 10 100 lignes de Rust, 37 commits conventionnels, 2 langues (FR/EN), 3 thèmes, 8 tracés de circuits, 6 formats de fichiers amateurs lus dans le navigateur.
+En chiffres : 5 crates, environ 10 100 lignes de Rust, 44 commits conventionnels, 4 langues (FR/EN/IT/ES), 3 thèmes, 8 tracés de circuits, 6 formats de fichiers amateurs lus dans le navigateur.
 
 Phrase d'accroche pour un entretien : « Il n'existe aucune télémétrie MotoGP publique. Kneedown reconstruit ce qu'un ingénieur voit à partir des seuls chronos officiels, puis donne le même outil aux amateurs avec le GPS de leur téléphone. »
 
@@ -96,7 +96,7 @@ Un thème n'est qu'un jeu de variables CSS dans `front/style.css`, activé par `
 
 ### Langues
 
-Un sélecteur en haut à droite. La langue vient de `?lang=xx`, puis de `localStorage` (`kneedown.lang`, partagé avec le site vitrine), puis de la langue du navigateur, sinon l'anglais. Ajouter une langue = un fichier `front/locales/<code>.json` et une ligne dans `LANGS` (`front/src/i18n.rs`). Une clé manquante retombe sur l'anglais, puis sur la clé elle-même.
+Français, anglais, italien et espagnol (l'Italie et l'Espagne sont deux grands pays de la moto). Un sélecteur en haut à droite. La langue vient de `?lang=xx`, puis de `localStorage` (`kneedown.lang`, partagé avec le site vitrine), puis de la langue du navigateur, sinon l'anglais. Ajouter une langue = un fichier `front/locales/<code>.json` et une ligne dans `LANGS` (`front/src/i18n.rs`). Une clé manquante retombe sur l'anglais, puis sur la clé elle-même.
 
 ## Architecture et flux de données
 
@@ -381,7 +381,7 @@ Les tests d'API utilisent une base SQLite en mémoire et appellent le routeur Ax
 
 ### Historique Git
 
-37 commits conventionnels (`feat(core)`, `feat(api)`, `docs`, `ci`, `build(docker)`…), dans l'ordre de construction : modèle de tour, replay, géométrie, live, protocole poussé, parseurs amateurs, store, CLI, circuits, API, front, Docker, CI, docs, site, chrono live, partage au stand, thèmes. Le dépôt a README, CONTRIBUTING, SECURITY, CHANGELOG, THIRD\_PARTY\_NOTICES, modèles d'issues et de pull request.
+44 commits conventionnels (`feat(core)`, `feat(api)`, `docs`, `ci`, `build(docker)`…), dans l'ordre de construction : modèle de tour, replay, géométrie, live, protocole poussé, parseurs amateurs, store, CLI, circuits, API, front, Docker, CI, docs, site, chrono live, partage au stand, thèmes, italien et espagnol. Le dépôt a README, CONTRIBUTING, SECURITY, CHANGELOG, THIRD\_PARTY\_NOTICES, modèles d'issues et de pull request.
 
 ## Roadmap et modèle économique
 
@@ -394,7 +394,7 @@ Les tests d'API utilisent une base SQLite en mémoire et appellent le routeur Ax
 - [x] Ma journée circuit : fichiers amateurs analysés dans le navigateur
 - [x] Chrono live avec le GPS du téléphone
 - [x] Partage avec le stand (lien ou QR code)
-- [x] Français et anglais
+- [x] Français, anglais, italien et espagnol
 - [x] Trois thèmes : Néon paddock, Carbone, Suisse minimal
 
 ### Ce qui reste à vérifier ou construire
@@ -418,7 +418,7 @@ Le site présente 4 offres. Les vues MotoGP restent gratuites et non commerciale
 
 | Offre | Pour qui | Contenu |
 | --- | --- | --- |
-| Paddock (0 €) | Tout le monde | Toutes les séances MotoGP, analyse de roulage dans le navigateur, sessions sur l'appareil, 2D/ISO, FR/EN |
+| Paddock (0 €) | Tout le monde | Toutes les séances MotoGP, analyse de roulage dans le navigateur, sessions sur l'appareil, 2D/ISO, FR/EN/IT/ES |
 | Pilote Pro (mensuel ou annuel) | Pilotes amateurs | Synchro cloud, historique illimité et progression par circuit, comparaison avec les amis, top 100 public |
 | Club | Écoles de pilotage, clubs, organisateurs | Page d'événement, résultats transpondeur du plateau, vue coaching élève/moniteur, couleurs du club |
 | Équipe (sur devis) | Équipes qui auto-hébergent | Auto-hébergement gratuit (AGPL), aide pour brancher chrono et loggers, corrections prioritaires |
