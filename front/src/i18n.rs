@@ -13,6 +13,8 @@ use leptos::prelude::*;
 const LANGS: &[(&str, &str, &str)] = &[
     ("en", "EN", include_str!("../locales/en.json")),
     ("fr", "FR", include_str!("../locales/fr.json")),
+    ("it", "IT", include_str!("../locales/it.json")),
+    ("es", "ES", include_str!("../locales/es.json")),
 ];
 const STORE_KEY: &str = "kneedown.lang";
 
