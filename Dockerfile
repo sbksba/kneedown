@@ -1,10 +1,11 @@
 # Self-contained image: web-app (WASM front + API) and the ingest CLI.
-#   docker build -t motogp-stints .
+#   docker build -t motogp-stints .      (or: podman build -t motogp-stints .)
 #   docker run -p 8000:8000 -v motogp-data:/data -e IMPORT_TOKEN=change-me-to-a-long-secret motogp-stints
-# See docs/DEPLOY.md.
+# Works the same with Podman, rootless included. See docs/DEPLOY.md.
+# Base images are fully qualified (docker.io/...) so Podman needs no short-name lookup.
 
 # ── build ──────────────────────────────────────────────────────────────────
-FROM rust:1-slim AS build
+FROM docker.io/library/rust:1-slim AS build
 RUN rustup target add wasm32-unknown-unknown
 RUN cargo install --locked trunk
 WORKDIR /src
@@ -17,7 +18,7 @@ RUN cargo build --release --locked -p motogp-api -p motogp-ingest
 RUN cd front && trunk build --release --locked
 
 # ── runtime ────────────────────────────────────────────────────────────────
-FROM debian:stable-slim
+FROM docker.io/library/debian:stable-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates poppler-utils \
  && rm -rf /var/lib/apt/lists/* \

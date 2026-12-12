@@ -1,0 +1,3 @@
+# Named volume for Kneedown's SQLite database (/data). Used by kneedown.container.
+[Volume]
+VolumeName=kneedown-data

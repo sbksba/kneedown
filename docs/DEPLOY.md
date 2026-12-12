@@ -37,6 +37,41 @@ docker run -d --name motogp -p 8000:8000 -v motogp-data:/data \
 
 The web page picks up new data on reload; no restart needed.
 
+## Podman
+
+The same image, compose file and commands work with [Podman](https://podman.io), rootless included. Base images are fully qualified (`docker.io/library/...`) and the local image is named `localhost/motogp-stints`, so Podman needs no short-name configuration.
+
+```bash
+podman build -t localhost/motogp-stints .
+podman run -d --name motogp -p 8000:8000 -v motogp-data:/data \
+  -e IMPORT_TOKEN=change-me-to-a-long-secret localhost/motogp-stints
+```
+
+With compose, use `podman compose up -d --build` (Podman 4.7 or later, which hands over to `podman-compose` or `docker-compose`), or call `podman-compose up -d --build` directly. On Fedora: `sudo dnf install podman podman-compose`.
+
+**Volumes and SELinux.** The named volume (`motogp-data`) needs nothing special. To keep the database in a host folder instead, add `:Z` so SELinux (Fedora, RHEL) lets the container use it, and, when rootless, give the folder to the container's user (uid 10001) inside your user namespace:
+
+```bash
+mkdir -p data && podman unshare chown 10001:10001 data
+podman run -d --name motogp -p 8000:8000 -v ./data:/data:Z localhost/motogp-stints
+```
+
+The same `:Z` works with Docker on an SELinux host (`./data:/data:Z` in `docker-compose.yml`).
+
+**Start at boot (Quadlet).** Rootless Podman has no daemon to restart containers, so `restart: unless-stopped` does not survive a reboot. Run Kneedown as a systemd user service instead, with the files in [`docker/quadlet/`](../docker/quadlet/):
+
+```bash
+podman build -t localhost/motogp-stints:latest .
+mkdir -p ~/.config/containers/systemd
+cp docker/quadlet/kneedown.container docker/quadlet/kneedown-data.volume ~/.config/containers/systemd/
+echo "IMPORT_TOKEN=$(openssl rand -hex 24)" > ~/.config/kneedown.env   # optional
+systemctl --user daemon-reload
+systemctl --user start kneedown
+loginctl enable-linger "$USER"   # keep running after logout and start at boot
+```
+
+Rootless containers cannot bind ports below 1024: keep 8000 and put a reverse proxy in front (see below).
+
 ## Settings
 
 | Variable | Default | Meaning |
@@ -58,6 +93,8 @@ The database is the single file `/data/motogp.db` (plus `-wal`/`-shm` while runn
 ```bash
 docker exec motogp sh -c 'cp /data/motogp.db /data/backup-$(date +%F).db'
 ```
+
+With Podman, replace `docker` with `podman`.
 
 ## Public deployment
 

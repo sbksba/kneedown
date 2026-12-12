@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 
@@ -80,3 +80,31 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:8000/api/seasons && break; sleep 1; done
           curl -sf http://localhost:8000/ | grep -q '<title>Kneedown'
           docker logs kneedown
+
+  podman:
+    name: Build and run with Podman
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: podman --version && podman build -t localhost/motogp-stints:ci .
+      - name: Smoke test
+        run: |
+          podman run -d --name kneedown -p 127.0.0.1:8000:8000 -v kneedown-data:/data \
+            -e SEED_DEMO=true -e LIVE_SOURCE=off localhost/motogp-stints:ci
+          ok=""
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8000/api/seasons; then ok=1; break; fi
+            sleep 1
+          done
+          test -n "$ok"
+          curl -sf http://127.0.0.1:8000/ | grep -q '<title>Kneedown'
+          podman stop -t 5 kneedown
+      - name: Show the container on failure
+        if: failure()
+        run: |
+          podman ps -a
+          podman inspect kneedown --format '{{.State.Status}} exit={{.State.ExitCode}} error={{.State.Error}}' || true
+          podman logs kneedown || true
+          podman info --format '{{.Host.NetworkBackend}} rootless={{.Host.Security.Rootless}}' || true

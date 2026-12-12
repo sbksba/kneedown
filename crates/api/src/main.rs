@@ -407,8 +407,36 @@ async fn main() -> anyhow::Result<()> {
     let port: u16 = env_or("PORT", "8000").parse()?;
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     eprintln!("listening on http://{addr} (db: {path}, {imports})");
-    axum::serve(tokio::net::TcpListener::bind(addr).await?, app).await?;
+    let server = axum::serve(tokio::net::TcpListener::bind(addr).await?, app);
+    // Stop at once on SIGTERM (docker/podman stop) or Ctrl-C. A graceful drain
+    // would wait for the live streams, which never end on their own.
+    tokio::select! {
+        r = server => r?,
+        _ = shutdown_signal() => eprintln!("shutting down"),
+    }
     Ok(())
+}
+
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        match signal(SignalKind::terminate()) {
+            Ok(mut term) => {
+                tokio::select! {
+                    _ = term.recv() => {}
+                    _ = tokio::signal::ctrl_c() => {}
+                }
+            }
+            Err(_) => {
+                let _ = tokio::signal::ctrl_c().await;
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
 }
 
 #[cfg(test)]
