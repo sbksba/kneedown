@@ -11,6 +11,13 @@
     <link data-trunk rel="css" href="style.css" />
     <link data-trunk rel="copy-dir" href="fonts" />
     <link data-trunk rel="rust" data-wasm-opt="0" />
+    <!-- Apply the saved theme (kneedown.theme) before the app loads, to avoid a flash of the default colours. -->
+    <script>
+      try {
+        var t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("kneedown.theme");
+        if (t === "neon" || t === "carbon" || t === "swiss") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    </script>
   </head>
   <body></body>
 </html>

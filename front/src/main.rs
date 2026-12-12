@@ -10,6 +10,7 @@ mod import_view;
 use i18n::{LangPicker, provide_i18n, use_i18n};
 mod live_view;
 mod pit_view;
+mod theme;
 use import_view::ImportPage;
 mod track_view;
 mod trackday_live_view;
@@ -325,6 +326,7 @@ fn App() -> impl IntoView {
                         }).collect_view()}
                     </select>
                 </div>
+                <theme::ThemePicker/>
                 <LangPicker/>
                 </div>
             </header>

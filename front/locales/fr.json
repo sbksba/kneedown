@@ -175,6 +175,10 @@
  "tdx.TooFewPoints": "{format} : seulement {n} points GPS, trop peu pour une session",
  "tdx.Unrecognised": "format non reconnu : attendu GPX, NMEA, VBO, un CSV avec des colonnes latitude/longitude, ou un tableau de temps au tour",
  "tdx.Vbo": "fichier VBO incomplet : {what}",
+ "theme.carbon": "Carbone",
+ "theme.label": "Thème",
+ "theme.neon": "Néon paddock",
+ "theme.swiss": "Suisse minimal",
  "tyre.Hard": "Dur",
  "tyre.Medium": "Medium",
  "tyre.Soft": "Tendre"
