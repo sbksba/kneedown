@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kneedown: race pace analysis for motorcycle racing, in Rust</title>
+<meta name="claude:search" content="Dark violet, red and orange landing page for an open-source race pace analysis app for motorcycle racing. A tilted neon circuit map shows riders lapping with sectors coloured by the fastest rider, a big lap time readout and a timing tower, followed by features, screenshots, a live data flow diagram, a typing terminal and setup steps. A product showcase or portfolio site.">
+<meta name="description" content="Follow MotoGP like a race engineer, and get the same engineer's tools for your own track days: lap times, front and rear tyres, drop-off per lap, and a live circuit map. Open source, in Rust, one container.">
+<meta name="theme-color" content="#0b0612">
+<!-- The app's name, in one place: main.js writes it into every [data-app-name] and into the title. -->
+<meta name="app-name" content="Kneedown">
+<!-- Set this to your repository URL. On *.github.io it is worked out from the address. -->
+<meta name="repo-url" content="">
+<meta property="og:title" content="Kneedown">
+<meta property="og:description" content="Follow MotoGP like a race engineer. Then use the same tools on your own track days.">
+<meta property="og:image" content="assets/screens/live-en.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-eng">
+<div class="progress" aria-hidden="true"><span></span></div>
+
+<header class="nav">
+  <a class="brand" href="index.html">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="kd-g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#ff2a3c"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient><linearGradient id="kd-t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#ff2a3c"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient><mask id="kd-m"><rect width="64" height="64" fill="#fff"/><g transform="rotate(-18 32 32)"><path d="M19 30H45M21 38H43" stroke="#000" stroke-width="3.6" stroke-linecap="round"/></g></mask></defs><g mask="url(#kd-m)"><rect x="9" y="17" width="46" height="30" rx="15" transform="rotate(-18 32 32)" fill="url(#kd-g)"/></g><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphOTY5YTNiMS00MGM5LTQ1YWEtYWMyMy0yM2VhNDk2ZjllODkAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHwiBBpZv1W6AIFsEtJRfaEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDowZjZlYzljOS1kZDA4LTQzY2ItODU4MS03ZTAxODYwODQzNmFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoqnjIbwXtDQaAetCP1HY8awAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggB/AXl7LbXjg6+l42yi0miQxvvOpGQ4qwZKOYM33HmtukZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaI+m3EQY6m/kZKD0+bx70k8AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIEcFs+4p9En5pphsB5t8BIY9rK3ho3HSGh2cR+MPGT+gZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQN0Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmE5NjlhM2IxLTQwYzktNDVhYS1hYzIzLTIzZWE0OTZmOWU4OS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjhlNDJhNjAxLWNjZGYtNGQ0Ny04ZmU1LTcwOWY5ZjAxNDZhMXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAH8BeXstteODr6XjbKLSaJDG+86kZDirBko5gzfcea26JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggpo4OaSHhqYfbnae9XKCfrNcpAzpWMcZJFsmvkEA3snGiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggoh3lqg4EdBmHzzodruBrnXJN1gbdA499ohy1/JNYHg10Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJQt3uut5BwgpgLeq2VtbO1zLIJakRAMjhgpkScctDU0eotTJb1Xvuf/c/0PPSC/9s+ogI49uvlQE45gDSEc5GI=</c2pa:manifest></metadata></svg>
+    <span data-app-name>Kneedown</span>
+  </a>
+  <nav>
+    <a href="index.html" data-i18n="nav.home">Home</a>
+    <a href="#features" data-i18n="nav.features">Features</a>
+    <a href="#ontrack" data-i18n="nav.trackday">Track day</a>
+    <a href="#live" data-i18n="nav.live">Live data</a>
+    <a href="#stack" data-i18n="nav.stack">Stack</a>
+    <a href="#run" data-i18n="nav.run">Run it</a>
+  </nav>
+  <div class="lang" id="langSel" role="group" aria-label="Language"></div>
+  <a class="btn btn-ghost js-repo" href="#run" target="_blank" rel="noopener">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+    Source
+  </a>
+</header>
+
+<main id="top">
+  <section class="page-head section">
+    <p class="kicker label" data-i18n="eng.kicker">Under the hood</p>
+    <h1 data-i18n="eng.title">The detail, for engineers.</h1>
+    <p class="lede" data-i18n="eng.lede">How the analysis works, the map modes, live timing on track, the data protocol, the stack and how to run it yourself.</p>
+  </section>
+  <!-- FEATURES -->
+  <section id="features" class="section">
+    <header class="sec-head reveal">
+      <p class="kicker label" data-i18n="feat.kicker">Built for two wheels</p>
+      <h2 data-i18n="feat.title">Not a car tool with the wheels taken off.</h2>
+      <p data-i18n="feat.lede">Motorcycle racing has its own questions. The app is shaped around them.</p>
+    </header>
+
+    <div class="feat-grid">
+      <article class="feat glass reveal">
+        <div class="feat-visual tyres" aria-hidden="true">
+          <div class="tyre-pair">
+            <div class="tyre t-medium"><span>F</span></div>
+            <div class="tyre t-soft"><span>R</span></div>
+          </div>
+          <div class="tyre-pair d2">
+            <div class="tyre t-hard"><span>F</span></div>
+            <div class="tyre t-medium"><span>R</span></div>
+          </div>
+        </div>
+        <h3 data-i18n="feat.tyres.title">Two tyres, two choices</h3>
+        <p data-i18n="feat.tyres.text">Front and rear compounds are picked separately and there is no tyre stop: the whole race is one stint. The question is which pair holds up, and the stint table answers it.</p>
+      </article>
+
+      <article class="feat glass reveal">
+        <div class="feat-visual" aria-hidden="true">
+          <svg class="dropoff" viewBox="0 0 320 150" id="dropoff"></svg>
+        </div>
+        <h3 data-i18n="feat.drop.title">Drop-off per lap</h3>
+        <p data-i18n="feat.drop.text">A least-squares slope over the clean laps of each stint. The standing start, laps cancelled for track limits and incident laps are left out, so the number means pace, not noise.</p>
+      </article>
+
+      <article class="feat glass reveal">
+        <div class="feat-visual sprint" aria-hidden="true">
+          <div class="bar"><span class="label" data-i18n="feat.sprint.s">Sprint</span><i style="--w:50%"></i><span class="label" data-i18n="feat.sprint.half">½ distance</span></div>
+          <div class="bar"><span class="label" data-i18n="feat.sprint.r">Race</span><i style="--w:100%"></i><span class="label" data-i18n="feat.sprint.full">Full distance</span></div>
+        </div>
+        <h3 data-i18n="feat.sprint.title">Sprint vs race</h3>
+        <p data-i18n="feat.sprint.text">Saturday's half-distance Sprint and Sunday's Grand Prix, often on a different rear. Compare both sessions of one weekend side by side.</p>
+      </article>
+
+      <article class="feat glass reveal">
+        <div class="feat-visual sectors" aria-hidden="true">
+          <div class="sec s1"><b>S1</b><span>27.087</span></div>
+          <div class="sec s2"><b>S2</b><span>30.604</span></div>
+          <div class="sec s3"><b>S3</b><span>29.319</span></div>
+          <div class="sec s4"><b>S4</b><span>26.172</span></div>
+        </div>
+        <h3 data-i18n="feat.sectors.title">Four sectors and top speed</h3>
+        <p data-i18n="feat.sectors.text">Stored for every lap, parsed from the official Analysis PDF in pure Rust, or imported from your own timing.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="demo" class="section">
+    <header class="sec-head reveal">
+      <p class="kicker label" data-i18n="demo.kicker">Live demo</p>
+      <h2 data-i18n="demo.title">A simulated session, on a real layout.</h2>
+    </header>
+    <div class="demo-wrap">
+    <div class="pitwall" aria-label="Animated demo: riders lapping a circuit with sectors coloured by the fastest rider (simulated laps)" data-i18n-attr="aria-label:a.pitwall">
+      <div class="pw-stats">
+        <div><span class="label" data-i18n="pw.length">Track length</span><b id="trkLen">5.25 <small>km</small></b></div>
+        <div><span class="label" data-i18n="pw.sectors">Sectors</span><b>4</b></div>
+        <div><span class="label" data-i18n="pw.lap">Lap</span><b id="lapNo">1</b></div>
+        <div class="pw-ctrl">
+          <span class="label pw-live" data-i18n="pw.sim"><i></i>Simulation</span>
+          <div class="pw-tools">
+            <div class="pw-view" role="group" aria-label="View" data-i18n-attr="aria-label:a.view"><button type="button" data-view="2d" aria-pressed="false">2D</button><button type="button" data-view="iso" aria-pressed="true">ISO</button></div>
+            <button class="pw-rot" id="rotBtn" type="button" title="Rotate" aria-label="Rotate" data-i18n-attr="aria-label:a.rotate2;title:a.rotate">⟳</button>
+            <button class="pw-track" id="trackBtn" type="button" title="Next circuit" data-i18n-attr="title:a.next"><span id="trackName">Mugello</span> <small>›</small></button>
+          </div>
+        </div>
+      </div>
+      <div class="pw-body">
+        <div class="map3d"><svg id="heroMap" viewBox="0 0 1000 1000" role="img" aria-label="Circuit map" data-i18n-attr="aria-label:a.map"></svg></div>
+        <ol class="tower" id="tower"></ol>
+      </div>
+      <div class="pw-lt">
+        <div><span class="label" data-i18n="pw.last">Last lap · leader</span><div class="big" id="bigLap">–:––.<em>–––</em></div></div>
+        <div class="who" id="bigWho"></div>
+      </div>
+      <div class="pw-foot" id="sectorBests"></div>
+      <p class="pw-note" data-i18n="pw.note">Real rider names, simulated laps: these are not real lap times.</p>
+    </div>
+    </div>
+  </section>
+
+  <section id="mapd" class="section">
+    <header class="sec-head reveal">
+      <p class="kicker label" data-i18n="map.kicker">Track map</p>
+      <h2 data-i18n="mapd.title">Three map modes, three themes.</h2>
+    </header>
+    <div class="modes">
+      <article class="mode glass reveal">
+        <h3 data-i18n="map.replay.title"><span class="pill label">Replay</span> Exact at every timing line</h3>
+        <p data-i18n="map.replay.text">The Analysis PDF gives the time of every sector of every lap. Positions are exact when a rider crosses a line and interpolated in between.</p>
+      </article>
+      <article class="mode glass reveal">
+        <h3 data-i18n="map.live.title"><span class="pill pill-live label">Live</span> Public feed, every 2 s</h3>
+        <p data-i18n="map.live.text">Running order, laps and gaps from the public live timing. Riders move at their last lap's pace between crossings.</p>
+      </article>
+      <article class="mode glass reveal">
+        <h3 data-i18n="map.yours.title"><span class="pill pill-gps label">Yours</span> Sectors and GPS, as they happen</h3>
+        <p data-i18n="map.yours.text">Push your own timing and GPS fixes: the live map colours sectors with the real fastest times and places riders where they really are.</p>
+      </article>
+    </div>
+    <div class="tracks-next glass reveal">
+      <div class="tn-head"><span class="label soon" data-i18n="map.next.tag">Coming soon</span><h3 data-i18n="map.next.title">More circuits, from us and from you.</h3></div>
+      <div class="tn-grid">
+        <div><span class="label" data-i18n="map.next.ours">New layouts</span><p data-i18n="map.next.ours.text">We'll keep exporting new circuit layouts, starting with the MotoGP tracks the map doesn't cover yet.</p></div>
+        <div><span class="label" data-i18n="map.next.community">Community tracks</span><p data-i18n="map.next.community.text">Share your own layout, from a GPS lap or a GeoJSON file: your local circuit, a kart track or a club venue, so other riders can use it too.</p></div>
+      </div>
+    </div>
+    <div class="themes reveal" data-tmshow="neon">
+      <div class="tn-head"><span class="label soon" data-i18n="map.themes.tag">Three themes</span><h3 data-i18n="map.themes.title">Pick the look of your pit wall.</h3></div>
+      <p class="themes-lede" data-i18n="map.themes.lede">The app ships with three themes, switched next to the language selector. Same data, same layout, three moods.</p>
+      <div class="tm-sel" role="group" aria-label="Theme" data-i18n-attr="aria-label:a.themes"><button type="button" data-tmsel="neon" aria-pressed="true"><span class="tm-sw"><i style="background:#0b0612"></i><i style="background:#ff2a3c"></i><i style="background:#8b5cf6"></i></span><span data-i18n="map.themes.neon">Neon</span></button><button type="button" data-tmsel="carbon" aria-pressed="false"><span class="tm-sw"><i style="background:#101112"></i><i style="background:#e10600"></i><i style="background:#c9ccd1"></i></span><span data-i18n="map.themes.carbon">Carbon</span></button><button type="button" data-tmsel="swiss" aria-pressed="false"><span class="tm-sw"><i style="background:#fbfbf9"></i><i style="background:#e4002b"></i><i style="background:#111111"></i></span><span data-i18n="map.themes.swiss">Swiss minimal</span></button></div>
+      <div class="browser tm-stage">
+        <div class="browser-bar"><i></i><i></i><i></i><span>Replay</span></div>
+          <img class="tm" data-tm="neon" src="assets/screens/theme-neon-en.png" data-screen="theme-neon" data-no-iso alt="Replay in the Neon theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.neon">
+          <img class="tm" data-tm="carbon" src="assets/screens/theme-carbon-en.png" data-screen="theme-carbon" data-no-iso alt="Replay in the Carbon theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.carbon">
+          <img class="tm" data-tm="swiss" src="assets/screens/theme-swiss-en.png" data-screen="theme-swiss" data-no-iso alt="Replay in the Swiss minimal theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.swiss">
+      </div>
+      <p class="tm-desc" data-tmd="neon" data-i18n="map.themes.neon.text">Neon: night race, violet to orange glow, big digits. The default.</p>
+      <p class="tm-desc" data-tmd="carbon" data-i18n="map.themes.carbon.text">Carbon: carbon weave, brushed metal and racing red. A factory-bike feel, with no brand.</p>
+      <p class="tm-desc" data-tmd="swiss" data-i18n="map.themes.swiss.text">Swiss minimal: light, a strict grid, black and white and a single red. Just the information, and easy to read in the sun.</p>
+      <p class="caption" data-i18n="map.themes.caption">Design mockups of the Replay screen. Real screenshots will replace them once the themes ship.</p>
+    </div>
+  </section>
+  <section id="ontrack" class="section">
+    <header class="sec-head reveal">
+      <p class="kicker label" data-i18n="td.kicker">My track day</p>
+      <h2 data-i18n="ontrack.title">On track: live timing and the pit view.</h2>
+    </header>
+    <div class="td td-live">
+      <div class="browser td-shot td-live-shot reveal">
+        <div class="browser-bar"><i></i><i></i><i></i><span data-i18n="td.live.bar">Live timing</span></div>
+        <img src="assets/screens/trackday-live-en.png" data-screen="trackday-live" data-no-iso alt="Live timing on track: running lap time, delta to the best lap, four sectors and the rider's position on the map" loading="lazy" width="1144" height="926" data-i18n-attr="alt:a.img.tdlive">
+      </div>
+      <div class="td-copy">
+        <p class="kicker label reveal" data-i18n="td.live.kicker">New · Live on track</p>
+        <h3 class="td-live-title reveal" data-i18n="td.live.title">Your phone becomes the lap timer.</h3>
+        <p class="td-live-lede reveal" data-i18n="td.live.lede">Open My track day on your phone, start a session, ride. The GPS finds the line and the app times you as you go.</p>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.live.s1">Time</span><p data-i18n="td.live.s1.text">Running lap time, delta to your best lap and four sectors, with the live position on the map in 2D or isometric.</p></div>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.live.s2">Keep</span><p data-i18n="td.live.s2.text">Stop and the session is saved on the device, ready for the full analysis. A recorded file can also be replayed as live.</p></div>
+        <p class="td-private reveal" data-i18n="td.live.honest"><span class="dot-live"></span> Honest limits: a phone gives about one position per second, so lap times are good to a few tenths. HTTPS is required for GPS, and Bluetooth loggers are not supported yet.</p>
+      </div>
+    </div>
+    <div class="td td-pit">
+      <div class="td-copy">
+        <p class="kicker label reveal" data-i18n="td.pit.kicker">New · Share with the pits</p>
+        <h3 class="td-live-title reveal" data-i18n="td.pit.title">Your friends at the pit wall, live.</h3>
+        <p class="td-live-lede reveal" data-i18n="td.pit.lede">While you ride, share a link or a QR code. Whoever opens it follows your lap time, delta, sectors and position on the map, as it happens.</p>
+        <img class="td-pit-share reveal" src="assets/screens/pit-share-en.png" data-screen="pit-share" data-no-iso alt="The rider's share card: a QR code, the link, Copy link and Stop sharing" loading="lazy" width="1106" height="184" data-i18n-attr="alt:a.img.pitshare">
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s1">Opt-in</span><p data-i18n="td.pit.s1.text">Nothing is shared until you tap Share. The link ends when you stop, after 30 minutes idle, or after 12 hours.</p></div>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s2">Private</span><p data-i18n="td.pit.s2.text">Data goes through the Kneedown server in memory only: nothing is stored. Self-hosters can turn it off with PIT_SHARE=off.</p></div>
+        <p class="td-private reveal" data-i18n="td.pit.note"><span class="dot-live"></span> Needs the app served by a Kneedown server. The rider's phone sends about one update per second, so on a weak network some are skipped.</p>
+      </div>
+      <div class="browser td-shot td-pit-shot reveal">
+        <div class="browser-bar"><i></i><i></i><i></i><span data-i18n="td.pit.bar">Pit view</span></div>
+        <img src="assets/screens/pit-view-en.png" data-screen="pit-view" data-no-iso alt="The friend's pit view: the rider's running lap, delta, sectors, map and lap table, live" loading="lazy" width="1280" height="1210" data-i18n-attr="alt:a.img.pitview">
+      </div>
+    </div>
+  </section>
+  <!-- LIVE DATA -->
+  <section id="live" class="section">
+    <header class="sec-head reveal">
+      <p class="kicker label" data-i18n="live.kicker">Plug in your data</p>
+      <h2 data-i18n="live.title">Your lap timer. Your GPS logger. Your sim.</h2>
+      <p data-i18n="live.lede">Three ways in, one small JSON protocol, and every browser updated by Server-Sent Events up to four times a second.</p>
+    </header>
+
+    <div class="flow glass reveal" aria-label="Data flow: sources push events to the API, which streams snapshots to browsers" data-i18n-attr="aria-label:a.flow">
+      <svg viewBox="0 0 1000 360" id="flow" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="gWire" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".3"/><stop offset=".45" stop-color="#ff2a3c" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity=".35"/></linearGradient>
+          <linearGradient id="gCore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".5" stop-color="#ff2a3c"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+        </defs>
+        <g class="wires">
+          <path id="w1" d="M235 70 C 330 70, 330 180, 430 180"/>
+          <path id="w2" d="M235 180 L 430 180"/>
+          <path id="w3" d="M235 290 C 330 290, 330 180, 430 180"/>
+          <path id="w4" d="M640 180 C 720 180, 720 90, 800 90"/>
+          <path id="w5" d="M640 180 L 800 180"/>
+          <path id="w6" d="M640 180 C 720 180, 720 270, 800 270"/>
+        </g>
+        <g class="nodes">
+          <g class="node" transform="translate(20 40)"><rect width="215" height="60" rx="6"/><text x="16" y="27" data-i18n="live.n1">Timing or lap timer</text><text x="16" y="46" class="sub">POST /api/live/events</text></g>
+          <g class="node" transform="translate(20 150)"><rect width="215" height="60" rx="6"/><text x="16" y="27" data-i18n="live.n2">GPS logger · 10 Hz</text><text x="16" y="46" class="sub">WebSocket /api/live/ingest</text></g>
+          <g class="node" transform="translate(20 260)"><rect width="215" height="60" rx="6"/><text x="16" y="27" data-i18n="live.n3">Sim or script</text><text x="16" y="46" class="sub">NDJSON | inject --stdin</text></g>
+          <g class="node core" transform="translate(430 120)"><rect width="210" height="120" rx="8"/><text x="20" y="38">motogp-api</text><text x="20" y="60" class="sub" data-i18n="live.core1">Axum · token-protected</text><text x="20" y="80" class="sub" data-i18n="live.core2">sector bests · GPS match</text><text x="20" y="100" class="sub" data-i18n="live.core3">snapshot every 250 ms</text></g>
+          <g class="node scr" transform="translate(800 60)"><rect width="180" height="60" rx="6"/><text x="16" y="36" data-i18n="live.n4">Pit wall screen</text></g>
+          <g class="node scr" transform="translate(800 150)"><rect width="180" height="60" rx="6"/><text x="16" y="36" data-i18n="live.n5">Engineer laptop</text></g>
+          <g class="node scr" transform="translate(800 240)"><rect width="180" height="60" rx="6"/><text x="16" y="36" data-i18n="live.n6">Your own tools</text></g>
+        </g>
+        <g id="packets"></g>
+        <text x="720" y="342" class="sub center">GET /api/live/stream · SSE</text>
+      </svg>
+    </div>
+
+    <div class="term-grid">
+      <div class="term reveal">
+        <div class="term-bar"><i></i><i></i><i></i><span class="label">bash</span></div>
+        <pre id="term" aria-label="Terminal session replaying the demo race as live data" data-i18n-attr="aria-label:a.term"></pre>
+      </div>
+      <div class="events reveal">
+        <p class="ev-title label" data-i18n="live.events">Events, one JSON object each</p>
+        <ul id="evlist" aria-live="off"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section id="stack" class="section">
+    <header class="sec-head reveal">
+      <p class="kicker label" data-i18n="stack.kicker">Under the hood</p>
+      <h2 data-i18n="stack.title">One language, from the database to the browser.</h2>
+      <p data-i18n="stack.lede">The analysis code is written once in a crate with no I/O. The CLI, the server and the WebAssembly front-end all share it.</p>
+    </header>
+
+    <div class="arch glass reveal">
+      <div class="crate c-ingest"><b>motogp-ingest</b><span data-i18n="stack.ingest">CLI · official timing, PDF parser, import, inject</span></div>
+      <div class="link l1"></div>
+      <div class="crate c-db"><b>SQLite</b><span>motogp.db</span></div>
+      <div class="link l2"></div>
+      <div class="crate c-api"><b>motogp-api</b><span>Axum · REST, SSE, WebSocket</span></div>
+      <div class="link l3"></div>
+      <div class="crate c-front"><b>front</b><span data-i18n="stack.front">Leptos · WASM · SVG charts</span></div>
+      <div class="crate c-core"><b>motogp-core</b><span data-i18n="stack.core">types · stint analysis · track geometry · replay · live estimate · <em>compiles to wasm32</em></span></div>
+    </div>
+
+    <div class="chips reveal">
+      <span class="label">Rust</span><span class="label">Axum</span><span class="label">Leptos</span><span class="label">WebAssembly</span><span class="label">SQLite · rusqlite</span><span class="label">Server-Sent Events</span><span class="label">WebSocket</span><span class="label">trunk</span><span class="label">Docker</span><span class="label">poppler · pdftotext</span>
+    </div>
+  </section>
+
+  <!-- RUN -->
+  <section id="run" class="section">
+    <header class="sec-head reveal">
+      <p class="kicker label" data-i18n="run.kicker">Run it</p>
+      <h2 data-i18n="run.title">Up in one command, with demo data.</h2>
+    </header>
+
+    <div class="steps">
+      <div class="step glass reveal">
+        <span class="n">01</span>
+        <h3 data-i18n="run.s1">Start the container</h3>
+        <div class="code"><button class="copy" type="button">Copy</button><pre><code>docker compose up -d --build
+# open http://localhost:8000</code></pre></div>
+      </div>
+      <div class="step glass reveal">
+        <span class="n">02</span>
+        <h3 data-i18n="run.s2">Bring your laps</h3>
+        <div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -X POST -H "Authorization: Bearer $IMPORT_TOKEN" \
+  "http://localhost:8000/api/import/csv?year=2026&amp;event_name=Test&amp;event_short=MUG&amp;session=TEST" \
+  -H "Content-Type: text/csv" --data-binary @laps.csv</code></pre></div>
+      </div>
+      <div class="step glass reveal">
+        <span class="n">03</span>
+        <h3 data-i18n="run.s3">Go live</h3>
+        <div class="code"><button class="copy" type="button">Copy</button><pre><code>docker compose exec motogp motogp-ingest inject \
+  --session demo-rac --speed 10 --gps-every-ms 500</code></pre></div>
+      </div>
+    </div>
+    <div class="chevrons" aria-hidden="true"></div>
+  </section>
+
+  <!-- HONEST -->
+  <section id="honest" class="section honest reveal">
+    <h2 data-i18n="honest.title">Stated plainly</h2>
+    <ul>
+      <li data-i18n="honest.l1">There is no public telemetry for this series. Replay positions are estimated from sector times, exact only at timing lines.</li>
+      <li data-i18n="honest.l2">Circuit layouts come from <a href="https://github.com/bacinger/f1-circuits">bacinger/f1-circuits</a> (MIT). Tracks only motorcycles race on still need a layout.</li>
+      <li data-i18n="honest.l3">The PDF parser and the live mode have not yet been checked against a real session. The roadmap in the README tracks it.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <p data-i18n="foot.tag"><b data-app-name>Kneedown</b> · race engineering for fans and track-day riders. Open source, AGPL-3.0.</p>
+  <p class="small" data-i18n="foot.legal">Unofficial project, not affiliated with, endorsed by or connected to MotoGP, Dorna Sports, any team or any rider. Rider names are used for illustration only and the lap times shown with them are simulated. All screenshots and demo data are synthetic. Circuit layouts: bacinger/f1-circuits (MIT). Fonts: Space Grotesk and JetBrains Mono (SIL OFL 1.1).</p>
+</footer>
+
+<script src="i18n/languages.js"></script>
+<script src="i18n/en.js"></script>
+<script src="tracks.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

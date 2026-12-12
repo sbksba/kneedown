@@ -56,7 +56,7 @@
     $$("[data-i18n-attr]").forEach((el) => el.dataset.i18nAttr.split(";").forEach((pair) => {
       const [attr, key] = pair.split(":"); if (attr && key) el.setAttribute(attr, t(key));
     }));
-    document.title = t("meta.title");
+    document.title = document.body.classList.contains("page-eng") ? t("meta.eng") + " · " + APP_NAME : t("meta.title");
     const md = $('meta[name="description"]'); if (md) md.content = t("meta.description");
     applyName();
     $$("#langSel button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
@@ -465,26 +465,8 @@
       updateShots();
     };
     tabs.forEach((t) => t.addEventListener("click", () => { auto = false; show(t.dataset.shot); }));
-    const showcase = $(".showcase");
-    let vis = false;
-    whenVisible(showcase, (v) => (vis = v));
-    setInterval(() => { if (auto && vis && !reduce) { i = (i + 1) % tabs.length; show(tabs[i].dataset.shot); } }, 4200);
-    const br = $(".browser");
-    if (!reduce && matchMedia("(pointer: fine)").matches) {
-      showcase.addEventListener("pointermove", (e) => {
-        const r = br.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-        br.style.setProperty("--ry", (px * 6).toFixed(2) + "deg");
-        br.style.setProperty("--rx", (-py * 6).toFixed(2) + "deg");
-      });
-      showcase.addEventListener("pointerleave", () => { br.style.setProperty("--rx", "0deg"); br.style.setProperty("--ry", "0deg"); });
-    }
-    // flatten the tilt as it scrolls into view
-    const flatten = () => {
-      const r = br.getBoundingClientRect(), k = Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight * 0.8)));
-      if (!showcase.matches(":hover")) br.style.setProperty("--rx", ((1 - k) * 14).toFixed(2) + "deg");
-    };
-    if (!reduce) { addEventListener("scroll", flatten, { passive: true }); flatten(); } else br.style.setProperty("--rx", "0deg");
+    // Calm by design: no autoplay and no tilt. The visitor picks the tab.
+    if (tabs.length) show(tabs[0].dataset.shot);
   })();
 
   /* ---------- data flow packets ---------- */

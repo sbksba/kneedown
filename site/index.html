@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="page-home">
 <div class="progress" aria-hidden="true"><span></span></div>
 
 <header class="nav">
@@ -29,13 +29,10 @@
   </a>
   <nav>
     <a href="#who" data-i18n="nav.who">Who it's for</a>
-    <a href="#features" data-i18n="nav.features">Features</a>
     <a href="#map" data-i18n="nav.map">Track map</a>
     <a href="#trackday" data-i18n="nav.trackday">Track day</a>
-    <a href="#live" data-i18n="nav.live">Live data</a>
-    <a href="#stack" data-i18n="nav.stack">Stack</a>
     <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
-    <a href="#run" data-i18n="nav.run">Run it</a>
+    <a href="engineers.html" data-i18n="nav.eng">Under the hood</a>
   </nav>
   <div class="lang" id="langSel" role="group" aria-label="Language"></div>
   <a class="btn btn-ghost js-repo" href="#run" target="_blank" rel="noopener">
@@ -46,60 +43,34 @@
 
 <main id="top">
   <!-- HERO -->
-  <section class="hero">
-    <div class="hero-bg" aria-hidden="true"><div class="grid-floor"></div><div class="streaks"></div></div>
-    <div class="hero-copy">
-      <p class="eyebrow glass label" data-i18n="hero.eyebrow"><span class="dot-live"></span> Open source · Rust end to end · Self-hosted</p>
-      <h1 data-i18n="hero.title">Think like a race engineer.<br><span class="hot">On the couch or on track.</span></h1>
-      <p class="lede" data-i18n="hero.lede">Follow every MotoGP session the way the pit wall reads it: pace, front and rear tyres, drop-off per lap, and a circuit map where each sector takes the colour of the fastest rider. Then point the same tools at your own track days. Open source, one container, your data.</p>
-      <div class="cta">
-        <a class="btn btn-primary" href="#run" data-i18n="hero.cta">Get started <span class="chev" aria-hidden="true">›</span></a>
-        <a class="btn btn-ghost" href="#who" data-i18n="nav.who">Who it's for</a>
-      </div>
-      <ul class="hero-tags">
-        <li class="label">Axum</li><li class="label">Leptos · WASM</li><li class="label">SQLite</li><li class="label">SSE · WebSocket</li><li class="label">Docker</li>
-      </ul>
+  <section class="hero hero-c">
+    <a class="chg" href="engineers.html#ontrack"><b data-i18n="hero.new">New</b><span data-i18n="hero.newtext">12 Dec · Share your laps live with the pits</span><span aria-hidden="true">→</span></a>
+    <h1 data-i18n="hero.title">Where did the tenth go?</h1>
+    <p class="lede" data-i18n="hero.lede">Every MotoGP session, lap by lap: front and rear tyres, drop-off per lap, and four sectors painted in the fastest rider's colour. Then the same tools for your own track days.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#run" data-i18n="hero.cta">Get started <span class="chev" aria-hidden="true">›</span></a>
+      <a class="btn btn-ghost" href="engineers.html" data-i18n="nav.eng">Under the hood</a>
     </div>
-
-    <div class="pitwall" aria-label="Animated demo: riders lapping a circuit with sectors coloured by the fastest rider (simulated laps)" data-i18n-attr="aria-label:a.pitwall">
-      <div class="pw-stats">
-        <div><span class="label" data-i18n="pw.length">Track length</span><b id="trkLen">5.25 <small>km</small></b></div>
-        <div><span class="label" data-i18n="pw.sectors">Sectors</span><b>4</b></div>
-        <div><span class="label" data-i18n="pw.lap">Lap</span><b id="lapNo">1</b></div>
-        <div class="pw-ctrl">
-          <span class="label pw-live" data-i18n="pw.sim"><i></i>Simulation</span>
-          <div class="pw-tools">
-            <div class="pw-view" role="group" aria-label="View" data-i18n-attr="aria-label:a.view"><button type="button" data-view="2d" aria-pressed="false">2D</button><button type="button" data-view="iso" aria-pressed="true">ISO</button></div>
-            <button class="pw-rot" id="rotBtn" type="button" title="Rotate" aria-label="Rotate" data-i18n-attr="aria-label:a.rotate2;title:a.rotate">⟳</button>
-            <button class="pw-track" id="trackBtn" type="button" title="Next circuit" data-i18n-attr="title:a.next"><span id="trackName">Mugello</span> <small>›</small></button>
-          </div>
-        </div>
-      </div>
-      <div class="pw-body">
-        <div class="map3d"><svg id="heroMap" viewBox="0 0 1000 1000" role="img" aria-label="Circuit map" data-i18n-attr="aria-label:a.map"></svg></div>
-        <ol class="tower" id="tower"></ol>
-      </div>
-      <div class="pw-lt">
-        <div><span class="label" data-i18n="pw.last">Last lap · leader</span><div class="big" id="bigLap">–:––.<em>–––</em></div></div>
-        <div class="who" id="bigWho"></div>
-      </div>
-      <div class="pw-foot" id="sectorBests"></div>
-      <p class="pw-note" data-i18n="pw.note">Real rider names, simulated laps: these are not real lap times.</p>
-    </div>
+    <figure class="frame">
+      <img src="assets/screens/theme-carbon-en.png" data-screen="theme-carbon" data-no-iso width="1280" height="920" alt="Replay of a race in the app: circuit map with each sector in the fastest rider's colour, running order and best sectors" data-i18n-attr="alt:a.img.hero">
+      <span class="call c1"><i></i><span data-i18n="hero.call1">Fastest sector, in that rider's colour</span></span>
+      <span class="call c2"><i></i><span data-i18n="hero.call2">2D or isometric</span></span>
+      <span class="call c3"><i></i><span data-i18n="hero.call3">Running order</span></span>
+      <figcaption data-i18n="hero.cap">The real app, Carbon theme, with synthetic demo data.</figcaption>
+    </figure>
   </section>
 
-  <!-- STATS -->
-  <section class="stats reveal">
-    <div><b data-count="100" data-suffix="%">0</b><span data-i18n="stats.rust">Rust, database to browser</span></div>
-    <div><b data-count="4" data-pad="2">00</b><span data-i18n="stats.sectors">sectors timed on every lap</span></div>
-    <div><b data-count="3" data-pad="2">00</b><span data-i18n="stats.ways">ways to push live data in</span></div>
-    <div><b data-count="1" data-pad="2">00</b><span data-i18n="stats.container">container to run it all</span></div>
+  <section class="spec reveal">
+    <div><b>4</b><span data-i18n="spec.sectors">sectors timed on every lap</span></div>
+    <div><b>F / R</b><span data-i18n="spec.tyres">front and rear compound, per rider</span></div>
+    <div><b>0</b><span data-i18n="spec.account">accounts: track day files stay in your browser</span></div>
+    <div><b>1</b><span data-i18n="spec.container">Docker container to host it yourself</span></div>
   </section>
 
   <!-- AUDIENCES -->
   <section id="who" class="section">
     <header class="sec-head reveal">
-      <p class="kicker label" data-i18n="who.kicker">00 · Who it's for</p>
+      <p class="kicker label" data-i18n="who.kicker">Who it's for</p>
       <h2 data-i18n="who.title">Two seats on the pit wall.</h2>
       <p data-i18n="who.lede">The same engineer's toolkit, pointed at the races you watch or at the laps you ride.</p>
     </header>
@@ -128,64 +99,10 @@
     </div>
   </section>
 
-  <!-- FEATURES -->
-  <section id="features" class="section">
-    <header class="sec-head reveal">
-      <p class="kicker label" data-i18n="feat.kicker">01 · Built for two wheels</p>
-      <h2 data-i18n="feat.title">Not a car tool with the wheels taken off.</h2>
-      <p data-i18n="feat.lede">Motorcycle racing has its own questions. The app is shaped around them.</p>
-    </header>
-
-    <div class="feat-grid">
-      <article class="feat glass reveal">
-        <div class="feat-visual tyres" aria-hidden="true">
-          <div class="tyre-pair">
-            <div class="tyre t-medium"><span>F</span></div>
-            <div class="tyre t-soft"><span>R</span></div>
-          </div>
-          <div class="tyre-pair d2">
-            <div class="tyre t-hard"><span>F</span></div>
-            <div class="tyre t-medium"><span>R</span></div>
-          </div>
-        </div>
-        <h3 data-i18n="feat.tyres.title">Two tyres, two choices</h3>
-        <p data-i18n="feat.tyres.text">Front and rear compounds are picked separately and there is no tyre stop: the whole race is one stint. The question is which pair holds up, and the stint table answers it.</p>
-      </article>
-
-      <article class="feat glass reveal">
-        <div class="feat-visual" aria-hidden="true">
-          <svg class="dropoff" viewBox="0 0 320 150" id="dropoff"></svg>
-        </div>
-        <h3 data-i18n="feat.drop.title">Drop-off per lap</h3>
-        <p data-i18n="feat.drop.text">A least-squares slope over the clean laps of each stint. The standing start, laps cancelled for track limits and incident laps are left out, so the number means pace, not noise.</p>
-      </article>
-
-      <article class="feat glass reveal">
-        <div class="feat-visual sprint" aria-hidden="true">
-          <div class="bar"><span class="label" data-i18n="feat.sprint.s">Sprint</span><i style="--w:50%"></i><span class="label" data-i18n="feat.sprint.half">½ distance</span></div>
-          <div class="bar"><span class="label" data-i18n="feat.sprint.r">Race</span><i style="--w:100%"></i><span class="label" data-i18n="feat.sprint.full">Full distance</span></div>
-        </div>
-        <h3 data-i18n="feat.sprint.title">Sprint vs race</h3>
-        <p data-i18n="feat.sprint.text">Saturday's half-distance Sprint and Sunday's Grand Prix, often on a different rear. Compare both sessions of one weekend side by side.</p>
-      </article>
-
-      <article class="feat glass reveal">
-        <div class="feat-visual sectors" aria-hidden="true">
-          <div class="sec s1"><b>S1</b><span>27.087</span></div>
-          <div class="sec s2"><b>S2</b><span>30.604</span></div>
-          <div class="sec s3"><b>S3</b><span>29.319</span></div>
-          <div class="sec s4"><b>S4</b><span>26.172</span></div>
-        </div>
-        <h3 data-i18n="feat.sectors.title">Four sectors and top speed</h3>
-        <p data-i18n="feat.sectors.text">Stored for every lap, parsed from the official Analysis PDF in pure Rust, or imported from your own timing.</p>
-      </article>
-    </div>
-  </section>
-
   <!-- TRACK MAP -->
   <section id="map" class="section">
     <header class="sec-head reveal">
-      <p class="kicker label" data-i18n="map.kicker">02 · Track map</p>
+      <p class="kicker label" data-i18n="map.kicker">Track map</p>
       <h2 data-i18n="map.title">Replay the race. Or watch it live.</h2>
       <p data-i18n="map.lede">Press Play and riders move around the circuit, flat or in an isometric view you can rotate. Each sector is labelled with the fastest rider so far and painted in their colour.</p>
     </header>
@@ -212,48 +129,12 @@
       <p class="caption" data-i18n="map.caption">Screenshots of the real app, taken with synthetic demo data.</p>
     </div>
 
-    <div class="modes">
-      <article class="mode glass reveal">
-        <h3 data-i18n="map.replay.title"><span class="pill label">Replay</span> Exact at every timing line</h3>
-        <p data-i18n="map.replay.text">The Analysis PDF gives the time of every sector of every lap. Positions are exact when a rider crosses a line and interpolated in between.</p>
-      </article>
-      <article class="mode glass reveal">
-        <h3 data-i18n="map.live.title"><span class="pill pill-live label">Live</span> Public feed, every 2 s</h3>
-        <p data-i18n="map.live.text">Running order, laps and gaps from the public live timing. Riders move at their last lap's pace between crossings.</p>
-      </article>
-      <article class="mode glass reveal">
-        <h3 data-i18n="map.yours.title"><span class="pill pill-gps label">Yours</span> Sectors and GPS, as they happen</h3>
-        <p data-i18n="map.yours.text">Push your own timing and GPS fixes: the live map colours sectors with the real fastest times and places riders where they really are.</p>
-      </article>
-    </div>
-    <div class="tracks-next glass reveal">
-      <div class="tn-head"><span class="label soon" data-i18n="map.next.tag">Coming soon</span><h3 data-i18n="map.next.title">More circuits, from us and from you.</h3></div>
-      <div class="tn-grid">
-        <div><span class="label" data-i18n="map.next.ours">New layouts</span><p data-i18n="map.next.ours.text">We'll keep exporting new circuit layouts, starting with the MotoGP tracks the map doesn't cover yet.</p></div>
-        <div><span class="label" data-i18n="map.next.community">Community tracks</span><p data-i18n="map.next.community.text">Share your own layout, from a GPS lap or a GeoJSON file: your local circuit, a kart track or a club venue, so other riders can use it too.</p></div>
-      </div>
-    </div>
-    <div class="themes reveal" data-tmshow="neon">
-      <div class="tn-head"><span class="label soon" data-i18n="map.themes.tag">Three themes</span><h3 data-i18n="map.themes.title">Pick the look of your pit wall.</h3></div>
-      <p class="themes-lede" data-i18n="map.themes.lede">The app ships with three themes, switched next to the language selector. Same data, same layout, three moods.</p>
-      <div class="tm-sel" role="group" aria-label="Theme" data-i18n-attr="aria-label:a.themes"><button type="button" data-tmsel="neon" aria-pressed="true"><span class="tm-sw"><i style="background:#0b0612"></i><i style="background:#ff2a3c"></i><i style="background:#8b5cf6"></i></span><span data-i18n="map.themes.neon">Neon</span></button><button type="button" data-tmsel="carbon" aria-pressed="false"><span class="tm-sw"><i style="background:#101112"></i><i style="background:#e10600"></i><i style="background:#c9ccd1"></i></span><span data-i18n="map.themes.carbon">Carbon</span></button><button type="button" data-tmsel="swiss" aria-pressed="false"><span class="tm-sw"><i style="background:#fbfbf9"></i><i style="background:#e4002b"></i><i style="background:#111111"></i></span><span data-i18n="map.themes.swiss">Swiss minimal</span></button></div>
-      <div class="browser tm-stage">
-        <div class="browser-bar"><i></i><i></i><i></i><span>Replay</span></div>
-          <img class="tm" data-tm="neon" src="assets/screens/theme-neon-en.png" data-screen="theme-neon" data-no-iso alt="Replay in the Neon theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.neon">
-          <img class="tm" data-tm="carbon" src="assets/screens/theme-carbon-en.png" data-screen="theme-carbon" data-no-iso alt="Replay in the Carbon theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.carbon">
-          <img class="tm" data-tm="swiss" src="assets/screens/theme-swiss-en.png" data-screen="theme-swiss" data-no-iso alt="Replay in the Swiss minimal theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.swiss">
-      </div>
-      <p class="tm-desc" data-tmd="neon" data-i18n="map.themes.neon.text">Neon: night race, violet to orange glow, big digits. The default.</p>
-      <p class="tm-desc" data-tmd="carbon" data-i18n="map.themes.carbon.text">Carbon: carbon weave, brushed metal and racing red. A factory-bike feel, with no brand.</p>
-      <p class="tm-desc" data-tmd="swiss" data-i18n="map.themes.swiss.text">Swiss minimal: light, a strict grid, black and white and a single red. Just the information, and easy to read in the sun.</p>
-      <p class="caption" data-i18n="map.themes.caption">Design mockups of the Replay screen. Real screenshots will replace them once the themes ship.</p>
-    </div>
   </section>
 
   <!-- TRACK DAY -->
   <section id="trackday" class="section">
     <header class="sec-head reveal">
-      <p class="kicker label" data-i18n="td.kicker">03 · My track day</p>
+      <p class="kicker label" data-i18n="td.kicker">My track day</p>
       <h2 data-i18n="td.title">Your laps, read like a factory rider's.</h2>
       <p data-i18n="td.lede">For amateur riders: drop a session file and get the same analysis, on any circuit, kart tracks included.</p>
     </header>
@@ -269,114 +150,17 @@
         <img src="assets/screens/trackday-en.png" data-screen="trackday" data-no-iso alt="My track day: best lap, ideal lap, top speed and an isometric replay drawn from the rider's GPS trace" loading="lazy" width="1280" height="1500" data-i18n-attr="alt:a.img.td">
       </div>
     </div>
-    <div class="td td-live">
-      <div class="browser td-shot td-live-shot reveal">
-        <div class="browser-bar"><i></i><i></i><i></i><span data-i18n="td.live.bar">Live timing</span></div>
-        <img src="assets/screens/trackday-live-en.png" data-screen="trackday-live" data-no-iso alt="Live timing on track: running lap time, delta to the best lap, four sectors and the rider's position on the map" loading="lazy" width="1144" height="926" data-i18n-attr="alt:a.img.tdlive">
-      </div>
-      <div class="td-copy">
-        <p class="kicker label reveal" data-i18n="td.live.kicker">New · Live on track</p>
-        <h3 class="td-live-title reveal" data-i18n="td.live.title">Your phone becomes the lap timer.</h3>
-        <p class="td-live-lede reveal" data-i18n="td.live.lede">Open My track day on your phone, start a session, ride. The GPS finds the line and the app times you as you go.</p>
-        <div class="td-step glass reveal"><span class="label" data-i18n="td.live.s1">Time</span><p data-i18n="td.live.s1.text">Running lap time, delta to your best lap and four sectors, with the live position on the map in 2D or isometric.</p></div>
-        <div class="td-step glass reveal"><span class="label" data-i18n="td.live.s2">Keep</span><p data-i18n="td.live.s2.text">Stop and the session is saved on the device, ready for the full analysis. A recorded file can also be replayed as live.</p></div>
-        <p class="td-private reveal" data-i18n="td.live.honest"><span class="dot-live"></span> Honest limits: a phone gives about one position per second, so lap times are good to a few tenths. HTTPS is required for GPS, and Bluetooth loggers are not supported yet.</p>
-      </div>
-    </div>
-    <div class="td td-pit">
-      <div class="td-copy">
-        <p class="kicker label reveal" data-i18n="td.pit.kicker">New · Share with the pits</p>
-        <h3 class="td-live-title reveal" data-i18n="td.pit.title">Your friends at the pit wall, live.</h3>
-        <p class="td-live-lede reveal" data-i18n="td.pit.lede">While you ride, share a link or a QR code. Whoever opens it follows your lap time, delta, sectors and position on the map, as it happens.</p>
-        <img class="td-pit-share reveal" src="assets/screens/pit-share-en.png" data-screen="pit-share" data-no-iso alt="The rider's share card: a QR code, the link, Copy link and Stop sharing" loading="lazy" width="1106" height="184" data-i18n-attr="alt:a.img.pitshare">
-        <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s1">Opt-in</span><p data-i18n="td.pit.s1.text">Nothing is shared until you tap Share. The link ends when you stop, after 30 minutes idle, or after 12 hours.</p></div>
-        <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s2">Private</span><p data-i18n="td.pit.s2.text">Data goes through the Kneedown server in memory only: nothing is stored. Self-hosters can turn it off with PIT_SHARE=off.</p></div>
-        <p class="td-private reveal" data-i18n="td.pit.note"><span class="dot-live"></span> Needs the app served by a Kneedown server. The rider's phone sends about one update per second, so on a weak network some are skipped.</p>
-      </div>
-      <div class="browser td-shot td-pit-shot reveal">
-        <div class="browser-bar"><i></i><i></i><i></i><span data-i18n="td.pit.bar">Pit view</span></div>
-        <img src="assets/screens/pit-view-en.png" data-screen="pit-view" data-no-iso alt="The friend's pit view: the rider's running lap, delta, sectors, map and lap table, live" loading="lazy" width="1280" height="1210" data-i18n-attr="alt:a.img.pitview">
-      </div>
+    <div class="td-new">
+      <a class="tdn glass reveal" href="engineers.html#ontrack"><img src="assets/screens/trackday-live-en.png" data-screen="trackday-live" data-no-iso alt="" loading="lazy" width="1144" height="926"><span class="label" data-i18n="tdn.live.tag">New</span><h3 data-i18n="tdn.live.title">Live timing on your phone</h3><p data-i18n="tdn.live.text">Lap time, delta and sectors as you ride, from the phone's GPS.</p></a>
+      <a class="tdn glass reveal" href="engineers.html#ontrack"><img src="assets/screens/pit-view-en.png" data-screen="pit-view" data-no-iso alt="" loading="lazy" width="1280" height="1210"><span class="label" data-i18n="tdn.live.tag">New</span><h3 data-i18n="tdn.pit.title">Share with the pits</h3><p data-i18n="tdn.pit.text">Friends follow your laps live from a link or a QR code. Opt-in, nothing stored.</p></a>
     </div>
     <p class="caption reveal" data-i18n="td.caption">Screenshot taken with a synthetic GPX file, not a real ride.</p>
-  </section>
-
-  <!-- LIVE DATA -->
-  <section id="live" class="section">
-    <header class="sec-head reveal">
-      <p class="kicker label" data-i18n="live.kicker">04 · Plug in your data</p>
-      <h2 data-i18n="live.title">Your lap timer. Your GPS logger. Your sim.</h2>
-      <p data-i18n="live.lede">Three ways in, one small JSON protocol, and every browser updated by Server-Sent Events up to four times a second.</p>
-    </header>
-
-    <div class="flow glass reveal" aria-label="Data flow: sources push events to the API, which streams snapshots to browsers" data-i18n-attr="aria-label:a.flow">
-      <svg viewBox="0 0 1000 360" id="flow" preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <linearGradient id="gWire" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".3"/><stop offset=".45" stop-color="#ff2a3c" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity=".35"/></linearGradient>
-          <linearGradient id="gCore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".5" stop-color="#ff2a3c"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
-        </defs>
-        <g class="wires">
-          <path id="w1" d="M235 70 C 330 70, 330 180, 430 180"/>
-          <path id="w2" d="M235 180 L 430 180"/>
-          <path id="w3" d="M235 290 C 330 290, 330 180, 430 180"/>
-          <path id="w4" d="M640 180 C 720 180, 720 90, 800 90"/>
-          <path id="w5" d="M640 180 L 800 180"/>
-          <path id="w6" d="M640 180 C 720 180, 720 270, 800 270"/>
-        </g>
-        <g class="nodes">
-          <g class="node" transform="translate(20 40)"><rect width="215" height="60" rx="6"/><text x="16" y="27" data-i18n="live.n1">Timing or lap timer</text><text x="16" y="46" class="sub">POST /api/live/events</text></g>
-          <g class="node" transform="translate(20 150)"><rect width="215" height="60" rx="6"/><text x="16" y="27" data-i18n="live.n2">GPS logger · 10 Hz</text><text x="16" y="46" class="sub">WebSocket /api/live/ingest</text></g>
-          <g class="node" transform="translate(20 260)"><rect width="215" height="60" rx="6"/><text x="16" y="27" data-i18n="live.n3">Sim or script</text><text x="16" y="46" class="sub">NDJSON | inject --stdin</text></g>
-          <g class="node core" transform="translate(430 120)"><rect width="210" height="120" rx="8"/><text x="20" y="38">motogp-api</text><text x="20" y="60" class="sub" data-i18n="live.core1">Axum · token-protected</text><text x="20" y="80" class="sub" data-i18n="live.core2">sector bests · GPS match</text><text x="20" y="100" class="sub" data-i18n="live.core3">snapshot every 250 ms</text></g>
-          <g class="node scr" transform="translate(800 60)"><rect width="180" height="60" rx="6"/><text x="16" y="36" data-i18n="live.n4">Pit wall screen</text></g>
-          <g class="node scr" transform="translate(800 150)"><rect width="180" height="60" rx="6"/><text x="16" y="36" data-i18n="live.n5">Engineer laptop</text></g>
-          <g class="node scr" transform="translate(800 240)"><rect width="180" height="60" rx="6"/><text x="16" y="36" data-i18n="live.n6">Your own tools</text></g>
-        </g>
-        <g id="packets"></g>
-        <text x="720" y="342" class="sub center">GET /api/live/stream · SSE</text>
-      </svg>
-    </div>
-
-    <div class="term-grid">
-      <div class="term reveal">
-        <div class="term-bar"><i></i><i></i><i></i><span class="label">bash</span></div>
-        <pre id="term" aria-label="Terminal session replaying the demo race as live data" data-i18n-attr="aria-label:a.term"></pre>
-      </div>
-      <div class="events reveal">
-        <p class="ev-title label" data-i18n="live.events">Events, one JSON object each</p>
-        <ul id="evlist" aria-live="off"></ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- STACK -->
-  <section id="stack" class="section">
-    <header class="sec-head reveal">
-      <p class="kicker label" data-i18n="stack.kicker">05 · Under the hood</p>
-      <h2 data-i18n="stack.title">One language, from the database to the browser.</h2>
-      <p data-i18n="stack.lede">The analysis code is written once in a crate with no I/O. The CLI, the server and the WebAssembly front-end all share it.</p>
-    </header>
-
-    <div class="arch glass reveal">
-      <div class="crate c-ingest"><b>motogp-ingest</b><span data-i18n="stack.ingest">CLI · official timing, PDF parser, import, inject</span></div>
-      <div class="link l1"></div>
-      <div class="crate c-db"><b>SQLite</b><span>motogp.db</span></div>
-      <div class="link l2"></div>
-      <div class="crate c-api"><b>motogp-api</b><span>Axum · REST, SSE, WebSocket</span></div>
-      <div class="link l3"></div>
-      <div class="crate c-front"><b>front</b><span data-i18n="stack.front">Leptos · WASM · SVG charts</span></div>
-      <div class="crate c-core"><b>motogp-core</b><span data-i18n="stack.core">types · stint analysis · track geometry · replay · live estimate · <em>compiles to wasm32</em></span></div>
-    </div>
-
-    <div class="chips reveal">
-      <span class="label">Rust</span><span class="label">Axum</span><span class="label">Leptos</span><span class="label">WebAssembly</span><span class="label">SQLite · rusqlite</span><span class="label">Server-Sent Events</span><span class="label">WebSocket</span><span class="label">trunk</span><span class="label">Docker</span><span class="label">poppler · pdftotext</span>
-    </div>
   </section>
 
   <!-- PRICING -->
   <section id="pricing" class="section">
     <header class="sec-head reveal">
-      <p class="kicker label" data-i18n="price.kicker">06 · Pricing</p>
+      <p class="kicker label" data-i18n="price.kicker">Pricing</p>
       <h2 data-i18n="price.title">Free to follow. Pro to go further.</h2>
       <p data-i18n="price.lede">The MotoGP side stays free and non-commercial, and the code stays open source. Paid plans pay for the hosted service: your sessions in the cloud, your friends, your club.</p>
     </header>
@@ -419,50 +203,21 @@
   </section>
 
   <!-- RUN -->
-  <section id="run" class="section">
-    <header class="sec-head reveal">
-      <p class="kicker label" data-i18n="run.kicker">07 · Run it</p>
-      <h2 data-i18n="run.title">Up in one command, with demo data.</h2>
-    </header>
-
-    <div class="steps">
-      <div class="step glass reveal">
-        <span class="n">01</span>
-        <h3 data-i18n="run.s1">Start the container</h3>
-        <div class="code"><button class="copy" type="button">Copy</button><pre><code>docker compose up -d --build
+  <section id="run" class="section run-cta reveal">
+    <h2 data-i18n="run.title">Up in one command, with demo data.</h2>
+    <div class="code"><button class="copy" type="button">Copy</button><pre><code>docker compose up -d --build
 # open http://localhost:8000</code></pre></div>
-      </div>
-      <div class="step glass reveal">
-        <span class="n">02</span>
-        <h3 data-i18n="run.s2">Bring your laps</h3>
-        <div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -X POST -H "Authorization: Bearer $IMPORT_TOKEN" \
-  "http://localhost:8000/api/import/csv?year=2026&amp;event_name=Test&amp;event_short=MUG&amp;session=TEST" \
-  -H "Content-Type: text/csv" --data-binary @laps.csv</code></pre></div>
-      </div>
-      <div class="step glass reveal">
-        <span class="n">03</span>
-        <h3 data-i18n="run.s3">Go live</h3>
-        <div class="code"><button class="copy" type="button">Copy</button><pre><code>docker compose exec motogp motogp-ingest inject \
-  --session demo-rac --speed 10 --gps-every-ms 500</code></pre></div>
-      </div>
+    <div class="cta">
+      <a class="btn btn-primary" href="engineers.html#run"><span data-i18n="run.guide">Full setup guide</span> <span class="chev" aria-hidden="true">›</span></a>
+      <a class="btn btn-ghost js-repo" href="#run" target="_blank" rel="noopener">Source</a>
     </div>
-    <div class="chevrons" aria-hidden="true"></div>
-  </section>
-
-  <!-- HONEST -->
-  <section class="section honest reveal">
-    <h2 data-i18n="honest.title">Stated plainly</h2>
-    <ul>
-      <li data-i18n="honest.l1">There is no public telemetry for this series. Replay positions are estimated from sector times, exact only at timing lines.</li>
-      <li data-i18n="honest.l2">Circuit layouts come from <a href="https://github.com/bacinger/f1-circuits">bacinger/f1-circuits</a> (MIT). Tracks only motorcycles race on still need a layout.</li>
-      <li data-i18n="honest.l3">The PDF parser and the live mode have not yet been checked against a real session. The roadmap in the README tracks it.</li>
-    </ul>
   </section>
 </main>
 
 <footer class="foot">
   <p data-i18n="foot.tag"><b data-app-name>Kneedown</b> · race engineering for fans and track-day riders. Open source, AGPL-3.0.</p>
   <p class="small" data-i18n="foot.legal">Unofficial project, not affiliated with, endorsed by or connected to MotoGP, Dorna Sports, any team or any rider. Rider names are used for illustration only and the lap times shown with them are simulated. All screenshots and demo data are synthetic. Circuit layouts: bacinger/f1-circuits (MIT). Fonts: Space Grotesk and JetBrains Mono (SIL OFL 1.1).</p>
+  <p class="small"><a href="engineers.html#honest" data-i18n="foot.honest">Stated plainly: what is estimated and what is not yet tested</a></p>
 </footer>
 
 <script src="i18n/languages.js"></script>
