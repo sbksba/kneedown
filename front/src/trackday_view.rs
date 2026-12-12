@@ -17,10 +17,11 @@ use crate::{
     i18n::{I18n, use_i18n},
     rider_colour,
     track_view::{MapView, SessionTrack, TrackReplay},
+    trackday_live_view::LiveTrackDay,
 };
 
 const STORE_KEY: &str = "kneedown.sessions.v1";
-const ME: u32 = 1;
+pub(crate) const ME: u32 = 1;
 
 fn storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok().flatten()
@@ -39,7 +40,7 @@ fn save_all(v: &[StoredSession], i: I18n) -> Result<(), String> {
     s.set_item(STORE_KEY, &json).map_err(|_| i.t("td.err.full"))
 }
 
-fn new_id() -> String {
+pub(crate) fn new_id() -> String {
     format!(
         "{:x}{:04x}",
         js_sys::Date::now() as u64,
@@ -68,7 +69,7 @@ fn download(name: &str, text: &str) {
     let _ = web_sys::Url::revoke_object_url(&url);
 }
 
-async fn read(file: web_sys::File, i: I18n) -> Result<(String, String), String> {
+pub(crate) async fn read(file: web_sys::File, i: I18n) -> Result<(String, String), String> {
     let text = JsFuture::from(file.text())
         .await
         .map_err(|_| i.t("td.err.read"))?;
@@ -78,7 +79,7 @@ async fn read(file: web_sys::File, i: I18n) -> Result<(String, String), String> 
     ))
 }
 
-fn td_error(i: I18n, e: &TdError) -> String {
+pub(crate) fn td_error(i: I18n, e: &TdError) -> String {
     match e {
         TdError::Unrecognised => i.t("tdx.Unrecognised"),
         TdError::TooFewPoints { format, n } => i.tf(
@@ -262,6 +263,8 @@ pub fn TrackDayPage(
                 Err(e) => view! { <pre class="error">{e}</pre> }.into_any(),
             })}
         </section>
+
+        <LiveTrackDay saved=sessions rider=rider circuit=circuit map_view=map_view set_map_view=set_map_view on_save=move |s| add(vec![s])/>
 
         {move || (!sessions.get().is_empty()).then(|| view! {
             <section class="card">

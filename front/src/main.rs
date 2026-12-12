@@ -11,6 +11,7 @@ use i18n::{LangPicker, provide_i18n, use_i18n};
 mod live_view;
 use import_view::ImportPage;
 mod track_view;
+mod trackday_live_view;
 mod trackday_view;
 use live_view::LiveMap;
 use track_view::{MapView, SessionTrack, TrackReplay};

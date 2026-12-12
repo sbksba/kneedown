@@ -1,0 +1,389 @@
+//! "My track day", live: lap timing while riding, from this phone's GPS, or
+//! from a file replayed as if it were live (to try it at home). Everything
+//! runs in the browser; the session is saved on this device at the end.
+
+use leptos::{prelude::*, task::spawn_local};
+use motogp_core::{
+    fmt_lap,
+    track::Track,
+    trackday::{Fix, StoredSession, parse},
+    trackday_live::{LiveRun, LiveState, LiveStatus},
+};
+use wasm_bindgen::{JsCast, JsValue, closure::Closure};
+
+use crate::{
+    MapTools,
+    i18n::use_i18n,
+    track_view::{MapView, Proj},
+    trackday_view::{ME, new_id, read, td_error},
+};
+
+/// Points `(lon, lat)` to draw, and whether they are a closed lap
+/// (the circuit) or the open trace ridden so far.
+type MapShape = (Vec<(f64, f64)>, bool);
+
+/// Where the fixes come from.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    Phone,
+    Replay,
+}
+
+/// Browser resources of a running session, dropped on stop.
+#[derive(Default)]
+struct Feed {
+    watch_id: Option<i32>,
+    timer_id: Option<i32>,
+    geo_ok: Option<Closure<dyn FnMut(JsValue)>>,
+    geo_err: Option<Closure<dyn FnMut(JsValue)>>,
+    tick: Option<Closure<dyn FnMut()>>,
+    wake_lock: Option<JsValue>,
+}
+
+impl Feed {
+    fn stop(&mut self) {
+        if let Some(w) = web_sys::window() {
+            if let (Some(id), Ok(geo)) = (self.watch_id.take(), w.navigator().geolocation()) {
+                geo.clear_watch(id);
+            }
+            if let Some(id) = self.timer_id.take() {
+                w.clear_interval_with_handle(id);
+            }
+        }
+        if let Some(lock) = self.wake_lock.take() {
+            call0(&lock, "release");
+        }
+        *self = Feed::default();
+    }
+}
+
+fn get(obj: &JsValue, key: &str) -> JsValue {
+    js_sys::Reflect::get(obj, &JsValue::from_str(key)).unwrap_or(JsValue::UNDEFINED)
+}
+
+fn num(obj: &JsValue, key: &str) -> Option<f64> {
+    get(obj, key).as_f64().filter(|x| x.is_finite())
+}
+
+fn call0(obj: &JsValue, method: &str) -> Option<JsValue> {
+    let f = js_sys::Reflect::get(obj, &JsValue::from_str(method)).ok()?;
+    f.dyn_ref::<js_sys::Function>()?.call0(obj).ok()
+}
+
+/// Keeps the screen on while timing (Screen Wake Lock API, where available).
+async fn wake_lock() -> Option<JsValue> {
+    let nav = web_sys::window()?.navigator();
+    let wl = js_sys::Reflect::get(&nav, &JsValue::from_str("wakeLock")).ok()?;
+    if wl.is_undefined() {
+        return None;
+    }
+    let req = js_sys::Reflect::get(&wl, &JsValue::from_str("request")).ok()?;
+    let p = req
+        .dyn_ref::<js_sys::Function>()?
+        .call1(&wl, &JsValue::from_str("screen"))
+        .ok()?;
+    wasm_bindgen_futures::JsFuture::from(js_sys::Promise::from(p))
+        .await
+        .ok()
+}
+
+fn today() -> String {
+    let iso: String = js_sys::Date::new_0().to_iso_string().into();
+    iso.chars().take(10).collect()
+}
+
+fn fmt_delta(ms: i32) -> String {
+    let sign = if ms < 0 { "−" } else { "+" };
+    format!("{sign}{:.2}", ms.unsigned_abs() as f64 / 1000.0)
+}
+
+#[component]
+pub fn LiveTrackDay(
+    saved: ReadSignal<Vec<StoredSession>>,
+    rider: ReadSignal<String>,
+    circuit: ReadSignal<String>,
+    map_view: ReadSignal<MapView>,
+    set_map_view: WriteSignal<MapView>,
+    #[prop(into)] on_save: Callback<StoredSession>,
+) -> impl IntoView {
+    let i = use_i18n();
+    let run = StoredValue::new(None::<LiveRun>);
+    let feed = StoredValue::new_local(Feed::default());
+    let (running, set_running) = signal(None::<Source>);
+    let (status, set_status) = signal(None::<LiveStatus>);
+    let (map, set_map) = signal(None::<MapShape>);
+    let (laps, set_laps) = signal(Vec::<motogp_core::Lap>::new());
+    let (error, set_error) = signal(None::<String>);
+    let (speed, set_speed) = signal(10.0f64);
+    let replay_ref = NodeRef::<leptos::html::Input>::new();
+
+    // Pushes fixes into the run and refreshes what the screen shows.
+    let push = move |fixes: &[Fix]| {
+        run.update_value(|r| {
+            if let Some(r) = r {
+                for f in fixes {
+                    r.push(*f);
+                }
+                set_status.set(Some(r.status()));
+                let layout = r.layout();
+                if layout.len() > 10 {
+                    set_map.set(Some((layout.to_vec(), true)));
+                } else if r.fix_count() > 10 {
+                    set_map.set(Some((r.trace(r.fix_count() / 600 + 1), false)));
+                }
+                if laps.with_untracked(Vec::len) != r.laps().len() {
+                    set_laps.set(r.laps().to_vec());
+                }
+            }
+        });
+    };
+
+    let begin = move |source: Source| {
+        let me = rider.get_untracked();
+        let me = if me.trim().is_empty() {
+            i.t("td.default_name")
+        } else {
+            me
+        };
+        run.set_value(Some(LiveRun::new(ME, &me, &saved.get_untracked())));
+        set_status.set(run.with_value(|r| r.as_ref().map(LiveRun::status)));
+        set_map.set(None);
+        set_laps.set(Vec::new());
+        set_error.set(None);
+        set_running.set(Some(source));
+        spawn_local(async move {
+            if let Some(lock) = wake_lock().await {
+                feed.update_value(|f| f.wake_lock = Some(lock));
+            }
+        });
+    };
+
+    let start_phone = move |_| {
+        let Some(geo) = web_sys::window().and_then(|w| w.navigator().geolocation().ok()) else {
+            set_error.set(Some(i.t("tdl.no_gps")));
+            return;
+        };
+        begin(Source::Phone);
+        // GeolocationPosition is read field by field: its web-sys binding is
+        // still behind the unstable-APIs flag.
+        let ok = Closure::<dyn FnMut(JsValue)>::new(move |p: JsValue| {
+            let c = get(&p, "coords");
+            if let (Some(t), Some(lat), Some(lon)) = (
+                num(&p, "timestamp"),
+                num(&c, "latitude"),
+                num(&c, "longitude"),
+            ) {
+                push(&[Fix {
+                    t: t / 1000.0,
+                    lat,
+                    lon,
+                    speed_kmh: num(&c, "speed").map(|s| s * 3.6),
+                }]);
+            }
+        });
+        let err = Closure::<dyn FnMut(JsValue)>::new(move |e: JsValue| {
+            // 1 = PERMISSION_DENIED
+            let key = if num(&e, "code") == Some(1.0) {
+                "tdl.denied"
+            } else {
+                "tdl.gps_error"
+            };
+            set_error.set(Some(i.t(key)));
+        });
+        let opts = web_sys::PositionOptions::new();
+        opts.set_enable_high_accuracy(true);
+        opts.set_maximum_age(0);
+        match geo.watch_position_with_error_callback_and_options(
+            ok.as_ref().unchecked_ref(),
+            Some(err.as_ref().unchecked_ref()),
+            &opts,
+        ) {
+            Ok(id) => feed.update_value(|f| {
+                f.watch_id = Some(id);
+                f.geo_ok = Some(ok);
+                f.geo_err = Some(err);
+            }),
+            Err(_) => set_error.set(Some(i.t("tdl.no_gps"))),
+        }
+    };
+
+    let start_replay = move |file: web_sys::File| {
+        spawn_local(async move {
+            let parsed = match read(file, i).await {
+                Ok((_, text)) => parse(&text).map_err(|e| td_error(i, &e)),
+                Err(e) => Err(e),
+            };
+            let fixes = match parsed {
+                Ok(p) if p.fixes.len() > 50 => p.fixes,
+                Ok(_) => return set_error.set(Some(i.t("tdl.replay_no_gps"))),
+                Err(e) => return set_error.set(Some(e)),
+            };
+            begin(Source::Replay);
+            let t0 = fixes[0].t;
+            let wall0 = js_sys::Date::now();
+            let mut next = 0usize;
+            let tick = Closure::<dyn FnMut()>::new(move || {
+                let t = t0 + (js_sys::Date::now() - wall0) / 1000.0 * speed.get_untracked();
+                let end = fixes.partition_point(|f| f.t <= t);
+                if end > next {
+                    push(&fixes[next..end]);
+                    next = end;
+                }
+            });
+            if let Some(w) = web_sys::window()
+                && let Ok(id) = w.set_interval_with_callback_and_timeout_and_arguments_0(
+                    tick.as_ref().unchecked_ref(),
+                    100,
+                )
+            {
+                feed.update_value(|f| {
+                    f.timer_id = Some(id);
+                    f.tick = Some(tick);
+                });
+            }
+        });
+    };
+
+    let stop = move |save: bool| {
+        feed.update_value(Feed::stop);
+        set_running.set(None);
+        let r = run.with_value(|r| r.as_ref().map(LiveRun::finish));
+        run.set_value(None);
+        if !save {
+            return;
+        }
+        match r {
+            Some(Ok(mut td)) if !td.laps.is_empty() => {
+                td.date = Some(today());
+                let c = circuit.get_untracked();
+                let c = if c.trim().is_empty() {
+                    i.t("tdl.session_name")
+                } else {
+                    c.trim().to_string()
+                };
+                let me = laps
+                    .get_untracked()
+                    .first()
+                    .map(|l| l.rider_name.clone())
+                    .unwrap_or_else(|| i.t("td.default_name"));
+                on_save.run(StoredSession::from_track_day(td, new_id(), c, me));
+                set_status.set(None);
+                set_map.set(None);
+            }
+            Some(Err(e)) => set_error.set(Some(td_error(i, &e))),
+            _ => set_error.set(Some(i.t("td.err.no_lap"))),
+        }
+    };
+    on_cleanup(move || feed.update_value(Feed::stop));
+
+    let best_sectors = move || status.get().map(|s| s.best_sectors_ms).unwrap_or_default();
+
+    view! {
+        <section class="card live-td">
+            <div class="card-head">
+                <h2>{move || i.t("tdl.title")}</h2>
+                {move || running.get().map(|_| view! { <span class="label live-on">{move || i.t("tdl.on")}</span> })}
+            </div>
+            {move || running.get().is_none().then(|| view! {
+                <p class="hint">{move || i.t("tdl.intro")}</p>
+                <div class="live-actions">
+                    <button class="primary" on:click=start_phone>{move || i.t("tdl.start_phone")}</button>
+                    <button class="ghost" on:click=move |_| { if let Some(input) = replay_ref.get() { input.click(); } }>{move || i.t("tdl.start_replay")}</button>
+                    <label class="label inline">{move || i.t("tdl.speed")}
+                        <select on:change=move |e| set_speed.set(event_target_value(&e).parse().unwrap_or(10.0))>
+                            <option value="1">"×1"</option>
+                            <option value="10" selected>"×10"</option>
+                            <option value="30">"×30"</option>
+                        </select>
+                    </label>
+                    <input type="file" class="hidden" node_ref=replay_ref
+                        on:change=move |_| {
+                            if let Some(f) = replay_ref.get().and_then(|input| input.files()).and_then(|l| l.get(0)) { start_replay(f); }
+                            if let Some(input) = replay_ref.get() { input.set_value(""); }
+                        }/>
+                </div>
+                <p class="hint small">{move || i.t("tdl.accuracy")}</p>
+            })}
+            {move || error.get().map(|e| view! { <pre class="error">{e}</pre> })}
+            {move || running.get().map(|src| view! {
+                <div class="live-state label">{move || status.get().map(|s| match s.state {
+                    LiveState::WaitingForGps => i.t("tdl.waiting"),
+                    LiveState::FindingLine => i.t("tdl.finding"),
+                    LiveState::Timing if s.line_from_saved => i.t("tdl.line_saved"),
+                    LiveState::Timing => i.t("tdl.line_found"),
+                })}{(src == Source::Replay).then_some(move || format!(" · {}", i.t("tdl.replaying")))}</div>
+                <div class="live-board">
+                    <div class="live-main">
+                        <div class="label">{move || status.get().map(|s| if s.lap == 0 { i.t("tdl.out_lap") } else { i.tf("tdl.lap_n", &[("n", s.lap.to_string())]) })}</div>
+                        <div class="live-time">{move || fmt_lap(status.get().and_then(|s| s.lap_ms))}</div>
+                        <div class="live-delta"
+                            class:ahead=move || status.get().and_then(|s| s.delta_ms).is_some_and(|d| d < 0)
+                            class:behind=move || status.get().and_then(|s| s.delta_ms).is_some_and(|d| d >= 0)>
+                            {move || status.get().and_then(|s| s.delta_ms).map(fmt_delta).unwrap_or_else(|| "–".into())}
+                        </div>
+                    </div>
+                    <div class="live-side">
+                        <div><span class="label">{move || i.t("tdl.last")}</span><b>{move || fmt_lap(status.get().and_then(|s| s.last_ms))}</b></div>
+                        <div><span class="label">{move || i.t("td.best")}</span><b>{move || fmt_lap(status.get().and_then(|s| s.best_ms))}</b></div>
+                        <div><span class="label">{move || i.t("tdl.speed_now")}</span><b>{move || status.get().and_then(|s| s.speed_kmh).map(|v| format!("{v:.0} km/h")).unwrap_or("–".into())}</b></div>
+                    </div>
+                </div>
+                <div class="live-sectors">
+                    {(0..4).map(|k| view! {
+                        <div class="live-sector"
+                            class:now=move || status.get().is_some_and(|s| s.lap > 0 && s.sector == k)
+                            class:sector-best=move || { let s = status.get(); let v = s.as_ref().and_then(|s| s.sectors_ms[k]); v.is_some() && v == best_sectors()[k] }>
+                            <span class="label">{format!("S{}", k + 1)}</span>
+                            <b>{move || status.get().and_then(|s| s.sectors_ms[k]).map(|x| format!("{:.2}", x as f64 / 1000.0)).unwrap_or("–".into())}</b>
+                        </div>
+                    }).collect_view()}
+                </div>
+                <div class="card-head">
+                    <span class="label">{move || i.tf("tdl.laps_done", &[("n", laps.get().len().to_string())])}</span>
+                    <div class="map-tools"><MapTools map_view=map_view set_map_view=set_map_view/></div>
+                </div>
+                <LiveMap map=map status=status map_view=map_view/>
+                <div class="live-actions">
+                    <button class="primary" on:click=move |_| stop(true)>{move || i.t("tdl.stop_save")}</button>
+                    <button class="ghost" on:click=move |_| stop(false)>{move || i.t("tdl.cancel")}</button>
+                </div>
+            })}
+        </section>
+    }
+}
+
+/// The circuit (or the trace so far) with the rider's position.
+#[component]
+fn LiveMap(
+    map: ReadSignal<Option<MapShape>>,
+    status: ReadSignal<Option<LiveStatus>>,
+    map_view: ReadSignal<MapView>,
+) -> impl IntoView {
+    let track = Memo::new(move |_| {
+        map.get()
+            .map(|(pts, closed)| (Track::from_lon_lat("live", "live", &pts), closed))
+    });
+    move || {
+        let (t, closed) = track.get()?;
+        let proj = Proj::new(&t, map_view.get());
+        let (vb, scale) = proj.frame(&t);
+        let d = proj.d(&t.points);
+        let w = format!("{:.1}", 6.0 * scale);
+        let plinth = closed.then(|| proj.plinth(&t, scale));
+        let dot = move || {
+            let (lon, lat) = status.get()?.position?;
+            let (x, y) = proj.pt(t.to_xy(lon, lat));
+            Some(
+                view! { <circle cx=format!("{x:.1}") cy=format!("{:.1}", -y) r=format!("{:.1}", 12.0 * scale) class="live-me"/> },
+            )
+        };
+        Some(view! {
+            <svg class="map live-map" class:iso=proj.is_iso() viewBox=vb role="img">
+                {plinth}
+                <path d=d.clone() class="track-base" stroke-width=format!("{:.1}", 22.0 * scale)/>
+                <path d=d class="live-line" class:open=!closed stroke-width=w/>
+                {dot}
+            </svg>
+        })
+    }
+}
