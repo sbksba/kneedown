@@ -1,0 +1,19 @@
+# docker compose up -d   →   http://localhost:8000
+# Put IMPORT_TOKEN (16+ characters) in a .env file next to this one, or leave
+# it empty to run read-only (imports then only through `motogp-ingest`).
+services:
+  motogp:
+    build: .
+    image: motogp-stints:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - motogp-data:/data
+    environment:
+      IMPORT_TOKEN: ${IMPORT_TOKEN:-}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      LIVE_SOURCE: ${LIVE_SOURCE:-pulselive}
+    restart: unless-stopped
+
+volumes:
+  motogp-data:

@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as described
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. Please remove any personal data (names, GPS traces of your home) from files you attach.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - MotoGP analysis (stints, lap chart)
+        - Replay or live map
+        - My track day (file import)
+        - Import page or API
+        - Live injection (HTTP, WebSocket, inject CLI)
+        - Ingest CLI (results, Analysis PDF)
+        - Docker or deployment
+        - Showcase site
+        - Translation
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open My track day\n2. Drop the attached .vbo file\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.1.0, or the commit hash
+  - type: input
+    id: env
+    attributes:
+      label: Browser and OS, or Docker version
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or console output
+      render: text

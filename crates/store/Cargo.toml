@@ -1,0 +1,14 @@
+[package]
+name = "motogp-store"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "SQLite storage and the documented import formats (CSV, JSON, GeoJSON)"
+
+[dependencies]
+motogp-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow = "1"
+csv = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }

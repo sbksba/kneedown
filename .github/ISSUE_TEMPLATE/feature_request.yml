@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest an idea or a new data format
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The engineering question you want answered, or the device or file you want supported.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample data
+      description: For a new file format, attach a short anonymised sample and name the device or app that wrote it.

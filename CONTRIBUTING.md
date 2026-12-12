@@ -1,0 +1,52 @@
+# Contributing to Kneedown
+
+Thanks for your interest. Bug reports, real data samples (anonymised) and pull requests are welcome.
+
+## Set up
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install --locked trunk
+cargo run -p motogp-ingest -- demo          # synthetic data in motogp.db
+(cd front && trunk serve)                   # web-app on :8080, proxies /api to :8000
+IMPORT_TOKEN=a-long-local-secret-123 cargo run -p motogp-api
+```
+
+`pdftotext` (poppler-utils) is only needed to ingest real Analysis PDFs.
+
+## Before you open a pull request
+
+```bash
+cargo fmt --all
+cargo clippy --workspace --exclude motogp-front --all-targets -- -D warnings
+cargo clippy -p motogp-front --target wasm32-unknown-unknown -- -D warnings
+cargo test --workspace --exclude motogp-front
+(cd front && trunk build --release)
+```
+
+CI runs the same commands, and builds the Docker image.
+
+## Conventions
+
+- **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/): `feat(core): …`, `fix(api): …`, `docs: …`, `ci: …`. The scope is the crate or folder (`core`, `store`, `ingest`, `api`, `front`, `site`, `docker`).
+- **Code, comments and docs are in English.** User-facing strings go through the translation files, never inline.
+- **`crates/core` stays free of I/O**, so it keeps compiling to `wasm32` and the track-day analysis keeps running in the browser.
+- **Be honest about estimates.** When the map or a number is approximated, the UI and the docs say so.
+- **Every circuit view keeps the 2D / ISO switch.** New views take the `map_view` prop and draw through `Proj`.
+- **No team, rider, sponsor or series branding** in the app, the site or the demo data. Demo riders stay fictional (Rider A, Rider B…).
+- Add a test with every parser or format change. Synthetic samples go in `examples/` or inline in the tests, never real personal data.
+
+## Add a language
+
+1. Copy `front/locales/en.json` to `front/locales/<code>.json` (lowercase code, e.g. `es`) and translate the values. Keep the keys and the `{name}` placeholders. A missing key falls back to English.
+2. Add one line to `LANGS` in `front/src/i18n.rs`: `("es", "ES", include_str!("../locales/es.json"))`.
+3. For the showcase site, add `site/i18n/<code>.js` and register it in `site/i18n/languages.js`.
+4. Rebuild. The new button appears in the language picker.
+
+## Add a circuit
+
+Add a GeoJSON LineString to `circuits/`, starting on the finish line and going in the race direction, then list it in `circuits/index.json` (see [docs/IMPORT.md](docs/IMPORT.md)). Say where the layout comes from and under which license.
+
+## License
+
+By contributing, you agree that your contribution is licensed under the [AGPL-3.0-or-later](LICENSE), like the rest of the project.

@@ -1,0 +1,5 @@
+target/
+front/dist/
+**/*.db
+**/*.db-*
+.git/

@@ -1,0 +1,398 @@
+{
+ "event": {
+  "year": 2026,
+  "name": "Example test day",
+  "short_name": "QAT",
+  "date_start": "2026-02-20"
+ },
+ "session": {
+  "kind": "TEST",
+  "category": "motogp"
+ },
+ "laps": [
+  {
+   "rider_number": 7,
+   "rider_name": "Test Rider A",
+   "team": "Example Team",
+   "lap_number": 1,
+   "lap_time_ms": 115812,
+   "sectors_ms": [
+    29676,
+    30664,
+    29357,
+    26115
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 7,
+   "rider_name": "Test Rider A",
+   "team": "Example Team",
+   "lap_number": 2,
+   "lap_time_ms": 113196,
+   "sectors_ms": [
+    27180,
+    30569,
+    29464,
+    25983
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 7,
+   "rider_name": "Test Rider A",
+   "team": "Example Team",
+   "lap_number": 3,
+   "lap_time_ms": 113257,
+   "sectors_ms": [
+    27258,
+    30562,
+    29479,
+    25958
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 7,
+   "rider_name": "Test Rider A",
+   "team": "Example Team",
+   "lap_number": 4,
+   "lap_time_ms": 113352,
+   "sectors_ms": [
+    27234,
+    30656,
+    29498,
+    25964
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 7,
+   "rider_name": "Test Rider A",
+   "team": "Example Team",
+   "lap_number": 5,
+   "lap_time_ms": 113059,
+   "sectors_ms": [
+    27154,
+    30538,
+    29438,
+    25929
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 7,
+   "rider_name": "Test Rider A",
+   "team": "Example Team",
+   "lap_number": 6,
+   "lap_time_ms": 113284,
+   "sectors_ms": [
+    27325,
+    30595,
+    29306,
+    26058
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 7,
+   "rider_name": "Test Rider A",
+   "team": "Example Team",
+   "lap_number": 7,
+   "lap_time_ms": 112958,
+   "sectors_ms": [
+    27128,
+    30388,
+    29318,
+    26124
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 7,
+   "rider_name": "Test Rider A",
+   "team": "Example Team",
+   "lap_number": 8,
+   "lap_time_ms": 113346,
+   "sectors_ms": [
+    27319,
+    30499,
+    29467,
+    26061
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 21,
+   "rider_name": "Test Rider B",
+   "team": "Example Team",
+   "lap_number": 1,
+   "lap_time_ms": 115971,
+   "sectors_ms": [
+    29824,
+    30627,
+    29463,
+    26057
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 21,
+   "rider_name": "Test Rider B",
+   "team": "Example Team",
+   "lap_number": 2,
+   "lap_time_ms": 113348,
+   "sectors_ms": [
+    27184,
+    30694,
+    29419,
+    26051
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 21,
+   "rider_name": "Test Rider B",
+   "team": "Example Team",
+   "lap_number": 3,
+   "lap_time_ms": 113216,
+   "sectors_ms": [
+    27164,
+    30478,
+    29662,
+    25912
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 21,
+   "rider_name": "Test Rider B",
+   "team": "Example Team",
+   "lap_number": 4,
+   "lap_time_ms": 113849,
+   "sectors_ms": [
+    27322,
+    30781,
+    29679,
+    26067
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 21,
+   "rider_name": "Test Rider B",
+   "team": "Example Team",
+   "lap_number": 5,
+   "lap_time_ms": 113394,
+   "sectors_ms": [
+    27228,
+    30591,
+    29561,
+    26014
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 21,
+   "rider_name": "Test Rider B",
+   "team": "Example Team",
+   "lap_number": 6,
+   "lap_time_ms": 113738,
+   "sectors_ms": [
+    27385,
+    30706,
+    29544,
+    26103
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 21,
+   "rider_name": "Test Rider B",
+   "team": "Example Team",
+   "lap_number": 7,
+   "lap_time_ms": 113580,
+   "sectors_ms": [
+    27201,
+    30669,
+    29473,
+    26237
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 21,
+   "rider_name": "Test Rider B",
+   "team": "Example Team",
+   "lap_number": 8,
+   "lap_time_ms": 113793,
+   "sectors_ms": [
+    27346,
+    30675,
+    29632,
+    26140
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 44,
+   "rider_name": "Test Rider C",
+   "team": "Other Team",
+   "lap_number": 1,
+   "lap_time_ms": 115614,
+   "sectors_ms": [
+    29881,
+    30465,
+    29196,
+    26072
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 44,
+   "rider_name": "Test Rider C",
+   "team": "Other Team",
+   "lap_number": 2,
+   "lap_time_ms": 113608,
+   "sectors_ms": [
+    27312,
+    30668,
+    29536,
+    26092
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 44,
+   "rider_name": "Test Rider C",
+   "team": "Other Team",
+   "lap_number": 3,
+   "lap_time_ms": 113531,
+   "sectors_ms": [
+    27180,
+    30588,
+    29639,
+    26124
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 44,
+   "rider_name": "Test Rider C",
+   "team": "Other Team",
+   "lap_number": 4,
+   "lap_time_ms": 113519,
+   "sectors_ms": [
+    27381,
+    30574,
+    29420,
+    26144
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 44,
+   "rider_name": "Test Rider C",
+   "team": "Other Team",
+   "lap_number": 5,
+   "lap_time_ms": 113104,
+   "sectors_ms": [
+    27149,
+    30533,
+    29380,
+    26042
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 44,
+   "rider_name": "Test Rider C",
+   "team": "Other Team",
+   "lap_number": 6,
+   "lap_time_ms": 113242,
+   "sectors_ms": [
+    27131,
+    30614,
+    29473,
+    26024
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 44,
+   "rider_name": "Test Rider C",
+   "team": "Other Team",
+   "lap_number": 7,
+   "lap_time_ms": 113467,
+   "sectors_ms": [
+    27312,
+    30605,
+    29472,
+    26078
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  },
+  {
+   "rider_number": 44,
+   "rider_name": "Test Rider C",
+   "team": "Other Team",
+   "lap_number": 8,
+   "lap_time_ms": 113219,
+   "sectors_ms": [
+    27202,
+    30610,
+    29400,
+    26007
+   ],
+   "front_tyre": "Medium",
+   "rear_tyre": "Soft",
+   "run_number": 1
+  }
+ ]
+}

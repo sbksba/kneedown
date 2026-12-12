@@ -1,0 +1,114 @@
+# My track day (amateur riders)
+
+Kneedown has two uses. One is following MotoGP the way a race engineer
+does. The other is giving amateur riders the same kind of tool for their own
+track days. This page covers the second: you bring a file from your lap
+timer, GPS logger or phone, and you get your laps, four sectors, your ideal
+lap, top speeds, and a replay on a circuit map drawn from your own GPS trace.
+
+![My track day, synthetic GPX](screens/trackday-en.png)
+*Screenshot taken with a synthetic file (`examples/trackday-synthetic.gpx`), not a real ride.*
+
+## Private by design
+
+The file is read **in your browser** (the analysis is Rust compiled to
+WebAssembly). Nothing is uploaded. Sessions are kept in the browser's local
+storage on your device. **Export** saves them to a `.json` file, which you can
+drop back in later or on another device. There are no accounts.
+
+## Files it reads
+
+The format is detected from the content, so the file name does not matter.
+
+| Source | Export to | What you get |
+|---|---|---|
+| Phone apps, GPS watches, most loggers | **GPX** | laps, sectors, top speed, map |
+| RaceBox, Racelogic VBOX, RaceChrono, Harry's LapTimer | **VBO** | laps, sectors, top speed, map |
+| RaceChrono, AiM Race Studio, RaceBox, other loggers | **CSV** with latitude/longitude columns | laps (the device's own laps when the file has a lap column or AiM beacon markers), sectors, top speed, map |
+| Raw GPS loggers | **NMEA** (`$GPRMC`/`$GNRMC` lines) | laps, sectors, top speed, map |
+| Transponder results (MYLAPS Speedhive and others), lap timers without GPS, hand-written lists | **lap list**: a CSV, or a table copied from a results page and pasted | lap times (plus sectors and speed when the table has them). No map. |
+
+The parsers were written from the published format descriptions and tested
+on generated files. Exports from real devices can differ. If one is refused,
+the error message names the problem, and a sample file is enough to add
+support.
+
+## How laps are found
+
+- **Finish line.** If the file comes with laps (a lap column, or AiM beacon
+  markers), those laps are used. Otherwise the line is found from the trace:
+  the place you pass most often in the same direction, preferring a fast
+  section (usually the main straight). A pass counts within 30 m of that
+  point, so the pit lane can still count as a pass.
+- **Laps** run between two crossings. The out lap before the first crossing
+  and the in lap after the last one are dropped.
+- **Sectors.** Four sectors, with lines at each quarter of your fastest lap.
+  Every lap is timed through the same lines, so sector times compare between
+  laps.
+- **Slow laps.** A lap more than 35 % over the median is marked slow (pit
+  stop, traffic, red flag). It is left out of the best and ideal laps, and the
+  next lap starts a new run.
+- **Map.** The circuit layout is your fastest lap's GPS trace. It works on any
+  circuit, kart tracks included.
+
+## Live timing while you ride
+
+![Live timing, replaying a file at x30 (synthetic data)](screens/trackday-live-en.png)
+
+**Live timing** times your laps while you ride, with the phone's own GPS. Put the phone in your jacket or on the bike, press *Start with this phone's GPS*, and ride. The screen shows the running lap time, the delta to your best lap at the same point of the track (green ahead, red behind), the sectors of the current lap, your last and best laps, speed, and your position on the circuit map (2D or ISO). Press *Stop and save* at the end: the session joins the others on this device.
+
+- **Finish line.** If you have a saved session of the same circuit (finish line within 3 km), its finish line and sector lines are used from the first crossing. Otherwise the line is found from your trace after two or three laps, with the same analysis as for files, and the laps already ridden are timed at once.
+- **Delta.** Your position is matched along the trace of your best lap of the session, searching forward so that a nearby part of the track never takes over. It is available from the second timed lap.
+- **Accuracy.** Phones give about one position per second. Crossing times are interpolated between two positions, so lap times are good to a few tenths, which is fine to compare laps but not a timing system. A 10 to 25 Hz GPS logger is more precise: record with it and drop the file afterwards.
+- **Needs.** HTTPS (or `localhost`), location permission for the site, and the page kept open. The screen is kept on with the Screen Wake Lock API where the browser supports it. Browsers stop sending positions to a page whose screen is off or which is in the background.
+- **Try it at home.** *Replay a file as live* feeds a GPX, VBO, NMEA or GPS CSV file through the same live timing at ×1, ×10 or ×30.
+
+Nothing leaves the device unless you share with the pits (below): positions go from the browser's geolocation API straight to the Rust timing code compiled to WebAssembly (`crates/core/src/trackday_live.rs`).
+
+### Sharing with the pits
+
+![The pits following a rider, synthetic data](screens/pit-view-en.png)
+
+While timing live, **Share with the pits** opens a short-lived room on the Kneedown server that serves the app, and shows a link and a QR code. Friends open it on their phone or laptop and follow the rider: running lap time, delta, sectors, last and best laps, speed, the laps table and the position on the map (2D or ISO).
+
+![The link and QR code on the rider's phone](screens/pit-share-en.png)
+
+- **How it travels.** The rider's phone sends one small update (a few hundred bytes, the layout only once) at most every second, one request at a time. On a weak network, updates are skipped rather than queued, and the pits see "last update N s ago" while the lap timer keeps running. Viewers follow with Server-Sent Events.
+- **Privacy.** Sharing is opt-in, per session. The room id and its write key are 128-bit random values; only the rider's phone has the key. Rooms live **in memory only**: nothing goes to the database or the logs. A room ends when the rider stops sharing or stops the session, after 30 minutes without updates, or after 12 hours. Anyone with the link can follow until then.
+- **Hosting.** This is the one part of My track day that needs a server: the app must be served by a Kneedown server (the container), reachable from the phones. A browser page cannot act as a server, and phone-to-phone WebRTC would still need a signalling server, plus a relay (TURN) on most mobile networks. `PIT_SHARE=off` turns it off ([DEPLOY.md](DEPLOY.md)).
+- **API.** `POST /api/pit` opens a room (`{room, key}`); `POST /api/pit/{room}` with header `x-pit-key` sends an update (`PitUpdate` in `crates/core/src/pit.rs`); `DELETE` the same URL closes it; `GET /api/pit/{room}` returns the latest update and `/stream` follows it.
+
+### Other live sources, checked in December 2026
+
+| Source | Status |
+|---|---|
+| Phone GPS (browser geolocation) | **Supported.** About 1 Hz, every modern mobile browser. |
+| Bluetooth GPS loggers (RaceBox, Dragy…) | Not yet. Web Bluetooth works in Chrome and Edge (desktop and Android) but not in Safari, Firefox or anything on iOS. RaceBox does not publish its BLE protocol on its site, so support needs its documentation first. Generic loggers that speak NMEA over Bluetooth Classic are out of reach of browsers. |
+| Lap timer apps (RaceChrono…) | RaceChrono takes data *in* from devices but does not stream it out. Export the session file and drop it here. |
+| Circuit transponder timing (MYLAPS Speedhive) | No public live API. Paste the result table after the session (see above). |
+| Your own logger or a pit-wall laptop | Use the self-hosted container's live protocol ([LIVE.md](LIVE.md)): `motogp-ingest inject --stdin` relays NDJSON position and lap events to the live map. |
+
+## In the self-hosted container
+
+The same analysis is available on the command line. With `--save` it stores
+the session in the database, together with its GPS layout as the circuit:
+
+```bash
+motogp-ingest trackday ride.gpx --rider Alex --circuit "Circuit de Bresse" --save
+```
+
+## Toward a public leaderboard (V2)
+
+The V2 idea is a top-100 of amateur lap times per circuit. V1 already keeps
+the data such a leaderboard would need, in every session and every export:
+
+- `finish` and `length_m` identify the circuit. Two sessions are on the same
+  circuit when their finish lines are within 150 m and their lap lengths
+  within 3 % (`StoredSession::same_circuit`).
+- `layout`, the GPS trace of the best lap, lets a server check a submitted
+  time: the trace has to close the loop at the right length, at plausible
+  speeds.
+
+A leaderboard needs a server: accounts or at least verified submissions,
+moderation, and storage for traces, which are personal data. Lap-list
+sessions carry no GPS, so they could not be verified.

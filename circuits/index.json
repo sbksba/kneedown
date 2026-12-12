@@ -1,0 +1,58 @@
+{
+  "_comment": "Event short name -> layout file. Layouts come from github.com/bacinger/f1-circuits (MIT). They are the F1 layouts: where MotoGP runs a different configuration, 'note' says so. 'splits' (optional) overrides the estimated sector lines as lap fractions [s2, s3, s4]. 'reverse' flips the direction if the file runs the wrong way. Several keys can point to the same file: the official MotoGP short names (QAT, ITA...) and circuit codes (LOS, MUG...).",
+  "QAT": {
+    "file": "qa-2004.geojson"
+  },
+  "ITA": {
+    "file": "it-1914.geojson"
+  },
+  "MAL": {
+    "file": "my-1999.geojson"
+  },
+  "AME": {
+    "file": "us-2012.geojson"
+  },
+  "GBR": {
+    "file": "gb-1948.geojson"
+  },
+  "AUT": {
+    "file": "at-1969.geojson",
+    "note": "MotoGP uses an extra chicane at turn 2 (since 2022): not in this layout."
+  },
+  "CAT": {
+    "file": "es-1991.geojson",
+    "note": "F1 layout; the MotoGP layout may differ in the last sector."
+  },
+  "POR": {
+    "file": "pt-2008.geojson"
+  },
+  "DEMO": {
+    "file": "qa-2004.geojson"
+  },
+  "LOS": {
+    "file": "qa-2004.geojson"
+  },
+  "MUG": {
+    "file": "it-1914.geojson"
+  },
+  "SEP": {
+    "file": "my-1999.geojson"
+  },
+  "COTA": {
+    "file": "us-2012.geojson"
+  },
+  "SIL": {
+    "file": "gb-1948.geojson"
+  },
+  "RBR": {
+    "file": "at-1969.geojson",
+    "note": "MotoGP uses an extra chicane at turn 2 (since 2022): not in this layout."
+  },
+  "BAR": {
+    "file": "es-1991.geojson",
+    "note": "F1 layout; the MotoGP layout may differ in the last sector."
+  },
+  "ALG": {
+    "file": "pt-2008.geojson"
+  }
+}
