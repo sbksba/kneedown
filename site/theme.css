@@ -83,7 +83,7 @@
   --line: #d6d6d6;     /* hairline rules */
   --line-2: #111111;   /* heavy rules */
   --text: #111111;
-  --muted: #8c8c8c;
+  --muted: #6f6f6f;   /* 4.9:1 on --bg for small labels */
   --red: #e4002b;      /* the single accent */
   --orange: #111111;
   --violet: #e4002b;   /* best sector = the accent, filled */

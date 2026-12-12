@@ -470,12 +470,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.
 .tm-stage .tm { display: none; }
 .tm-stage .tm svg { display: block; width: 100%; height: auto; }
 .tm-desc { display: none; margin: 0; color: #d2c9dc; }
-html:not([lang="fr"]) .themes[data-tmshow="neon"] .tm[data-tm="neon"][data-tm-lang="en"],
-html[lang="fr"] .themes[data-tmshow="neon"] .tm[data-tm="neon"][data-tm-lang="fr"],
+.tm-stage img.tm { width: 100%; height: auto; aspect-ratio: 1280 / 920; }
+.themes[data-tmshow="neon"] .tm[data-tm="neon"],
 .themes[data-tmshow="neon"] .tm-desc[data-tmd="neon"] { display: block; }
-html:not([lang="fr"]) .themes[data-tmshow="carbon"] .tm[data-tm="carbon"][data-tm-lang="en"],
-html[lang="fr"] .themes[data-tmshow="carbon"] .tm[data-tm="carbon"][data-tm-lang="fr"],
+.themes[data-tmshow="carbon"] .tm[data-tm="carbon"],
 .themes[data-tmshow="carbon"] .tm-desc[data-tmd="carbon"] { display: block; }
-html:not([lang="fr"]) .themes[data-tmshow="swiss"] .tm[data-tm="swiss"][data-tm-lang="en"],
-html[lang="fr"] .themes[data-tmshow="swiss"] .tm[data-tm="swiss"][data-tm-lang="fr"],
+.themes[data-tmshow="swiss"] .tm[data-tm="swiss"],
 .themes[data-tmshow="swiss"] .tm-desc[data-tmd="swiss"] { display: block; }
