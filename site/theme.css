@@ -1,0 +1,47 @@
+/* Shared design tokens: the same values as the web-app (front/style.css).
+   Change a colour here and in the app together. Fonts are OFL, self-hosted in fonts/. */
+@font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  /* ground */
+  --bg: #0b0612;
+  --bg-2: #150a1e;
+  --surface: rgba(255, 255, 255, .045);
+  --surface-2: rgba(255, 255, 255, .08);
+  --blur: 12px;
+  --line: rgba(255, 255, 255, .10);
+  --line-2: rgba(255, 255, 255, .18);
+  --text: #f5f1fa;
+  --muted: #a99fb8;
+  /* heat */
+  --red: #ff2a3c;
+  --orange: #ff7a1a;
+  --violet: #8b5cf6;
+  --magenta: #d61f74;
+  --green: #4ade80;
+  --grad-hot: linear-gradient(100deg, var(--violet) 0%, var(--magenta) 40%, var(--red) 70%, var(--orange) 100%);
+  --grad-btn: linear-gradient(90deg, var(--red), #ff4a24 70%, var(--orange));
+  --page-glow:
+    radial-gradient(60vw 60vw at 0% 0%, rgba(139, 92, 246, .30), transparent 60%),
+    radial-gradient(70vw 60vw at 100% 100%, rgba(255, 60, 40, .26), transparent 62%),
+    radial-gradient(40vw 40vw at 90% 70%, rgba(255, 122, 26, .14), transparent 60%);
+  /* tyres */
+  --soft: #ff2a3c;
+  --medium: #ffc21a;
+  --hard: #f2f2f2;
+  /* type */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* shape */
+  --r: 6px;
+  --r-lg: 10px;
+}
+
+/* small UPPERCASE letter-spaced label, as in the app */
+.label { font-family: var(--mono); font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
