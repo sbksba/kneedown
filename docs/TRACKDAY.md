@@ -51,6 +51,30 @@ support.
 - **Map.** The circuit layout is your fastest lap's GPS trace. It works on any
   circuit, kart tracks included.
 
+## Live timing while you ride
+
+![Live timing, replaying a file at x30 (synthetic data)](screens/trackday-live-en.png)
+
+**Live timing** times your laps while you ride, with the phone's own GPS. Put the phone in your jacket or on the bike, press *Start with this phone's GPS*, and ride. The screen shows the running lap time, the delta to your best lap at the same point of the track (green ahead, red behind), the sectors of the current lap, your last and best laps, speed, and your position on the circuit map (2D or ISO). Press *Stop and save* at the end: the session joins the others on this device.
+
+- **Finish line.** If you have a saved session of the same circuit (finish line within 3 km), its finish line and sector lines are used from the first crossing. Otherwise the line is found from your trace after two or three laps, with the same analysis as for files, and the laps already ridden are timed at once.
+- **Delta.** Your position is matched along the trace of your best lap of the session, searching forward so that a nearby part of the track never takes over. It is available from the second timed lap.
+- **Accuracy.** Phones give about one position per second. Crossing times are interpolated between two positions, so lap times are good to a few tenths, which is fine to compare laps but not a timing system. A 10 to 25 Hz GPS logger is more precise: record with it and drop the file afterwards.
+- **Needs.** HTTPS (or `localhost`), location permission for the site, and the page kept open. The screen is kept on with the Screen Wake Lock API where the browser supports it. Browsers stop sending positions to a page whose screen is off or which is in the background.
+- **Try it at home.** *Replay a file as live* feeds a GPX, VBO, NMEA or GPS CSV file through the same live timing at ×1, ×10 or ×30.
+
+Nothing leaves the device: positions go from the browser's geolocation API straight to the Rust timing code compiled to WebAssembly (`crates/core/src/trackday_live.rs`).
+
+### Other live sources, checked in December 2026
+
+| Source | Status |
+|---|---|
+| Phone GPS (browser geolocation) | **Supported.** About 1 Hz, every modern mobile browser. |
+| Bluetooth GPS loggers (RaceBox, Dragy…) | Not yet. Web Bluetooth works in Chrome and Edge (desktop and Android) but not in Safari, Firefox or anything on iOS. RaceBox does not publish its BLE protocol on its site, so support needs its documentation first. Generic loggers that speak NMEA over Bluetooth Classic are out of reach of browsers. |
+| Lap timer apps (RaceChrono…) | RaceChrono takes data *in* from devices but does not stream it out. Export the session file and drop it here. |
+| Circuit transponder timing (MYLAPS Speedhive) | No public live API. Paste the result table after the session (see above). |
+| Your own logger or a pit-wall laptop | Use the self-hosted container's live protocol ([LIVE.md](LIVE.md)): `motogp-ingest inject --stdin` relays NDJSON position and lap events to the live map. |
+
 ## In the self-hosted container
 
 The same analysis is available on the command line. With `--save` it stores

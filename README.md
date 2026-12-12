@@ -27,7 +27,7 @@ It ships as one container, and teams can **plug in their own data** (CSV, JSON, 
 | **Replay** | Riders move around the circuit, positioned from the four sector crossings of every lap. Each sector takes the colour of the rider holding its fastest time. |
 | **Live** | Follows the public live feed, or your own timing system and GPS loggers pushed over HTTP or WebSocket and streamed to every browser with Server-Sent Events. |
 | **2D or isometric** | Every circuit map can be tilted into an isometric view on a glowing plinth and rotated a quarter turn at a time. |
-| **My track day** | GPX, NMEA, VBO (RaceBox, VBOX), GPS CSV (RaceChrono, AiM, RaceBox) and transponder lap lists. The finish line and sectors are found from the trace. Runs in the browser as WebAssembly, with no account. |
+| **My track day** | GPX, NMEA, VBO (RaceBox, VBOX), GPS CSV (RaceChrono, AiM, RaceBox) and transponder lap lists. The finish line and sectors are found from the trace. Runs in the browser as WebAssembly, with no account. **Live timing** with the phone's GPS: lap time, sectors and delta to your best lap while you ride. |
 | **Self-hosted** | One Docker image: API, web-app and ingest CLI. Imports and live ingest are protected by a token. |
 | **English and French** | Language picker at the top right. Adding a language is one JSON file and one line of code. |
 
@@ -96,7 +96,7 @@ No I/O, so the same code runs on the server and in the browser.
 
 | Crate | Role |
 |---|---|
-| `crates/core` | Shared types, stint analysis, track geometry, replay timelines, live position estimate, the live event protocol, track-day parsers and lap detection. Compiles to `wasm32`. |
+| `crates/core` | Shared types, stint analysis, track geometry, replay timelines, live position estimate, the live event protocol, track-day parsers, lap detection and live track-day timing. Compiles to `wasm32`. |
 | `crates/store` | SQLite schema, reads and writes, and the import formats (CSV, JSON, GeoJSON) with their validation. |
 | `crates/ingest` | CLI: `official` (results API and Analysis PDFs), `import`, `circuit`, `delete`, `demo`, `parse-pdf`, `inject` (push live events), `trackday` (analyse or store a track-day file). |
 | `crates/api` | Axum. Read-only data routes, the live feed and its SSE stream, token-protected imports and live ingest (HTTP and WebSocket). Serves the built web-app. |
@@ -129,6 +129,8 @@ The tests cover stint analysis, replay, the live estimate, pushed events, the PD
 - [x] Live data injection: sector times and GPS pushed over HTTP and WebSocket, streamed to browsers
 - [x] Isometric view on every circuit map
 - [x] My track day: amateur files analysed in the browser, kept on the device
+- [x] Live track-day timing with the phone's GPS
+- [ ] Bluetooth GPS loggers (RaceBox and others) through Web Bluetooth
 - [x] English and French
 - [ ] Parser checked against real Analysis PDFs from several seasons
 - [ ] Finish line and direction checked for each layout; MotoGP-only circuits added

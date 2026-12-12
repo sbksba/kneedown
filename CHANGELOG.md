@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Live timing in My track day**: lap times, sectors and delta to the best lap while riding, from the phone's GPS, with the screen kept on. The finish line comes from a saved session of the same circuit or is found after a few laps. A file can be replayed as live to try it. The session is saved on the device at the end.
+
 ## [0.1.0] - 2026-12-11
 
 First public version.
