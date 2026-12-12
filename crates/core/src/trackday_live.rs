@@ -21,7 +21,8 @@ const FIND_EVERY: usize = 10;
 /// A saved circuit is used when its finish line is this close (m).
 const SAVED_RADIUS_M: f64 = 3_000.0;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum LiveState {
     /// No GPS fix yet.
     WaitingForGps,
@@ -31,8 +32,8 @@ pub enum LiveState {
     Timing,
 }
 
-/// What the live screen shows.
-#[derive(Debug, Clone, PartialEq)]
+/// What the live screen shows (and what is shared with the pits).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct LiveStatus {
     pub state: LiveState,
     /// Lap being ridden, from 1. 0 = out lap, before the first crossing.

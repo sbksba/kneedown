@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 pub mod live;
+pub mod pit;
 pub mod push;
 pub mod replay;
 pub mod stints;
