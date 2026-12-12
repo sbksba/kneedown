@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod replay;
 pub mod stints;
 pub use stints::{Stint, build_stints};
 
