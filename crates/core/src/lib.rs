@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod live;
 pub mod replay;
 pub mod stints;
 pub mod track;
