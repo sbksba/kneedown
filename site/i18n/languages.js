@@ -3,4 +3,6 @@
 window.I18N_LANGS = [
   ["en", "EN", "English"],
   ["fr", "FR", "Français"],
+  ["it", "IT", "Italiano"],
+  ["es", "ES", "Español"],
 ];
