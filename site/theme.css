@@ -43,5 +43,63 @@
   --r-lg: 10px;
 }
 
+/* Alternative themes, chosen by the person on 2026-12-11: Carbone and Suisse minimal.
+   The default above is "Neon". Apply one with <html data-theme="carbon|swiss">.
+   Same variable names, so every component follows. Fonts stay the same files. */
+[data-theme="carbon"] {
+  color-scheme: dark;
+  --bg: #101112;
+  --bg-2: #17181a;
+  --surface: rgba(255, 255, 255, .035);
+  --surface-2: rgba(255, 255, 255, .07);
+  --blur: 8px;
+  --line: #2a2c30;
+  --line-2: #3a3d42;
+  --text: #e9eaec;
+  --muted: #8b8f96;
+  --red: #e10600;      /* racing red, the only hot colour */
+  --orange: #c9ccd1;   /* brushed metal: secondary accent */
+  --violet: #a970ff;   /* best sector */
+  --magenta: #e10600;
+  --green: #3ddc97;
+  --grad-hot: linear-gradient(100deg, #8b8f96 0%, #c9ccd1 45%, #e10600 100%);
+  --grad-btn: linear-gradient(90deg, #e10600, #ff2a1a);
+  --page-glow:
+    radial-gradient(60vw 50vw at 100% 0%, rgba(225, 6, 0, .16), transparent 60%),
+    repeating-linear-gradient(45deg, #141517 0 4px, #1b1c1f 4px 8px);
+  --soft: #e10600;
+  --medium: #ffb81c;
+  --hard: #e9eaec;
+  --r: 8px;
+  --r-lg: 12px;
+}
+[data-theme="swiss"] {
+  color-scheme: light;
+  --bg: #fbfbf9;
+  --bg-2: #ffffff;
+  --surface: transparent;
+  --surface-2: #f1f1ee;
+  --blur: 0px;
+  --line: #d6d6d6;     /* hairline rules */
+  --line-2: #111111;   /* heavy rules */
+  --text: #111111;
+  --muted: #8c8c8c;
+  --red: #e4002b;      /* the single accent */
+  --orange: #111111;
+  --violet: #e4002b;   /* best sector = the accent, filled */
+  --magenta: #e4002b;
+  --green: #1a7f37;
+  --grad-hot: linear-gradient(#111111, #111111);
+  --grad-btn: linear-gradient(#e4002b, #e4002b);
+  --page-glow: none;
+  --soft: #e4002b;
+  --medium: #f2b400;
+  --hard: #111111;     /* outline only on white */
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: "Helvetica Neue", Helvetica, Arial, sans-serif; /* use font-variant-numeric: tabular-nums */
+  --r: 0px;
+  --r-lg: 0px;
+}
+
 /* small UPPERCASE letter-spaced label, as in the app */
 .label { font-family: var(--mono); font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
