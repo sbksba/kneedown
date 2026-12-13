@@ -35,7 +35,8 @@ ENV MOTOGP_DB=/data/motogp.db \
     CIRCUITS_DIR=/app/circuits \
     PORT=8000 \
     LIVE_SOURCE=pulselive \
-    SEED_DEMO=false
+    SEED_DEMO=false \
+    SEED_TRIBUTE=false
 USER motogp
 VOLUME /data
 EXPOSE 8000

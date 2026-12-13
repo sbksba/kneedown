@@ -338,7 +338,9 @@ fn unescape(s: &str) -> String {
         .replace("&apos;", "'")
 }
 
-/// Splits each page at mid-width and rebuilds text lines (rows bucketed every 3 pt).
+/// Splits each page at mid-width and rebuilds text lines per column. Words
+/// whose tops are within 2.5 pt of the row's first word share the row: fixed
+/// buckets cut rows that straddle a bucket edge in two, losing laps.
 pub fn columns_from_bbox_html(html: &str) -> Vec<Vec<String>> {
     let mut columns = Vec::new();
     for page in html.split("</page>") {
@@ -354,33 +356,29 @@ pub fn columns_from_bbox_html(html: &str) -> Vec<Vec<String>> {
                 text: unescape(&c[3]),
             })
             .collect();
-        let mut rows: std::collections::BTreeMap<i64, Vec<&Word>> = Default::default();
-        for w in &words {
-            rows.entry((w.y_min / 3.0).round() as i64)
-                .or_default()
-                .push(w);
-        }
-        let (mut left, mut right) = (Vec::new(), Vec::new());
-        for row in rows.values_mut() {
-            row.sort_by(|a, b| a.x_min.total_cmp(&b.x_min));
-            let join = |f: &dyn Fn(&&&Word) -> bool| {
-                row.iter()
-                    .filter(f)
-                    .map(|w| w.text.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            };
-            let l = join(&|w| w.x_min < mid);
-            let r = join(&|w| w.x_min >= mid);
-            if !l.trim().is_empty() {
-                left.push(l);
+        for side in [true, false] {
+            let mut col: Vec<&Word> = words.iter().filter(|w| (w.x_min < mid) == side).collect();
+            col.sort_by(|a, b| a.y_min.total_cmp(&b.y_min));
+            let mut rows: Vec<Vec<&Word>> = Vec::new();
+            for w in col {
+                match rows.last_mut() {
+                    Some(row) if w.y_min - row[0].y_min <= 2.5 => row.push(w),
+                    _ => rows.push(vec![w]),
+                }
             }
-            if !r.trim().is_empty() {
-                right.push(r);
-            }
+            let lines: Vec<String> = rows
+                .into_iter()
+                .map(|mut row| {
+                    row.sort_by(|a, b| a.x_min.total_cmp(&b.x_min));
+                    row.iter()
+                        .map(|w| w.text.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .filter(|l| !l.trim().is_empty())
+                .collect();
+            columns.push(lines);
         }
-        columns.push(left);
-        columns.push(right);
     }
     columns
 }
@@ -397,19 +395,39 @@ pub fn parse_analysis_pdf(path: &Path) -> anyhow::Result<Vec<PdfRider>> {
         bail!("pdftotext failed: {}", String::from_utf8_lossy(&out.stderr));
     }
     let html = String::from_utf8_lossy(&out.stdout);
-    let mut seen = std::collections::HashSet::new();
-    let mut riders = Vec::new();
-    for col in columns_from_bbox_html(&html) {
-        for r in parse_column(&col) {
-            // A rider's block can continue on the next page; keep the first.
-            if let Some(n) = r.number
-                && seen.insert(n)
-            {
-                riders.push(r);
+    Ok(parse_columns(&columns_from_bbox_html(&html)))
+}
+
+/// Reads the columns as one stream, in reading order (left then right, page
+/// after page): a rider's laps often run on at the top of the next column or
+/// page, without a header. Parsing each column alone dropped those laps.
+/// A rider whose header is printed again is merged by race number.
+pub fn parse_columns(columns: &[Vec<String>]) -> Vec<PdfRider> {
+    let all: Vec<String> = columns.iter().flatten().cloned().collect();
+    let mut riders: Vec<PdfRider> = Vec::new();
+    for r in parse_column(&all) {
+        let Some(n) = r.number else { continue };
+        match riders.iter_mut().find(|x| x.number == Some(n)) {
+            Some(known) => {
+                // a repeated header without its run line keeps the last tyres
+                let last = known.laps.last().map(|l| l.tyres.clone());
+                for mut lap in r.laps {
+                    if lap.tyres.front.is_none()
+                        && lap.tyres.rear.is_none()
+                        && let Some(t) = &last
+                    {
+                        lap.tyres = t.clone();
+                    }
+                    if !known.laps.iter().any(|l| l.lap_number == lap.lap_number) {
+                        known.laps.push(lap);
+                    }
+                }
+                known.laps.sort_by_key(|l| l.lap_number);
             }
+            None => riders.push(r),
         }
     }
-    Ok(riders)
+    riders
 }
 
 #[cfg(test)]
@@ -467,6 +485,45 @@ mod tests {
     }
 
     #[test]
+    fn laps_continue_in_the_next_column() {
+        let left = lines(
+            "
+            Marc MARQUEZ DUCATI SPA
+            2nd 93
+            Gresini Racing MotoGP
+            Run # 1 Front Tyre Slick-Medium Rear Tyre Slick-Soft
+            New Tyre New Tyre
+            1 1'35.500 30.2 29.1 31.1 27.1 300.0
+            2 1'31.200 29.2 28.1 30.1 26.1 330.0
+        ",
+        );
+        // the next column starts with the rest of his laps, then a repeated
+        // header with one more lap, then the next rider
+        let right = lines(
+            "
+            3 1'31.100 29.1 28.1 30.1 26.0 331.0
+            4 1'31.000 29.0 28.1 30.1 26.0 332.0
+            Marc MARQUEZ DUCATI SPA
+            2nd 93
+            Gresini Racing MotoGP
+            5 1'31.300 29.1 28.2 30.1 26.1 331.0
+            Raul FERNANDEZ APRILIA SPA
+            1st 25
+            Trackhouse MotoGP Team
+            1 1'35.000 30.0 29.0 31.0 27.0 301.0
+        ",
+        );
+        let r = parse_columns(&[left, right]);
+        assert_eq!(r.len(), 2);
+        assert_eq!(r[0].number, Some(93));
+        let laps: Vec<u32> = r[0].laps.iter().map(|l| l.lap_number).collect();
+        assert_eq!(laps, [1, 2, 3, 4, 5]);
+        assert_eq!(r[0].laps[3].tyres.rear.as_deref(), Some("Slick-Soft"));
+        assert_eq!(r[0].laps[4].tyres.rear.as_deref(), Some("Slick-Soft"));
+        assert_eq!((r[1].number, r[1].laps.len()), (Some(25), 1));
+    }
+
+    #[test]
     fn glued_2018_2024_run_headers() {
         let t = parse_run_header("1 Front TyreSlick-Hard Rear TyreSlick-Medium").unwrap();
         assert_eq!(
@@ -475,6 +532,23 @@ mod tests {
         );
         let t = parse_run_header("1 Front Tyre Slick-MediumRear TyreSlick-Medium").unwrap();
         assert_eq!(t.rear.as_deref(), Some("Slick-Medium"));
+    }
+
+    #[test]
+    fn a_row_across_a_3_pt_boundary_stays_one_line() {
+        // 100.4 and 100.6 fell into different 3-pt buckets: the lap was cut
+        // in two lines and lost (Valencia 2026 race, real PDF).
+        let html = r#"<page width="600" height="800">
+            <word xMin="10" yMin="100.4" xMax="40" yMax="110">2</word>
+            <word xMin="45" yMin="100.6" xMax="90" yMax="110">1&apos;29.641</word>
+            <word xMin="100" yMin="100.6" xMax="130" yMax="110">21.009</word>
+            <word xMin="10" yMin="112.0" xMax="40" yMax="120">3</word>
+        </page>"#;
+        let cols = columns_from_bbox_html(html);
+        assert_eq!(
+            cols[0],
+            vec!["2 1'29.641 21.009".to_string(), "3".to_string()]
+        );
     }
 
     #[test]

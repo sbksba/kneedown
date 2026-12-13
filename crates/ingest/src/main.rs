@@ -2,6 +2,7 @@
 //!
 //!     motogp-ingest demo                                   # synthetic data, no network
 //!     motogp-ingest official --year 2025 --event QAT       # motogp.com + Analysis PDFs
+//!     motogp-ingest tribute                                # Valencia 2026, Marc Márquez's last race (+ OSM layout)
 //!     motogp-ingest import laps.csv --year 2026 --event-name "Jerez test" --event-short JER --session TEST
 //!     motogp-ingest import session.json                    # JSON carries event + session
 //!     motogp-ingest circuit layout.geojson --event-short JER
@@ -13,6 +14,7 @@
 
 mod fixtures;
 mod inject;
+mod osm;
 mod pdf;
 mod pulselive;
 
@@ -36,6 +38,10 @@ struct Cli {
     cmd: Cmd,
 }
 
+/// Marc Márquez's last MotoGP race: Valencia GP, 29 November 2026.
+const TRIBUTE_YEAR: u32 = 2026;
+const TRIBUTE_EVENT: &str = "VAL";
+
 #[derive(Subcommand)]
 enum Cmd {
     /// Load synthetic demo data (no network).
@@ -53,6 +59,10 @@ enum Cmd {
         #[arg(long, default_value = "motogp")]
         category: String,
     },
+    /// Fetch the tribute demo: the 2026 Valencia GP (race and sprint), Marc
+    /// Márquez's last MotoGP race. Same sources as `official`: the data is
+    /// downloaded on this machine, it is not shipped with Kneedown.
+    Tribute,
     /// Import your own laps from a CSV or JSON file (see docs/IMPORT.md).
     Import {
         file: PathBuf,
@@ -122,9 +132,13 @@ fn main() -> anyhow::Result<()> {
                     .laps
                     .first()
                     .map(|l| (l.tyres.front.clone(), l.tyres.rear.clone()));
+                let nums: Vec<u32> = r.laps.iter().map(|l| l.lap_number).collect();
+                let max = nums.iter().copied().max().unwrap_or(0);
+                let missing: Vec<u32> = (1..=max).filter(|n| !nums.contains(n)).collect();
                 println!(
-                    "#{:<3} {:<28} {:<26} {:>2} laps  tyres {:?}",
+                    "#{:<3} P{:<3} {:<28} {:<26} {:>2} laps (1..{max}, missing {missing:?})  tyres {:?}",
                     r.number.unwrap_or(0),
+                    r.position.map_or("-".into(), |p| p.to_string()),
                     r.name,
                     r.team,
                     r.laps.len(),
@@ -136,6 +150,42 @@ fn main() -> anyhow::Result<()> {
             let mut conn = store::open(&cli.db, false)?;
             fixtures::load(&mut conn)?;
             eprintln!("demo data written to {}", cli.db);
+        }
+        Cmd::Tribute => {
+            let mut conn = store::open(&cli.db, false)?;
+            official(
+                &mut conn,
+                TRIBUTE_YEAR,
+                &[TRIBUTE_EVENT.to_string()],
+                &["RAC".to_string(), "SPR".to_string()],
+                "motogp",
+            )?;
+            eprintln!("tribute: Valencia {TRIBUTE_YEAR} written to {}", cli.db);
+            // The replay needs the circuit: bacinger/f1-circuits has no
+            // Valencia, so take it from OpenStreetMap, here too on the user's
+            // machine. A failure keeps the results, without the map.
+            match osm::fetch_layout(&osm::VALENCIA) {
+                Ok(geojson) => {
+                    store::put_circuit(
+                        &conn,
+                        TRIBUTE_EVENT,
+                        "Circuit Ricardo Tormo",
+                        &geojson,
+                        None,
+                        Some(&format!(
+                            "Layout from OpenStreetMap, {}, downloaded on this machine. Finish line estimated at the middle of the main straight.",
+                            osm::ATTRIBUTION
+                        )),
+                    )?;
+                    eprintln!(
+                        "tribute: Valencia layout from OpenStreetMap ({})",
+                        osm::ATTRIBUTION
+                    );
+                }
+                Err(e) => {
+                    eprintln!("tribute: no Valencia layout ({e:#}); the replay map stays empty")
+                }
+            }
         }
         Cmd::Official {
             year,

@@ -364,6 +364,7 @@ Pour Podman : les images de base ont leur nom complet (`docker.io/...`) et l'ima
 | `LIVE_SIM_SPEED` | 1 | Vitesse de la simulation |
 | `PIT_SHARE` | activé | `off` désactive le partage au stand |
 | `SEED_DEMO` | `false` (`true` dans compose) | Charge la démo au premier démarrage |
+| `SEED_TRIBUTE` | `false` (`true` dans compose) | Télécharge au premier démarrage la dernière course de Marc Márquez (Valence 2026) depuis les résultats officiels, sur la machine de l'utilisateur ; l'app s'ouvre dessus avec une ligne d'hommage. Le tracé du circuit Ricardo Tormo, absent des tracés fournis, vient d'OpenStreetMap de la même façon (`crates/ingest/src/osm.rs` : raceways de la zone via l'API Overpass, boucle dont la longueur est la plus proche de 4 005 m, sens antihoraire, ligne d'arrivée estimée au milieu de la ligne droite principale ; © contributeurs OpenStreetMap, ODbL) |
 | `STATIC_DIR`, `CIRCUITS_DIR`, `PORT` | `/app/static`, `/app/circuits`, 8000 | Emplacements et port |
 
 ### Intégration continue

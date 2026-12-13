@@ -448,8 +448,6 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .pit-keep .label { margin: 0; }
 .pit-wall.multi .live-time { font-size: clamp(2.4rem, 4.6vw, 4.2rem); }
 .pit-wall.multi .live-delta { font-size: clamp(1.3rem, 3vw, 1.9rem); }
-<<<<<<< ours
-=======
 /* tribute line above the analysis */
 .tribute { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 4px 0 0; padding: 10px 14px; border-left: 3px solid var(--red); background: var(--surface); color: var(--text); font-size: .9rem; }
 .tribute .label { margin: 0; color: var(--red); }
@@ -462,4 +460,7 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .label.inline.consent input { margin-top: 3px; }
 .pit-wall.many .pit-map { display: none; }
 .pit-wall.many { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
->>>>>>> theirs
+
+/* tribute line above the analysis */
+.tribute { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 4px 0 0; padding: 10px 14px; border-left: 3px solid var(--red); background: var(--surface); color: var(--text); font-size: .9rem; }
+.tribute .label { margin: 0; color: var(--red); }
