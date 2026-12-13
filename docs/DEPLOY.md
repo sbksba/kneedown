@@ -2,6 +2,21 @@
 
 One container holds everything: the web page, the API, the live feed poller and the `motogp-ingest` command line. Data lives in `/data` (one SQLite file), so mount a volume there.
 
+## Ready-made image
+
+Each release is published for amd64 and arm64 (a Raspberry Pi 4/5 or an Apple Silicon Mac work too) on the GitHub Container Registry, so nothing has to be built:
+
+```bash
+docker run -d --name kneedown -p 8000:8000 -v kneedown-data:/data \
+  -e SEED_DEMO=true -e IMPORT_TOKEN=change-me-to-a-long-secret \
+  ghcr.io/sbksba/kneedown:latest
+# or the same with: podman run ... ghcr.io/sbksba/kneedown:latest
+```
+
+Tags: `latest` (newest release), `0.1` (newest 0.1.x) and `0.1.0` (that exact version). Pin `0.1` or an exact version on a server you care about. With compose, replace `build: .` and `image:` by `image: ghcr.io/sbksba/kneedown:0.1`; with Quadlet, set `Image=ghcr.io/sbksba/kneedown:0.1` in `kneedown.container`.
+
+Images are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
+
 ## Docker Compose (recommended)
 
 ```bash

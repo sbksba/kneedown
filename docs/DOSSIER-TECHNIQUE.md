@@ -368,6 +368,8 @@ Pour Podman : les images de base ont leur nom complet (`docker.io/...`) et l'ima
 3. **Image Docker** (après le job 1) : build avec cache GitHub Actions, puis smoke test : démarrer le conteneur avec la démo, attendre que `/api/seasons` réponde, vérifier que la page contient `<title>Kneedown`.
 4. **Image Podman** (après le job 1) : même build et même smoke test avec `podman build` et `podman run`, pour garder la compatibilité.
 
+`.github/workflows/release.yml` publie l'image sur `ghcr.io/sbksba/kneedown` à chaque tag `v*` : un build natif par architecture (amd64 sur `ubuntu-24.04`, arm64 sur `ubuntu-24.04-arm`, sans émulation), poussé par empreinte, puis une liste de manifestes avec les tags `X.Y.Z`, `X.Y` et `latest`. On peut aussi le lancer à la main pour un tag existant.
+
 `.github/workflows/pages.yml` publie `site/` sur GitHub Pages quand le site change (réglage requis : Pages > Source = GitHub Actions). Dependabot surveille les dépendances.
 
 ### Tests
