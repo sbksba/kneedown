@@ -89,7 +89,10 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/api/pit/{room}/stream", get(pit::stream))
         .route("/api/board", post(pit::open_board))
-        .route("/api/board/{board}", get(pit::get_board))
+        .route(
+            "/api/board/{board}",
+            get(pit::get_board).delete(pit::close_board),
+        )
         .route("/api/board/{board}/join", post(pit::join_board))
         .route(
             "/api/board/{board}/riders/{room}",
@@ -876,6 +879,21 @@ mod tests {
         assert_eq!(res.status(), StatusCode::NO_CONTENT);
         let (_, got) = get_json_on(&app, &format!("/api/board/{board}")).await;
         assert_eq!(got["riders"].as_array().map(Vec::len), Some(0));
+        // closing the board needs its key too
+        let close = |key: &str| {
+            axum::http::Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/board/{board}"))
+                .header("x-board-key", key)
+                .body(Body::empty())
+                .unwrap()
+        };
+        let res = app.clone().oneshot(close("wrong")).await.unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+        let res = app.clone().oneshot(close(bkey)).await.unwrap();
+        assert_eq!(res.status(), StatusCode::NO_CONTENT);
+        let (st, _) = get_json_on(&app, &format!("/api/board/{board}")).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
     }
 
     async fn get_json_on(app: &Router, uri: &str) -> (StatusCode, serde_json::Value) {

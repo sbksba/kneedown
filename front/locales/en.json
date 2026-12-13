@@ -1,4 +1,6 @@
 {
+ "board.close": "Close this pit board",
+ "board.close_confirm": "Click again to close it",
  "board.count": "{n} rider(s) on track",
  "board.create": "Open the pit board",
  "board.empty": "Waiting for the first rider…",
@@ -7,6 +9,7 @@
  "board.missing": "This pit board was not found: it may have expired (12 h max). Open a new one.",
  "board.name": "Event name",
  "board.name_ph": "e.g. Saturday track day, group B",
+ "board.new": "New pit board",
  "board.scan": "Riders: scan this code with your phone to join.",
  "board.title": "Pit board",
  "chart.aria": "Lap times per rider",

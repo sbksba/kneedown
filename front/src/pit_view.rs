@@ -255,6 +255,27 @@ pub fn BoardView(
         }
     };
     let owner = key.is_some();
+    // Close this board (two clicks) and go back to creating a new one.
+    let (armed, set_armed) = signal(false);
+    let close = {
+        let board = board.clone();
+        let key = key.clone().unwrap_or_default();
+        move || {
+            let (board, key) = (board.clone(), key.clone());
+            spawn_local(async move {
+                let _ = gloo_net::http::Request::delete(&format!("/api/board/{board}"))
+                    .header("x-board-key", &key)
+                    .send()
+                    .await;
+                if let Some(s) = storage() {
+                    let _ = s.remove_item(&board_key_store(&board));
+                }
+                if let Some(w) = web_sys::window() {
+                    let _ = w.location().set_href("/?board=new");
+                }
+            });
+        }
+    };
     view! {
         <section class="card board-head">
             <div class="pit-on">
@@ -266,6 +287,22 @@ pub fn BoardView(
                     {move || unreachable.get().then(|| view! { <p class="hint warn">{move || i.t("board.local")}</p> })}
                     <p class="label">{move || i.tf("board.count", &[("n", rooms.with(Vec::len).to_string())])}</p>
                     {move || missing.get().then(|| view! { <p class="hint warn">{move || i.t("board.missing")}</p> })}
+                    <div class="board-actions">
+                        {owner.then(|| {
+                            let close = close.clone();
+                            view! {
+                                <button class="ghost danger" class:armed=armed
+                                    on:click=move |_| if armed.get_untracked() { close() } else { set_armed.set(true) }>
+                                    {move || if armed.get() { i.t("board.close_confirm") } else { i.t("board.close") }}
+                                </button>
+                            }
+                        })}
+                        {move || missing.get().then(|| view! {
+                            <button class="primary" on:click=move |_| {
+                                if let Some(w) = web_sys::window() { let _ = w.location().set_href("/?board=new"); }
+                            }>{move || i.t("board.new")}</button>
+                        })}
+                    </div>
                 </div>
             </div>
             {move || info.get().filter(|b| !b.riders.is_empty()).map(|b| view! {
