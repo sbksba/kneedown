@@ -64,6 +64,25 @@ impl RiderTimeline {
         a.1 + (b.1 - a.1) * f
     }
 
+    /// Running order at `t_ms`: further first and, at the same distance
+    /// (finished, or out on the same lap), whoever got there first. Distance
+    /// alone kept the finishers in the order of the timelines.
+    pub fn order_key(&self, t_ms: u32) -> (f64, u32) {
+        let d = self.distance_at(t_ms);
+        let i = self.crossings.partition_point(|p| p.0 <= t_ms);
+        let at = match i {
+            0 => 0,
+            i if i >= self.crossings.len() || self.crossings[i].1 == d => self.crossings[i - 1].0,
+            _ => t_ms,
+        };
+        (d, at)
+    }
+
+    /// Sorts riders in running order at `t_ms`.
+    pub fn running_order(timelines: &mut [(u32, (f64, u32))]) {
+        timelines.sort_by(|a, b| b.1.0.total_cmp(&a.1.0).then(a.1.1.cmp(&b.1.1)));
+    }
+
     pub fn end_ms(&self) -> u32 {
         self.crossings.last().map(|c| c.0).unwrap_or(0)
     }
@@ -191,6 +210,27 @@ mod tests {
             run_number: Some(1),
             is_cancelled: false,
             is_pit: false,
+        }
+    }
+
+    #[test]
+    fn finishers_keep_the_finishing_order() {
+        let tl = |n: u32, end: u32| RiderTimeline {
+            rider_number: n,
+            rider_name: String::new(),
+            crossings: vec![(0, 0.0), (end / 2, 1.0), (end, 2.0)],
+        };
+        // #5 finishes first, #93 second, #10 crashed out after one lap
+        let mut out = [tl(10, 400_000), tl(93, 181_000), tl(5, 180_000)];
+        out[0].crossings.truncate(2);
+        for t in [182_000, 10_000_000] {
+            let mut v: Vec<(u32, (f64, u32))> = out
+                .iter()
+                .map(|r| (r.rider_number, r.order_key(t)))
+                .collect();
+            RiderTimeline::running_order(&mut v);
+            let order: Vec<u32> = v.iter().map(|x| x.0).collect();
+            assert_eq!(order, [5, 93, 10], "at {t}");
         }
     }
 

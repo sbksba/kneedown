@@ -5,7 +5,7 @@ use std::time::Duration;
 use leptos::prelude::*;
 use motogp_core::{
     Lap, fmt_lap,
-    replay::{Splits, best_sectors_until, build_timelines},
+    replay::{RiderTimeline, Splits, best_sectors_until, build_timelines},
     track::Track,
 };
 use serde::Deserialize;
@@ -210,14 +210,30 @@ pub fn TrackReplay(
             .unwrap_or_else(|| "var(--track)".into())
     };
 
+    // a finisher shows the last lap, not one more
+    let total = timelines
+        .iter()
+        .map(|tl| tl.laps_done())
+        .max()
+        .unwrap_or(0)
+        .max(1);
     let order = Memo::new(move |_| {
         let t = t_ms.get();
-        let mut v: Vec<(u32, String, f64)> = timelines
+        let mut keys: Vec<(u32, (f64, u32))> = timelines
             .iter()
-            .map(|tl| (tl.rider_number, tl.rider_name.clone(), tl.distance_at(t)))
+            .map(|tl| (tl.rider_number, tl.order_key(t)))
             .collect();
-        v.sort_by(|a, b| b.2.total_cmp(&a.2));
-        v
+        RiderTimeline::running_order(&mut keys);
+        keys.into_iter()
+            .map(|(n, (d, _))| {
+                let name = timelines
+                    .iter()
+                    .find(|tl| tl.rider_number == n)
+                    .map(|tl| tl.rider_name.clone())
+                    .unwrap_or_default();
+                (n, name, d)
+            })
+            .collect::<Vec<(u32, String, f64)>>()
     });
 
     view! {
@@ -299,12 +315,12 @@ pub fn TrackReplay(
                 <h3>{move || i.t("replay.order")}</h3>
                 <ol>
                     {move || {
-                        order.get().into_iter().map(|(n, name, d)| {
+                        order.get().into_iter().map(move |(n, name, d)| {
                             view! {
                                 <li on:click=move |_| on_toggle.run(n)>
                                     <i class="swatch" style=format!("background:{}", rider_colour(n))></i>
                                     <span>{format!("#{n} {name}")}</span>
-                                    <span class="lap">{format!("L{}", (d.floor() as u32 + 1).min(99))}</span>
+                                    <span class="lap">{format!("L{}", (d.floor() as u32 + 1).min(total).min(99))}</span>
                                 </li>
                             }
                         }).collect_view()
