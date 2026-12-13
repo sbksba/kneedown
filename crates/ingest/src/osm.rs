@@ -13,7 +13,13 @@ use std::collections::{HashMap, HashSet};
 use anyhow::{Context, bail};
 use serde_json::Value;
 
-const OVERPASS: &str = "https://overpass-api.de/api/interpreter";
+/// The main Overpass instance and two public mirrors, tried in turn: the
+/// instances are often busy (429, 502, 504).
+const OVERPASS: [&str; 3] = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+];
 pub const ATTRIBUTION: &str = "© OpenStreetMap contributors (ODbL)";
 
 pub struct LayoutQuery {
@@ -36,19 +42,48 @@ pub fn fetch_layout(q: &LayoutQuery) -> anyhow::Result<String> {
     let query = format!(
         "[out:json][timeout:60];way[\"highway\"=\"raceway\"]({s},{w},{n},{e});out body;>;out skel qt;"
     );
-    let body = reqwest::blocking::Client::builder()
+    let client = reqwest::blocking::Client::builder()
         .user_agent(concat!("kneedown-ingest/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(90))
-        .build()?
-        .post(OVERPASS)
-        .form(&[("data", query)])
-        .send()
-        .context("OpenStreetMap (Overpass API) unreachable")?
-        .error_for_status()
-        .context("OpenStreetMap (Overpass API) refused the request")?
-        .text()?;
+        .build()?;
+    let body = overpass(&client, &query)?;
     let pts = layout_from_overpass(&body, q)?;
     Ok(serde_json::json!({ "type": "LineString", "coordinates": pts.iter().map(|&(x, y)| [round6(x), round6(y)]).collect::<Vec<_>>() }).to_string())
+}
+
+/// Each instance twice, with a pause that grows; the first answer wins.
+fn overpass(client: &reqwest::blocking::Client, query: &str) -> anyhow::Result<String> {
+    let mut errors = Vec::new();
+    for (attempt, wait_s) in [0u64, 5, 15].into_iter().enumerate().take(2) {
+        for url in OVERPASS {
+            if wait_s > 0 {
+                std::thread::sleep(std::time::Duration::from_secs(wait_s));
+            }
+            let host = url.split('/').nth(2).unwrap_or(url);
+            match client
+                .post(url)
+                .form(&[("data", query)])
+                .send()
+                .and_then(reqwest::blocking::Response::error_for_status)
+                .and_then(reqwest::blocking::Response::text)
+            {
+                // an overloaded instance can answer 200 with a remark and no data
+                Ok(body) if body.contains("\"elements\"") => return Ok(body),
+                Ok(_) => errors.push(format!("{host}: no data (attempt {})", attempt + 1)),
+                Err(e) => {
+                    let why = e
+                        .status()
+                        .map_or_else(|| "unreachable".to_string(), |s| s.to_string());
+                    eprintln!("tribute: OpenStreetMap {host}: {why}, trying again");
+                    errors.push(format!("{host}: {why}"));
+                }
+            }
+        }
+    }
+    bail!(
+        "OpenStreetMap (Overpass API) unavailable: {}",
+        errors.join("; ")
+    )
 }
 
 fn round6(v: f64) -> f64 {
