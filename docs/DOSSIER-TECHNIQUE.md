@@ -34,7 +34,7 @@ Le nom provisoire est Kneedown (le genou au sol). Le logo « Slider » représen
 
 ## Tour des écrans
 
-La web-app a quatre pages, choisies par un signal `page` dans le composant `App` (`front/src/main.rs`) : 0 = Analyse MotoGP, 1 = Ma journée circuit, 2 = Import, 3 = Vue stand (ouverte par un lien `/?pit=<room>`). Toutes les captures du dépôt viennent de données synthétiques (`motogp-ingest demo`), jamais de résultats réels. Chaque vue existe en FR et EN, en 2D et ISO, dans `docs/screens/<vue>-<langue>.png`.
+La web-app a six pages, choisies par un signal `page` dans le composant `App` (`front/src/main.rs`) : 0 = Analyse MotoGP, 1 = Ma journée circuit, 2 = Import, 3 = Vue stand (ouverte par un lien `/?pit=<room>`), 4 = Tableau du stand (`/?board=<id>`), 5 = Inscription d'un pilote (`/?join=<id>`). Toutes les captures du dépôt viennent de données synthétiques (`motogp-ingest demo`), jamais de résultats réels. Chaque vue existe en FR et EN, en 2D et ISO, dans `docs/screens/<vue>-<langue>.png`.
 
 ### Analyse MotoGP (page 0)
 
@@ -79,6 +79,10 @@ La page des amateurs (`trackday_view.rs`). On dépose un fichier, il est lu et a
 ### Partager avec le stand (page 3)
 
 Option explicite : le téléphone du pilote ouvre une salle sur le serveur et y envoie un état environ chaque seconde. L'appli affiche un lien et un QR code (généré en SVG par la crate `qrcode`). Les amis qui l'ouvrent arrivent sur la Vue stand (`pit_view.rs`), qui suit `/api/pit/<room>/stream` en SSE : chrono, tours et carte du pilote. Usage type : le téléphone sur la moto en 4G, un PC au stand, tous deux sur le même serveur Kneedown (hébergé ou conteneur joignable en HTTPS). Le PC peut suivre jusqu'à 8 pilotes sur un écran (`/?pit=a,b`, ou en collant un lien). Quand le pilote enregistre, la dernière mise à jour contient toute la session : le stand peut la garder dans sa propre Ma journée circuit, la salle restant lisible 30 minutes.
+
+### Tableau du stand et inscription par QR code (pages 4 et 5)
+
+Pour un club ou un organisateur de roulage : le PC du stand ouvre un tableau (`POST /api/board`, qui renvoie un identifiant et une clé gardée dans le `localStorage` du PC) et affiche un grand QR code vers `/?join=<id>`. Le pilote le scanne, saisit son nom et son numéro, coche l'accord de partage de sa position GPS et de ses temps, puis démarre : son téléphone ouvre une salle comme ci-dessus et s'inscrit au tableau avec `POST /api/board/{id}/join`, en prouvant qu'il possède la salle par la clé de celle-ci. Le PC interroge `GET /api/board/{id}` toutes les 3 secondes et affiche la grille des pilotes (cartes masquées au-delà de 4). Le téléphone sert de balise : les balises GPS dédiées ne sont pas gérées pour l'instant (choix du 12 décembre 2026). Tableaux en mémoire, 40 pilotes et 12 h au maximum, coupés avec `PIT_SHARE=off`.
 
 ### Import (page 2)
 
@@ -141,6 +145,7 @@ Les données officielles passent par la CLI vers SQLite ; le direct et les donn�
 | `/api/live/events`, `/api/live/ingest` | POST, WebSocket | Ingestion live | Oui |
 | `/api/live/save` | POST | Archiver la session poussée | Oui |
 | `/api/pit`, `/api/pit/{room}`, `/api/pit/{room}/stream` | POST, GET, DELETE, GET | Ouvrir une salle, publier, lire, fermer, suivre en SSE | Clé de salle pour écrire |
+| `/api/board`, `/api/board/{board}`, `/api/board/{board}/join`, `/api/board/{board}/riders/{room}` | POST, GET, POST, DELETE | Ouvrir un tableau du stand, le lire, s'y inscrire, retirer un pilote | Clé de salle pour s'inscrire, clé du tableau pour retirer |
 
 Tout le reste est servi comme fichier statique depuis la web-app compilée. Corps de requête limité à 30 Mo (une saison entière en JSON tient largement dedans).
 
@@ -202,7 +207,7 @@ Leptos en rendu client (CSR), compilé par trunk. État réactif avec `signal`, 
 | `live_view.rs` | `LiveMap` : SSE, animation entre deux instantanés |
 | `trackday_view.rs` | Ma journée circuit : lecture du fichier, analyse WASM, `localStorage`, export |
 | `trackday_live_view.rs` | Chrono en direct : géolocalisation, Wake Lock, partage au stand, QR code |
-| `pit_view.rs` | Vue stand d'un ami |
+| `pit_view.rs` | Vue stand d'un ami, tableau du stand (QR code) et page d'inscription du pilote |
 | `import_view.rs` | Page Import |
 | `i18n.rs` | Traductions, sélecteur de langue |
 

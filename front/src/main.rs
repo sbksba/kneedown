@@ -229,15 +229,34 @@ fn App() -> impl IntoView {
     let (live, set_live) = signal(false);
     let (map_view, set_map_view) = signal(MapView::default());
     // Friends following riders from the pits: `/?pit=<room>[,<room>...]`
-    let pit_room = web_sys::window()
+    let params = web_sys::window()
         .and_then(|w| w.location().search().ok())
-        .and_then(|q| web_sys::UrlSearchParams::new_with_str(&q).ok())
-        .and_then(|p| p.get("pit"))
+        .and_then(|q| web_sys::UrlSearchParams::new_with_str(&q).ok());
+    let param = |k: &str| {
+        params
+            .as_ref()
+            .and_then(|p| p.get(k))
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty() && v.len() <= 64)
+    };
+    let pit_room = param("pit")
         .map(|r| pit_view::parse_rooms(&r))
         .filter(|r| !r.is_empty());
+    // A pit board on the pits' PC (`?board=`) and a rider joining it (`?join=`)
+    let board = param("board");
+    let join = param("join");
     // 0 analysis (MotoGP), 1 my track day (amateurs), 2 import (engineers),
-    // 3 following a rider from the pits
-    let (page, set_page) = signal(if pit_room.is_some() { 3u8 } else { 0 });
+    // 3 following riders from the pits, 4 pit board, 5 joining a pit board
+    let first = if join.is_some() {
+        5u8
+    } else if pit_room.is_some() {
+        3
+    } else if board.is_some() {
+        4
+    } else {
+        0
+    };
+    let (page, set_page) = signal(first);
     let importing = Memo::new(move |_| page.get() != 0);
     // Sort stints by median pace and pre-select the two fastest riders.
     let stints = move || -> Vec<Stint> {
@@ -301,6 +320,7 @@ fn App() -> impl IntoView {
                     <nav class="seg">
                         <button class:on=move || page.get() == 0 on:click=move |_| set_page.set(0)>{move || i.t("nav.motogp")}</button>
                         <button class:on=move || page.get() == 1 on:click=move |_| set_page.set(1)>{move || i.t("nav.trackday")}</button>
+                        <button class:on=move || page.get() == 4 on:click=move |_| set_page.set(4)>{move || i.t("nav.pits")}</button>
                         <button class:on=move || page.get() == 2 on:click=move |_| set_page.set(2)>{move || i.t("nav.import")}</button>
                     </nav>
                 </div>
@@ -333,6 +353,11 @@ fn App() -> impl IntoView {
             </header>
             {move || (page.get() == 1).then(|| view! { <TrackDayPage map_view=map_view set_map_view=set_map_view/> })}
             {let rooms = pit_room.clone(); move || (page.get() == 3).then(|| rooms.clone()).flatten().map(|rooms| view! { <pit_view::PitWall rooms=rooms map_view=map_view set_map_view=set_map_view/> })}
+            {let b = board.clone(); move || (page.get() == 4).then(|| match b.clone() {
+                Some(b) => view! { <pit_view::BoardView board=b map_view=map_view set_map_view=set_map_view/> }.into_any(),
+                None => view! { <pit_view::BoardStart/> }.into_any(),
+            })}
+            {let j = join.clone(); move || (page.get() == 5).then(|| j.clone()).flatten().map(|b| view! { <pit_view::JoinPage board=b map_view=map_view set_map_view=set_map_view/> })}
             {move || (page.get() == 2).then(|| view! {
                 <ImportPage on_imported=move |_| { seasons.refetch(); events.refetch(); data.refetch(); }/>
             })}

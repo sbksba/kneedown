@@ -27,7 +27,7 @@ fn storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok().flatten()
 }
 
-fn load_all() -> Vec<StoredSession> {
+pub(crate) fn load_all() -> Vec<StoredSession> {
     storage()
         .and_then(|s| s.get_item(STORE_KEY).ok().flatten())
         .and_then(|j| serde_json::from_str(&j).ok())

@@ -84,6 +84,19 @@ While timing live, **Share with the pits** opens a short-lived room on the Kneed
 - **Hosting.** This is the one part of My track day that needs a server: the app must be served by a Kneedown server (the container), reachable from the phones. A browser page cannot act as a server, and phone-to-phone WebRTC would still need a signalling server, plus a relay (TURN) on most mobile networks. `PIT_SHARE=off` turns it off ([DEPLOY.md](DEPLOY.md)).
 - **API.** `POST /api/pit` opens a room (`{room, key}`); `POST /api/pit/{room}` with header `x-pit-key` sends an update (`PitUpdate` in `crates/core/src/pit.rs`; the last one has `ended: true` and, when saved, `session`); `DELETE` the same URL closes it; `GET /api/pit/{room}` returns the latest update and `/stream` follows it.
 
+### A pit board for a whole group (QR sign-up)
+
+![The pit board on the laptop, two riders joined, synthetic data](screens/board-en.png)
+
+For a club, a track-day organiser or a riding school, the laptop in the pits opens **Pit board** and creates a board (an event name is optional). It shows a large QR code. Each rider scans it with their phone, enters their name and race number, ticks the consent box for sharing their GPS position and lap times, and taps **Join and start**: live timing starts on the phone and the rider appears on the board within a few seconds. Nobody needs an account.
+
+![Joining from the rider's phone](screens/board-join-en.png)
+
+- The board lists riders as `#number NAME` and shows each one's timing; past 4 riders the maps are hidden so the timing stays readable on one screen. The laptop that created the board (it keeps the board's key in `localStorage`) can remove a rider.
+- The phone is the beacon. Dedicated GPS trackers on the bikes are not supported yet.
+- A rider who stops leaves the board when their room ends (30 minutes after a save). A board lasts 12 hours at most and holds up to 40 riders.
+- **API.** `POST /api/board` (`{name}`) returns `{board, key}`; `GET /api/board/{board}` returns its name and riders; the phone opens a pit room as above, then `POST /api/board/{board}/join` with `{room, key, name, number}` (the room's own key proves the phone owns it); `DELETE /api/board/{board}/riders/{room}` with header `x-board-key` removes a rider. Like rooms, boards live in memory only and follow `PIT_SHARE`.
+
 ### Other live sources, checked in December 2026
 
 | Source | Status |

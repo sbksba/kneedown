@@ -46,7 +46,7 @@ pub(crate) fn pit_link(room: &str) -> String {
     format!("{origin}/?pit={room}")
 }
 
-fn qr_svg(text: &str) -> String {
+pub(crate) fn qr_svg(text: &str) -> String {
     use qrcode::render::svg;
     qrcode::QrCode::new(text.as_bytes())
         .map(|c| {
@@ -127,6 +127,35 @@ pub(crate) fn fmt_delta(ms: i32) -> String {
     format!("{sign}{:.2}", ms.unsigned_abs() as f64 / 1000.0)
 }
 
+/// Puts this phone's pit room on a pit board.
+fn join_board(
+    board: String,
+    room: PitRoom,
+    number: Option<u32>,
+    name: String,
+    i: crate::i18n::I18n,
+) {
+    let name = if name.trim().is_empty() {
+        i.t("td.default_name")
+    } else {
+        name.trim().to_string()
+    };
+    let body = motogp_core::pit::BoardJoin {
+        room: room.room,
+        key: room.key,
+        name,
+        number,
+    };
+    spawn_local(async move {
+        if let Ok(req) = gloo_net::http::Request::post(&format!("/api/board/{board}/join"))
+            .header("content-type", "application/json")
+            .body(serde_json::to_string(&body).unwrap_or_default())
+        {
+            let _ = req.send().await;
+        }
+    });
+}
+
 #[component]
 pub fn LiveTrackDay(
     saved: ReadSignal<Vec<StoredSession>>,
@@ -135,6 +164,10 @@ pub fn LiveTrackDay(
     map_view: ReadSignal<MapView>,
     set_map_view: WriteSignal<MapView>,
     #[prop(into)] on_save: Callback<StoredSession>,
+    /// Joined from a pit board's QR code: `(board, rider number)`. Sharing
+    /// then starts with the timing and the room is put on the board.
+    #[prop(optional)]
+    board: Option<(String, Option<u32>)>,
 ) -> impl IntoView {
     let i = use_i18n();
     let run = StoredValue::new(None::<LiveRun>);
@@ -216,13 +249,15 @@ pub fn LiveTrackDay(
         });
     };
 
-    let start_share = move |_| {
+    let board = StoredValue::new(board);
+    let start_share = move || {
         set_share_err.set(None);
         spawn_local(async move {
             let res = gloo_net::http::Request::post("/api/pit").send().await;
             match res {
                 Ok(r) if r.ok() => match r.json::<PitRoom>().await {
                     Ok(room) => {
+                        let room_for_board = room.clone();
                         set_sharing.set(Some(room.room.clone()));
                         share.set_value(Some(Share {
                             room,
@@ -231,6 +266,9 @@ pub fn LiveTrackDay(
                             layout_sent: 0,
                         }));
                         send_share(false, None);
+                        if let Some((b, number)) = board.get_value() {
+                            join_board(b, room_for_board, number, rider.get_untracked(), i);
+                        }
                     }
                     Err(e) => set_share_err.set(Some(e.to_string())),
                 },
@@ -297,6 +335,9 @@ pub fn LiveTrackDay(
         set_laps.set(Vec::new());
         set_error.set(None);
         set_running.set(Some(source));
+        if board.with_value(Option::is_some) && sharing.get_untracked().is_none() {
+            start_share();
+        }
         spawn_local(async move {
             if let Some(lock) = wake_lock().await {
                 feed.update_value(|f| f.wake_lock = Some(lock));
@@ -505,7 +546,7 @@ pub fn LiveTrackDay(
                     {move || match sharing.get() {
                         None => view! {
                             <div>
-                                <button class="ghost" on:click=start_share>{move || i.t("pit.share")}</button>
+                                <button class="ghost" on:click=move |_| start_share()>{move || i.t("pit.share")}</button>
                                 <p class="hint small">{move || i.t("pit.share_hint")}</p>
                                 {move || share_err.get().map(|e| view! { <pre class="error">{e}</pre> })}
                             </div>

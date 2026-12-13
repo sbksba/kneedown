@@ -8,6 +8,14 @@
 //! - `POST /api/pit/{room}` (header `x-pit-key`) sends an update.
 //! - `DELETE /api/pit/{room}` (same header) closes it.
 //! - `GET /api/pit/{room}` returns the latest update, `/stream` follows it (SSE).
+//!
+//! Pit boards gather several riders on one screen: the screen opens a board
+//! and shows its QR code; each rider's phone opens its own room and joins.
+//!
+//! - `POST /api/board` (body `{"name": ...}`) opens a board: `{board, key}`.
+//! - `GET /api/board/{board}` lists its riders and their rooms.
+//! - `POST /api/board/{board}/join` (body `BoardJoin`, with the room's key) adds a rider.
+//! - `DELETE /api/board/{board}/riders/{room}` (header `x-board-key`) removes one.
 
 use std::{
     collections::HashMap,
@@ -22,7 +30,10 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::sse::{Event, KeepAlive, Sse},
 };
-use motogp_core::pit::{PIT_ENDED_KEEP_S, PIT_IDLE_S, PIT_MAX_AGE_S, PitRoom, PitUpdate};
+use motogp_core::pit::{
+    Board, BoardJoin, BoardOpened, BoardRider, PIT_ENDED_KEEP_S, PIT_IDLE_S, PIT_MAX_AGE_S,
+    PitRoom, PitUpdate,
+};
 use tokio::sync::watch;
 
 use crate::{ApiError, AppState, live::now_ms};
@@ -54,9 +65,21 @@ impl Room {
     }
 }
 
+/// Boards open at once, and riders on one board.
+const MAX_BOARDS: usize = 200;
+const MAX_BOARD_RIDERS: usize = 40;
+
+struct BoardEntry {
+    key: String,
+    created: Instant,
+    name: String,
+    riders: Vec<BoardRider>,
+}
+
 pub struct Pit {
     enabled: bool,
     rooms: Mutex<HashMap<String, Room>>,
+    boards: Mutex<HashMap<String, BoardEntry>>,
 }
 
 impl Pit {
@@ -64,6 +87,7 @@ impl Pit {
         Pit {
             enabled,
             rooms: Mutex::new(HashMap::new()),
+            boards: Mutex::new(HashMap::new()),
         }
     }
 
@@ -120,18 +144,22 @@ fn gone() -> ApiError {
     (StatusCode::NOT_FOUND, "room not found or expired".into())
 }
 
-/// Constant-time key check.
+/// Constant-time comparison of two keys.
+fn same_key(given: &str, key: &str) -> bool {
+    given.len() == key.len()
+        && given
+            .bytes()
+            .zip(key.bytes())
+            .fold(0u8, |a, (x, y)| a | (x ^ y))
+            == 0
+}
+
 fn key_ok(room: &Room, headers: &HeaderMap) -> bool {
     let given = headers
         .get("x-pit-key")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    given.len() == room.key.len()
-        && given
-            .bytes()
-            .zip(room.key.bytes())
-            .fold(0u8, |a, (x, y)| a | (x ^ y))
-            == 0
+    same_key(given, &room.key)
 }
 
 pub async fn open(State(s): State<AppState>) -> Result<Json<PitRoom>, ApiError> {
@@ -277,6 +305,139 @@ pub async fn stream(
         }
     };
     Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
+}
+
+fn board_gone() -> ApiError {
+    (StatusCode::NOT_FOUND, "board not found or expired".into())
+}
+
+fn sweep_boards(boards: &mut HashMap<String, BoardEntry>) {
+    let now = Instant::now();
+    boards.retain(|_, b| now.duration_since(b.created) <= Duration::from_secs(PIT_MAX_AGE_S));
+}
+
+fn clean(s: &str, max: usize) -> String {
+    s.chars()
+        .filter(|c| !c.is_control())
+        .take(max)
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+#[derive(serde::Deserialize, Default)]
+struct NewBoard {
+    #[serde(default)]
+    name: String,
+}
+
+pub async fn open_board(
+    State(s): State<AppState>,
+    body: Bytes,
+) -> Result<Json<BoardOpened>, ApiError> {
+    if !s.pit.enabled {
+        return Err(disabled());
+    }
+    let nb: NewBoard = if body.is_empty() {
+        NewBoard::default()
+    } else {
+        serde_json::from_slice(&body)
+            .map_err(|e| (StatusCode::BAD_REQUEST, format!("bad board: {e}")))?
+    };
+    let mut boards = s.pit.boards.lock().unwrap();
+    sweep_boards(&mut boards);
+    if boards.len() >= MAX_BOARDS {
+        return Err((
+            StatusCode::SERVICE_UNAVAILABLE,
+            "too many pit boards right now, try again later".into(),
+        ));
+    }
+    let (board, key) = (random_id()?, random_id()?);
+    boards.insert(
+        board.clone(),
+        BoardEntry {
+            key: key.clone(),
+            created: Instant::now(),
+            name: clean(&nb.name, 80),
+            riders: vec![],
+        },
+    );
+    Ok(Json(BoardOpened { board, key }))
+}
+
+pub async fn get_board(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Board>, ApiError> {
+    // riders whose room has expired drop off the board
+    let live: Vec<String> = {
+        let mut rooms = s.pit.rooms.lock().unwrap();
+        Pit::sweep(&mut rooms);
+        rooms.keys().cloned().collect()
+    };
+    let mut boards = s.pit.boards.lock().unwrap();
+    sweep_boards(&mut boards);
+    let b = boards.get_mut(&id).ok_or_else(board_gone)?;
+    b.riders.retain(|r| live.contains(&r.room));
+    Ok(Json(Board {
+        board: id,
+        name: b.name.clone(),
+        riders: b.riders.clone(),
+    }))
+}
+
+pub async fn join_board(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    body: Bytes,
+) -> Result<StatusCode, ApiError> {
+    if body.len() > 4096 {
+        return Err((StatusCode::PAYLOAD_TOO_LARGE, "join too large".into()));
+    }
+    let j: BoardJoin = serde_json::from_slice(&body)
+        .map_err(|e| (StatusCode::BAD_REQUEST, format!("bad join: {e}")))?;
+    // only the phone that owns the room can put it on a board
+    {
+        let rooms = s.pit.rooms.lock().unwrap();
+        let room = rooms.get(&j.room).ok_or_else(gone)?;
+        if !same_key(&j.key, &room.key) {
+            return Err((StatusCode::UNAUTHORIZED, "wrong key".into()));
+        }
+    }
+    let mut boards = s.pit.boards.lock().unwrap();
+    sweep_boards(&mut boards);
+    let b = boards.get_mut(&id).ok_or_else(board_gone)?;
+    let rider = BoardRider {
+        room: j.room,
+        name: clean(&j.name, 40),
+        number: j.number.filter(|n| *n < 1000),
+    };
+    if let Some(r) = b.riders.iter_mut().find(|r| r.room == rider.room) {
+        *r = rider;
+    } else if b.riders.len() >= MAX_BOARD_RIDERS {
+        return Err((StatusCode::CONFLICT, "this board is full".into()));
+    } else {
+        b.riders.push(rider);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn remove_rider(
+    State(s): State<AppState>,
+    Path((id, room)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Result<StatusCode, ApiError> {
+    let mut boards = s.pit.boards.lock().unwrap();
+    let b = boards.get_mut(&id).ok_or_else(board_gone)?;
+    let given = headers
+        .get("x-board-key")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if !same_key(given, &b.key) {
+        return Err((StatusCode::UNAUTHORIZED, "wrong key".into()));
+    }
+    b.riders.retain(|r| r.room != room);
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[cfg(test)]

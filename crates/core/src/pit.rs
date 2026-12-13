@@ -45,3 +45,38 @@ pub struct PitRoom {
     pub idle_s: u64,
     pub max_age_s: u64,
 }
+
+/// A pit board: a screen in the pits (or at a track-day centre) that riders
+/// join by scanning its QR code. Each rider shares into their own room.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Board {
+    pub board: String,
+    pub name: String,
+    pub riders: Vec<BoardRider>,
+}
+
+/// One rider on a board, with the room their phone shares into.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardRider {
+    pub room: String,
+    pub name: String,
+    #[serde(default)]
+    pub number: Option<u32>,
+}
+
+/// Answer to opening a board: the screen keeps `key` to manage riders.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardOpened {
+    pub board: String,
+    pub key: String,
+}
+
+/// A phone joining a board: the room it shares into, proven by its key.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardJoin {
+    pub room: String,
+    pub key: String,
+    pub name: String,
+    #[serde(default)]
+    pub number: Option<u32>,
+}
