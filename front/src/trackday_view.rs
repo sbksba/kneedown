@@ -40,6 +40,17 @@ fn save_all(v: &[StoredSession], i: I18n) -> Result<(), String> {
     s.set_item(STORE_KEY, &json).map_err(|_| i.t("td.err.full"))
 }
 
+/// Adds a session received from elsewhere (a rider sharing with the pits).
+/// `Ok(false)` when this device already has it.
+pub(crate) fn keep_session(s: StoredSession, i: I18n) -> Result<bool, String> {
+    let mut all = load_all();
+    if all.iter().any(|x| x.id == s.id) {
+        return Ok(false);
+    }
+    all.push(s);
+    save_all(&all, i).map(|_| true)
+}
+
 pub(crate) fn new_id() -> String {
     format!(
         "{:x}{:04x}",

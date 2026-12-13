@@ -703,6 +703,7 @@ mod tests {
                 layout: layout.then(|| vec![(7.0, 45.0), (7.001, 45.0)]),
                 received_ms: 0,
                 ended: false,
+                session: None,
             })
             .unwrap()
         };
@@ -731,6 +732,56 @@ mod tests {
             StatusCode::NO_CONTENT
         );
         assert_eq!(get_json_on(&app, &uri).await.0, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn pit_room_keeps_the_saved_session_after_the_end() {
+        let app = router(state(None));
+        let (_, room) = call(&app, "POST", "/api/pit", None, "").await;
+        let (id, key) = (
+            room["room"].as_str().unwrap(),
+            room["key"].as_str().unwrap(),
+        );
+        let run = motogp_core::trackday_live::LiveRun::new(1, "Me", &[]);
+        let session = motogp_core::trackday::StoredSession {
+            version: 1,
+            id: "s1".into(),
+            circuit: "Oval".into(),
+            rider: "Me".into(),
+            date: Some("2026-12-12".into()),
+            source: "LIVE".into(),
+            laps: vec![],
+            layout: vec![(7.0, 45.0), (7.001, 45.0)],
+            splits: None,
+            finish: Some((7.0, 45.0)),
+            length_m: Some(80.0),
+            notes: String::new(),
+        };
+        let last = serde_json::to_string(&motogp_core::pit::PitUpdate {
+            rider: "Me".into(),
+            circuit: "Oval".into(),
+            status: run.status(),
+            laps: vec![],
+            layout: None,
+            received_ms: 0,
+            ended: true,
+            session: Some(session),
+        })
+        .unwrap();
+        let uri = format!("/api/pit/{id}");
+        assert_eq!(
+            pit_call(&app, "POST", &uri, key, last.clone()).await,
+            StatusCode::NO_CONTENT
+        );
+        // still readable, with the session, but closed to new updates
+        let (st, latest) = get_json_on(&app, &uri).await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(latest["ended"], true);
+        assert_eq!(latest["session"]["id"], "s1");
+        assert_eq!(
+            pit_call(&app, "POST", &uri, key, last).await,
+            StatusCode::NOT_FOUND
+        );
     }
 
     async fn get_json_on(app: &Router, uri: &str) -> (StatusCode, serde_json::Value) {

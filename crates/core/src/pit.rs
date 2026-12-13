@@ -4,11 +4,13 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Lap, trackday_live::LiveStatus};
+use crate::{Lap, trackday::StoredSession, trackday_live::LiveStatus};
 
 /// How long a room lives without updates, and at most.
 pub const PIT_IDLE_S: u64 = 30 * 60;
 pub const PIT_MAX_AGE_S: u64 = 12 * 60 * 60;
+/// How long an ended room stays readable, so the pits can save the session.
+pub const PIT_ENDED_KEEP_S: u64 = 30 * 60;
 
 /// One update from the rider's phone.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -29,6 +31,10 @@ pub struct PitUpdate {
     /// The rider stopped sharing.
     #[serde(default)]
     pub ended: bool,
+    /// With the last update, when the rider saved: the whole session, so
+    /// the pits can keep it on their own device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<StoredSession>,
 }
 
 /// Answer to opening a room: viewers need `room`, the rider also `key`.

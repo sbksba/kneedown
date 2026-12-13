@@ -228,12 +228,13 @@ fn App() -> impl IntoView {
     let (selected, set_selected) = signal(Vec::<u32>::new());
     let (live, set_live) = signal(false);
     let (map_view, set_map_view) = signal(MapView::default());
-    // A friend following a rider from the pits: `/?pit=<room>`
+    // Friends following riders from the pits: `/?pit=<room>[,<room>...]`
     let pit_room = web_sys::window()
         .and_then(|w| w.location().search().ok())
         .and_then(|q| web_sys::UrlSearchParams::new_with_str(&q).ok())
         .and_then(|p| p.get("pit"))
-        .filter(|r| r.len() >= 16 && r.chars().all(|c| c.is_ascii_alphanumeric()));
+        .map(|r| pit_view::parse_rooms(&r))
+        .filter(|r| !r.is_empty());
     // 0 analysis (MotoGP), 1 my track day (amateurs), 2 import (engineers),
     // 3 following a rider from the pits
     let (page, set_page) = signal(if pit_room.is_some() { 3u8 } else { 0 });
@@ -331,7 +332,7 @@ fn App() -> impl IntoView {
                 </div>
             </header>
             {move || (page.get() == 1).then(|| view! { <TrackDayPage map_view=map_view set_map_view=set_map_view/> })}
-            {let room = pit_room.clone(); move || (page.get() == 3).then(|| room.clone()).flatten().map(|room| view! { <pit_view::PitView room=room map_view=map_view set_map_view=set_map_view/> })}
+            {let rooms = pit_room.clone(); move || (page.get() == 3).then(|| rooms.clone()).flatten().map(|rooms| view! { <pit_view::PitWall rooms=rooms map_view=map_view set_map_view=set_map_view/> })}
             {move || (page.get() == 2).then(|| view! {
                 <ImportPage on_imported=move |_| { seasons.refetch(); events.refetch(); data.refetch(); }/>
             })}
