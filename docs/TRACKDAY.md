@@ -73,10 +73,16 @@ While timing live, **Share with the pits** opens a short-lived room on the Kneed
 
 ![The link and QR code on the rider's phone](screens/pit-share-en.png)
 
+- **A laptop in the pits.** The usual set-up is the phone on the bike and a laptop in the garage: both just open the same Kneedown server (the hosted one, or your own container reachable over HTTPS), the phone over 4G. The laptop needs no app and no network set-up.
+- **Several riders on one screen.** Paste another rider's link in **Follow another rider** (or open `/?pit=<room>,<room>`): up to 8 riders side by side, each removable.
+- **Keeping the session.** When the rider taps **Stop and save**, the last update carries the whole session; the pits get **Keep it on this device**, which adds it to My track day there, with laps, sectors and the best lap trace. The room stays readable for 30 minutes after that, then it is gone.
+
+![Two riders followed from one laptop, synthetic data](screens/pit-wall-en.png)
+
 - **How it travels.** The rider's phone sends one small update (a few hundred bytes, the layout only once) at most every second, one request at a time. On a weak network, updates are skipped rather than queued, and the pits see "last update N s ago" while the lap timer keeps running. Viewers follow with Server-Sent Events.
-- **Privacy.** Sharing is opt-in, per session. The room id and its write key are 128-bit random values; only the rider's phone has the key. Rooms live **in memory only**: nothing goes to the database or the logs. A room ends when the rider stops sharing or stops the session, after 30 minutes without updates, or after 12 hours. Anyone with the link can follow until then.
+- **Privacy.** Sharing is opt-in, per session. The room id and its write key are 128-bit random values; only the rider's phone has the key. Rooms live **in memory only**: nothing goes to the database or the logs. A room ends when the rider stops sharing or cancels the session, 30 minutes after a saved session, after 30 minutes without updates, or after 12 hours. Anyone with the link can follow until then.
 - **Hosting.** This is the one part of My track day that needs a server: the app must be served by a Kneedown server (the container), reachable from the phones. A browser page cannot act as a server, and phone-to-phone WebRTC would still need a signalling server, plus a relay (TURN) on most mobile networks. `PIT_SHARE=off` turns it off ([DEPLOY.md](DEPLOY.md)).
-- **API.** `POST /api/pit` opens a room (`{room, key}`); `POST /api/pit/{room}` with header `x-pit-key` sends an update (`PitUpdate` in `crates/core/src/pit.rs`); `DELETE` the same URL closes it; `GET /api/pit/{room}` returns the latest update and `/stream` follows it.
+- **API.** `POST /api/pit` opens a room (`{room, key}`); `POST /api/pit/{room}` with header `x-pit-key` sends an update (`PitUpdate` in `crates/core/src/pit.rs`; the last one has `ended: true` and, when saved, `session`); `DELETE` the same URL closes it; `GET /api/pit/{room}` returns the latest update and `/stream` follows it.
 
 ### Other live sources, checked in December 2026
 

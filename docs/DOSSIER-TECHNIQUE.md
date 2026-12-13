@@ -78,7 +78,7 @@ La page des amateurs (`trackday_view.rs`). On dépose un fichier, il est lu et a
 
 ### Partager avec le stand (page 3)
 
-Option explicite : le téléphone du pilote ouvre une salle sur le serveur et y envoie un état environ chaque seconde. L'appli affiche un lien et un QR code (généré en SVG par la crate `qrcode`). Les amis qui l'ouvrent arrivent sur la Vue stand (`pit_view.rs`), qui suit `/api/pit/<room>/stream` en SSE : chrono, tours et carte du pilote.
+Option explicite : le téléphone du pilote ouvre une salle sur le serveur et y envoie un état environ chaque seconde. L'appli affiche un lien et un QR code (généré en SVG par la crate `qrcode`). Les amis qui l'ouvrent arrivent sur la Vue stand (`pit_view.rs`), qui suit `/api/pit/<room>/stream` en SSE : chrono, tours et carte du pilote. Usage type : le téléphone sur la moto en 4G, un PC au stand, tous deux sur le même serveur Kneedown (hébergé ou conteneur joignable en HTTPS). Le PC peut suivre jusqu'à 8 pilotes sur un écran (`/?pit=a,b`, ou en collant un lien). Quand le pilote enregistre, la dernière mise à jour contient toute la session : le stand peut la garder dans sa propre Ma journée circuit, la salle restant lisible 30 minutes.
 
 ### Import (page 2)
 
