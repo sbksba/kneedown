@@ -2,12 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0612" />
     <!-- The product name lives in src/main.rs (APP_NAME), which also sets the tab title at start. -->
     <title>Kneedown</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link data-trunk rel="copy-file" href="favicon.svg" />
+    <!-- Installable app (PWA): manifest, icons and an offline service worker. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Kneedown" />
+    <link data-trunk rel="copy-file" href="manifest.webmanifest" />
+    <link data-trunk rel="copy-file" href="sw.js" />
+    <link data-trunk rel="copy-dir" href="icons" />
     <link data-trunk rel="css" href="style.css" />
     <link data-trunk rel="copy-dir" href="fonts" />
     <link data-trunk rel="rust" data-wasm-opt="0" />
@@ -17,6 +27,13 @@
         var t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("kneedown.theme");
         if (t === "neon" || t === "carbon" || t === "swiss") document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
+    </script>
+    <!-- The service worker is for the browser and the installed PWA only; a
+         native shell (Tauri) serves the app itself. -->
+    <script>
+      if ("serviceWorker" in navigator && !window.__TAURI_INTERNALS__ && location.protocol !== "file:") {
+        addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+      }
     </script>
   </head>
   <body></body>

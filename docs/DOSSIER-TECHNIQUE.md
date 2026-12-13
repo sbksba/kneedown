@@ -404,6 +404,7 @@ Les tests d'API utilisent une base SQLite en mémoire et appellent le routeur Ax
 - [x] Ingestion, API des relais, graphique des temps, tableau des relais
 - [x] Carte : replay avec meilleur pilote par secteur, positions live estimées
 - [x] Injection live : secteurs et GPS par HTTP et WebSocket, diffusion SSE
+- [x] Application installable (PWA) : manifeste, icônes, service worker hors ligne (`front/sw.js`, jamais de cache pour le direct, les salles et les tableaux du stand) ; adresse du serveur configurable (`api()` dans `front/src/main.rs`, clé `kneedown.server`) pour une future coque native Tauri 2 (GPS en arrière-plan, Bluetooth), voir `docs/MOBILE.md`
 - [x] Vue isométrique sur toutes les cartes
 - [x] Ma journée circuit : fichiers amateurs analysés dans le navigateur
 - [x] Chrono live avec le GPS du téléphone

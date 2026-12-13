@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Installable app (PWA)** on phones, tablets and computers: web manifest, icons (maskable and Apple touch), and a service worker that keeps the app and the last data seen for offline use (never live data, pit rooms or boards). See [docs/MOBILE.md](docs/MOBILE.md).
+- **Ready for a native shell (Tauri 2, planned)**: every API call, link and QR code goes through a configurable server address (`kneedown.server` in `localStorage`, or `<meta name="kneedown-server">`), same origin by default.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

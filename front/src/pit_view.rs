@@ -86,9 +86,7 @@ struct ServerConfig {
 }
 
 fn origin() -> String {
-    web_sys::window()
-        .and_then(|w| w.location().origin().ok())
-        .unwrap_or_default()
+    crate::server_origin()
 }
 
 /// A screen opened on the laptop itself, which phones cannot reach.
@@ -142,7 +140,7 @@ pub fn BoardStart() -> impl IntoView {
         set_err.set(None);
         let body = serde_json::json!({ "name": name.get_untracked() }).to_string();
         spawn_local(async move {
-            let res = match gloo_net::http::Request::post("/api/board")
+            let res = match gloo_net::http::Request::post(&crate::api("/api/board"))
                 .header("content-type", "application/json")
                 .body(body)
             {
@@ -198,7 +196,7 @@ pub fn BoardView(
     every(3000, move || {
         let id = id.clone();
         spawn_local(async move {
-            match gloo_net::http::Request::get(&format!("/api/board/{id}"))
+            match gloo_net::http::Request::get(&crate::api(&format!("/api/board/{id}")))
                 .send()
                 .await
             {
@@ -246,11 +244,12 @@ pub fn BoardView(
                 }
             });
             spawn_local(async move {
-                let _ =
-                    gloo_net::http::Request::delete(&format!("/api/board/{board}/riders/{room}"))
-                        .header("x-board-key", &key)
-                        .send()
-                        .await;
+                let _ = gloo_net::http::Request::delete(&crate::api(&format!(
+                    "/api/board/{board}/riders/{room}"
+                )))
+                .header("x-board-key", &key)
+                .send()
+                .await;
             });
         }
     };
@@ -263,10 +262,11 @@ pub fn BoardView(
         move || {
             let (board, key) = (board.clone(), key.clone());
             spawn_local(async move {
-                let _ = gloo_net::http::Request::delete(&format!("/api/board/{board}"))
-                    .header("x-board-key", &key)
-                    .send()
-                    .await;
+                let _ =
+                    gloo_net::http::Request::delete(&crate::api(&format!("/api/board/{board}")))
+                        .header("x-board-key", &key)
+                        .send()
+                        .await;
                 if let Some(s) = storage() {
                     let _ = s.remove_item(&board_key_store(&board));
                 }
@@ -333,7 +333,7 @@ pub fn JoinPage(
     {
         let id = board.clone();
         spawn_local(async move {
-            match gloo_net::http::Request::get(&format!("/api/board/{id}"))
+            match gloo_net::http::Request::get(&crate::api(&format!("/api/board/{id}")))
                 .send()
                 .await
             {
@@ -468,7 +468,7 @@ pub fn PitView(
         }
         set_update.set(Some(u));
     };
-    if let Ok(es) = web_sys::EventSource::new(&format!("/api/pit/{room}/stream")) {
+    if let Ok(es) = web_sys::EventSource::new(&crate::api(&format!("/api/pit/{room}/stream"))) {
         let on_update =
             Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
                 if let Some(text) = e.data().as_string()
@@ -501,7 +501,7 @@ pub fn PitView(
         }
         let room = poll_room.clone();
         spawn_local(async move {
-            match gloo_net::http::Request::get(&format!("/api/pit/{room}"))
+            match gloo_net::http::Request::get(&crate::api(&format!("/api/pit/{room}")))
                 .send()
                 .await
             {

@@ -40,10 +40,7 @@ struct Share {
 
 /// Link friends open to follow the rider.
 pub(crate) fn pit_link(room: &str) -> String {
-    let origin = web_sys::window()
-        .and_then(|w| w.location().origin().ok())
-        .unwrap_or_default();
-    format!("{origin}/?pit={room}")
+    format!("{}/?pit={room}", crate::server_origin())
 }
 
 pub(crate) fn qr_svg(text: &str) -> String {
@@ -147,9 +144,10 @@ fn join_board(
         number,
     };
     spawn_local(async move {
-        if let Ok(req) = gloo_net::http::Request::post(&format!("/api/board/{board}/join"))
-            .header("content-type", "application/json")
-            .body(serde_json::to_string(&body).unwrap_or_default())
+        if let Ok(req) =
+            gloo_net::http::Request::post(&crate::api(&format!("/api/board/{board}/join")))
+                .header("content-type", "application/json")
+                .body(serde_json::to_string(&body).unwrap_or_default())
         {
             let _ = req.send().await;
         }
@@ -229,7 +227,7 @@ pub fn LiveTrackDay(
         });
         spawn_local(async move {
             let body = serde_json::to_string(&update).unwrap_or_default();
-            let res = gloo_net::http::Request::post(&format!("/api/pit/{room}"))
+            let res = gloo_net::http::Request::post(&crate::api(&format!("/api/pit/{room}")))
                 .header("x-pit-key", &key)
                 .header("content-type", "application/json")
                 .body(body);
@@ -253,7 +251,9 @@ pub fn LiveTrackDay(
     let start_share = move || {
         set_share_err.set(None);
         spawn_local(async move {
-            let res = gloo_net::http::Request::post("/api/pit").send().await;
+            let res = gloo_net::http::Request::post(&crate::api("/api/pit"))
+                .send()
+                .await;
             match res {
                 Ok(r) if r.ok() => match r.json::<PitRoom>().await {
                     Ok(room) => {
@@ -293,7 +293,7 @@ pub fn LiveTrackDay(
             return;
         }
         spawn_local(async move {
-            let _ = gloo_net::http::Request::delete(&format!("/api/pit/{}", sh.room))
+            let _ = gloo_net::http::Request::delete(&crate::api(&format!("/api/pit/{}", sh.room)))
                 .header("x-pit-key", &sh.key)
                 .send()
                 .await;

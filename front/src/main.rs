@@ -43,8 +43,48 @@ pub(crate) fn rider_colour(n: u32) -> &'static str {
     PALETTE[(n as usize) % PALETTE.len()]
 }
 
+/// The Kneedown server the app talks to. Empty means this page's own origin
+/// (the web-app and the installed PWA). A native shell (Tauri, later), whose
+/// page is local, sets it in `localStorage` under `kneedown.server` or in a
+/// `<meta name="kneedown-server">` tag.
+pub(crate) fn server() -> String {
+    let w = web_sys::window();
+    let saved = w
+        .as_ref()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item("kneedown.server").ok().flatten());
+    let meta = || {
+        w.as_ref()?
+            .document()?
+            .query_selector("meta[name=kneedown-server]")
+            .ok()??
+            .get_attribute("content")
+    };
+    saved
+        .or_else(meta)
+        .map(|s| s.trim().trim_end_matches('/').to_owned())
+        .filter(|s| s.starts_with("https://") || s.starts_with("http://"))
+        .unwrap_or_default()
+}
+
+/// Full URL of an API path on [`server`].
+pub(crate) fn api(path: &str) -> String {
+    format!("{}{path}", server())
+}
+
+/// Address others use to reach the server, for links and QR codes.
+pub(crate) fn server_origin() -> String {
+    let s = server();
+    if !s.is_empty() {
+        return s;
+    }
+    web_sys::window()
+        .and_then(|w| w.location().origin().ok())
+        .unwrap_or_default()
+}
+
 pub(crate) async fn get<T: DeserializeOwned>(path: String) -> Result<T, String> {
-    let res = gloo_net::http::Request::get(&path)
+    let res = gloo_net::http::Request::get(&api(&path))
         .send()
         .await
         .map_err(|e| e.to_string())?;
