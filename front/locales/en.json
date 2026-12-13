@@ -3,6 +3,7 @@
  "board.create": "Open the pit board",
  "board.empty": "Waiting for the first rider…",
  "board.intro": "Open a pit board on this computer. Riders scan its QR code with their phone, enter their name and number and allow GPS: their timing then appears here live. Nobody needs an account.",
+ "board.local": "Phones cannot reach this address (it is this computer only). Start Kneedown with an HTTPS tunnel or on a hosted server so the QR code works: see docs/PITS.md.",
  "board.missing": "This pit board was not found: it may have expired (12 h max). Open a new one.",
  "board.name": "Event name",
  "board.name_ph": "e.g. Saturday track day, group B",

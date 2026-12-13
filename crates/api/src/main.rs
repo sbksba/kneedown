@@ -40,6 +40,9 @@ pub struct AppState {
     push: Arc<push::Push>,
     pit: Arc<pit::Pit>,
     import_token: Option<Arc<str>>,
+    /// The address phones use to reach this server (QR codes), when it is not
+    /// the one the pits' screen opened, e.g. a laptop behind an HTTPS tunnel.
+    public_url: Option<Arc<str>>,
 }
 
 pub(crate) type ApiError = (StatusCode, String);
@@ -102,6 +105,28 @@ struct Config {
     version: &'static str,
     imports_enabled: bool,
     pit_share: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    public_url: Option<String>,
+}
+
+/// `PUBLIC_URL`: an absolute http(s) origin, kept without its trailing slash.
+fn public_url(raw: &str) -> anyhow::Result<Option<Arc<str>>> {
+    let url = raw.trim().trim_end_matches('/');
+    if url.is_empty() {
+        return Ok(None);
+    }
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+        .ok_or_else(|| anyhow::anyhow!("PUBLIC_URL must start with https:// (got {url})"))?;
+    anyhow::ensure!(
+        !rest.is_empty()
+            && rest
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-.:[]/_".contains(c)),
+        "PUBLIC_URL is not a plain address: {url}"
+    );
+    Ok(Some(Arc::from(url)))
 }
 
 async fn config(State(s): State<AppState>) -> Json<Config> {
@@ -109,6 +134,7 @@ async fn config(State(s): State<AppState>) -> Json<Config> {
         version: env!("CARGO_PKG_VERSION"),
         imports_enabled: s.import_token.is_some(),
         pit_share: s.pit.enabled(),
+        public_url: s.public_url.as_deref().map(str::to_owned),
     })
 }
 
@@ -408,6 +434,7 @@ async fn main() -> anyhow::Result<()> {
             std::env::var("PIT_SHARE").map_or(true, |v| v != "off"),
         )),
         import_token: import_token.map(Arc::from),
+        public_url: public_url(&env_or("PUBLIC_URL", ""))?,
     };
     let app = router(state).fallback_service(ServeDir::new(env_or("STATIC_DIR", "front/dist")));
 
@@ -477,7 +504,21 @@ mod tests {
             push: Default::default(),
             pit: Default::default(),
             import_token: token.map(Arc::from),
+            public_url: None,
         }
+    }
+
+    #[test]
+    fn public_url_is_an_http_origin() {
+        assert_eq!(public_url("").unwrap(), None);
+        assert_eq!(
+            public_url(" https://pits.example.org/ ")
+                .unwrap()
+                .as_deref(),
+            Some("https://pits.example.org")
+        );
+        assert!(public_url("pits.example.org").is_err());
+        assert!(public_url("https://x.org/\"><script>").is_err());
     }
 
     async fn call(

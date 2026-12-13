@@ -243,7 +243,9 @@ fn App() -> impl IntoView {
         .map(|r| pit_view::parse_rooms(&r))
         .filter(|r| !r.is_empty());
     // A pit board on the pits' PC (`?board=`) and a rider joining it (`?join=`)
-    let board = param("board");
+    // `?board=new` opens the pits' screen ready to create a board
+    let new_board = param("board").is_some_and(|b| b == "new");
+    let board = param("board").filter(|b| b != "new");
     let join = param("join");
     // 0 analysis (MotoGP), 1 my track day (amateurs), 2 import (engineers),
     // 3 following riders from the pits, 4 pit board, 5 joining a pit board
@@ -251,7 +253,7 @@ fn App() -> impl IntoView {
         5u8
     } else if pit_room.is_some() {
         3
-    } else if board.is_some() {
+    } else if board.is_some() || new_board {
         4
     } else {
         0

@@ -1,0 +1,20 @@
+# HTTPS in front of Kneedown. Caddy obtains and renews the certificate itself.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	# Compress pages and the web-app, never the live streams (SSE).
+	@compress not path */stream
+	encode @compress zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Server-Sent Events are flushed at once by reverse_proxy.
+	reverse_proxy kneedown:8000
+}
