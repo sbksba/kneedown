@@ -13,7 +13,7 @@ docker run -d --name kneedown -p 8000:8000 -v kneedown-data:/data \
 # or the same with: podman run ... ghcr.io/sbksba/kneedown:latest
 ```
 
-Tags: `latest` (newest release), `0.2` (newest 0.2.x) and `0.2.0` (that exact version). Pin `0.2` or an exact version on a server you care about. With compose, replace `build: .` and `image:` by `image: ghcr.io/sbksba/kneedown:0.1`; with Quadlet, set `Image=ghcr.io/sbksba/kneedown:0.1` in `kneedown.container`.
+Tags: `latest` (newest release), `0.3` (newest 0.3.x) and `0.3.0` (that exact version). Pin `0.3` or an exact version on a server you care about. With compose, replace `build: .` and `image:` by `image: ghcr.io/sbksba/kneedown:0.1`; with Quadlet, set `Image=ghcr.io/sbksba/kneedown:0.1` in `kneedown.container`.
 
 Images are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
 
