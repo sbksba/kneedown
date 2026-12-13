@@ -45,7 +45,14 @@ It ships as one container, and teams can **plug in their own data** (CSV, JSON, 
 
 ## Quick start
 
-With Docker or Podman, demo data is loaded on first start:
+The ready-made image (amd64 and arm64) needs nothing else:
+
+```bash
+docker run -d -p 8000:8000 -v kneedown-data:/data -e SEED_DEMO=true ghcr.io/sbksba/kneedown:latest
+# podman run works the same; then open http://localhost:8000
+```
+
+To build it yourself with Docker or Podman, demo data is loaded on first start:
 
 ```bash
 docker compose up -d --build        # then open http://localhost:8000

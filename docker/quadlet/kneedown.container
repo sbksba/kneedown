@@ -13,6 +13,7 @@ After=network-online.target
 [Container]
 ContainerName=kneedown
 Image=localhost/motogp-stints:latest
+# Or the published image, with no build step: Image=ghcr.io/sbksba/kneedown:0.1
 PublishPort=8000:8000
 Volume=kneedown-data.volume:/data
 Environment=SEED_DEMO=true
