@@ -1,7 +1,8 @@
 //! Pit sharing: short-lived rooms that relay a rider's live track-day timing
 //! to friends in the pits. Rooms live in memory only: nothing is written to
 //! the database or the logs, and a room is gone when the rider stops, after
-//! 30 minutes without updates, or after 12 hours.
+//! 30 minutes without updates, or after 12 hours. A room ended with a saved
+//! session stays readable for 30 minutes more, so the pits can keep it.
 //!
 //! - `POST /api/pit` opens a room and returns its id and write key.
 //! - `POST /api/pit/{room}` (header `x-pit-key`) sends an update.
@@ -21,7 +22,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::sse::{Event, KeepAlive, Sse},
 };
-use motogp_core::pit::{PIT_IDLE_S, PIT_MAX_AGE_S, PitRoom, PitUpdate};
+use motogp_core::pit::{PIT_ENDED_KEEP_S, PIT_IDLE_S, PIT_MAX_AGE_S, PitRoom, PitUpdate};
 use tokio::sync::watch;
 
 use crate::{ApiError, AppState, live::now_ms};
@@ -39,12 +40,16 @@ struct Room {
     touched: Instant,
     latest: Option<PitUpdate>,
     layout: Option<Vec<(f64, f64)>>,
+    /// Set by the rider's last update: no more updates, kept a while to read.
+    ended: Option<Instant>,
     tx: watch::Sender<u64>,
 }
 
 impl Room {
     fn expired(&self, now: Instant) -> bool {
-        now.duration_since(self.touched) > Duration::from_secs(PIT_IDLE_S)
+        self.ended
+            .is_some_and(|t| now.duration_since(t) > Duration::from_secs(PIT_ENDED_KEEP_S))
+            || now.duration_since(self.touched) > Duration::from_secs(PIT_IDLE_S)
             || now.duration_since(self.created) > Duration::from_secs(PIT_MAX_AGE_S)
     }
 }
@@ -151,6 +156,7 @@ pub async fn open(State(s): State<AppState>) -> Result<Json<PitRoom>, ApiError> 
             touched: now,
             latest: None,
             layout: None,
+            ended: None,
             tx: watch::channel(0).0,
         },
     );
@@ -180,6 +186,9 @@ pub async fn update(
         return Err((StatusCode::UNAUTHORIZED, "wrong key".into()));
     }
     let now = Instant::now();
+    if room.ended.is_some() {
+        return Err(gone());
+    }
     if room.latest.is_some() && now.duration_since(room.touched) < MIN_INTERVAL && !u.ended {
         return Ok(StatusCode::TOO_MANY_REQUESTS);
     }
@@ -188,6 +197,9 @@ pub async fn update(
         room.layout = Some(l);
     }
     u.received_ms = now_ms();
+    if u.ended {
+        room.ended = Some(now);
+    }
     room.latest = Some(u);
     room.tx.send_modify(|v| *v += 1);
     Ok(StatusCode::NO_CONTENT)
@@ -248,7 +260,11 @@ pub async fn stream(
                 Some(Some(mut u)) => {
                     // the layout once per viewer, not with every update
                     if layout_sent { u.layout = None } else if u.layout.is_some() { layout_sent = true }
+                    let ended = u.ended;
                     yield Ok(Event::default().event("update").data(serde_json::to_string(&u).unwrap_or_default()));
+                    if ended {
+                        break;
+                    }
                 }
                 Some(None) => {}
             }
