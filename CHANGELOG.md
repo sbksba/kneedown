@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 
 - **Installable app (PWA)** on phones, tablets and computers: web manifest, icons (maskable and Apple touch), and a service worker that keeps the app and the last data seen for offline use (never live data, pit rooms or boards). See [docs/MOBILE.md](docs/MOBILE.md).
@@ -46,6 +48,7 @@ First public version.
 - **Showcase site** in `site/`, published to GitHub Pages.
 - Documentation: deployment, import formats, live protocol, track day.
 
-[Unreleased]: ../../compare/v0.2.0...HEAD
+[Unreleased]: ../../compare/v0.3.0...HEAD
+[0.3.0]: ../../compare/v0.2.0...v0.3.0
 [0.2.0]: ../../compare/v0.1.0...v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0
