@@ -1,5 +1,7 @@
-//! The pits' view of a rider sharing their live track-day timing: opened
-//! from the link or QR code on the rider's phone (`/?pit=<room>`).
+//! The pits' view of riders sharing their live track-day timing: opened from
+//! the link or QR code on a rider's phone (`/?pit=<room>`). Several riders
+//! can be followed on one screen (`/?pit=<room>,<room>`), and a session the
+//! rider saved can be kept on this device at the end.
 
 use leptos::prelude::*;
 use motogp_core::{fmt_lap, pit::PitUpdate, trackday_live::LiveState};
@@ -10,7 +12,101 @@ use crate::{
     i18n::use_i18n,
     track_view::MapView,
     trackday_live_view::{LiveMap, MapShape, fmt_delta},
+    trackday_view::keep_session,
 };
+
+/// Riders followed on one screen, at most.
+const MAX_RIDERS: usize = 8;
+
+fn valid_room(r: &str) -> bool {
+    r.len() >= 16 && r.len() <= 64 && r.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// Room ids from `a,b`, from a pasted link (`…/?pit=a,b`) or a bare id.
+pub fn parse_rooms(text: &str) -> Vec<String> {
+    let text = text.trim();
+    let list = text
+        .split_once("pit=")
+        .map(|(_, r)| r.split(['&', '#']).next().unwrap_or(""))
+        .unwrap_or(text);
+    let mut out: Vec<String> = Vec::new();
+    for r in list.split([',', ' ']).map(str::trim) {
+        if valid_room(r) && !out.iter().any(|x| x == r) && out.len() < MAX_RIDERS {
+            out.push(r.to_string());
+        }
+    }
+    out
+}
+
+fn set_url(rooms: &[String]) {
+    if let Some(h) = web_sys::window().and_then(|w| w.history().ok()) {
+        let url = if rooms.is_empty() {
+            "/".to_string()
+        } else {
+            format!("/?pit={}", rooms.join(","))
+        };
+        let _ = h.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&url));
+    }
+}
+
+/// One screen for the pits: every followed rider, and a field to add one.
+#[component]
+pub fn PitWall(
+    rooms: Vec<String>,
+    map_view: ReadSignal<MapView>,
+    set_map_view: WriteSignal<MapView>,
+) -> impl IntoView {
+    let i = use_i18n();
+    let (rooms, set_rooms) = signal(rooms);
+    let (input, set_input) = signal(String::new());
+    let (bad, set_bad) = signal(false);
+    let add = move || {
+        let new = parse_rooms(&input.get_untracked());
+        if new.is_empty() {
+            set_bad.set(true);
+            return;
+        }
+        set_bad.set(false);
+        set_input.set(String::new());
+        set_rooms.update(|rs| {
+            for r in new {
+                if !rs.contains(&r) && rs.len() < MAX_RIDERS {
+                    rs.push(r);
+                }
+            }
+            set_url(rs);
+        });
+    };
+    let remove = move |room: String| {
+        set_rooms.update(|rs| {
+            rs.retain(|r| *r != room);
+            set_url(rs);
+        });
+    };
+    view! {
+        <div class="pit-wall" class:multi=move || rooms.with(|r| r.len() > 1)>
+            <For each=move || rooms.get() key=|r| r.clone() let:room>
+                <div class="pit-slot">
+                    {let r = room.clone(); move || (rooms.with(Vec::len) > 1).then(|| {
+                        let r = r.clone();
+                        view! { <button class="icon-btn pit-remove" title=move || i.t("pit.remove") aria-label=move || i.t("pit.remove")
+                            on:click=move |_| remove(r.clone())>"×"</button> }
+                    })}
+                    <PitView room=room map_view=map_view set_map_view=set_map_view/>
+                </div>
+            </For>
+        </div>
+        <form class="card pit-add" on:submit=move |ev| { ev.prevent_default(); add(); }>
+            <label class="field">
+                <span>{move || i.t("pit.add")}</span>
+                <input type="text" prop:value=input on:input=move |ev| set_input.set(event_target_value(&ev))
+                    placeholder=move || i.t("pit.add_ph")/>
+            </label>
+            <button class="ghost" type="submit" disabled=move || rooms.with(|r| r.len() >= MAX_RIDERS)>{move || i.t("pit.add_go")}</button>
+            {move || bad.get().then(|| view! { <span class="hint warn">{move || i.t("pit.add_bad")}</span> })}
+        </form>
+    }
+}
 
 /// After this long without an update, the data is shown as stale.
 const STALE_MS: f64 = 5_000.0;
@@ -179,6 +275,24 @@ pub fn PitView(
                         }}
                     </tbody>
                 </table>
+            })}
+            {move || update.get().and_then(|u| u.session).map(|s| {
+                let (kept, set_kept) = signal(None::<Result<bool, String>>);
+                let s2 = s.clone();
+                view! {
+                    <div class="pit-keep">
+                        <span class="label">{move || i.t("pit.session_ready")}</span>
+                        {move || match kept.get() {
+                            None => { let s = s2.clone(); view! {
+                                <button class="primary" on:click=move |_| set_kept.set(Some(keep_session(s.clone(), i)))>
+                                    {move || i.t("pit.keep")}</button>
+                            }.into_any() }
+                            Some(Ok(true)) => view! { <span class="ok-line">{move || i.t("pit.kept")}</span> }.into_any(),
+                            Some(Ok(false)) => view! { <span class="hint">{move || i.t("pit.already")}</span> }.into_any(),
+                            Some(Err(e)) => view! { <span class="error">{e}</span> }.into_any(),
+                        }}
+                    </div>
+                }
             })}
             <p class="hint small">{move || i.t("pit.note")}</p>
         </section>

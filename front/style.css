@@ -435,3 +435,16 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .pit-view .laps-table { margin-top: 14px; }
 [data-theme="swiss"] .map .sector-glow { display: none; }
 [data-theme="carbon"] .map .sector-glow { opacity: .35; }
+/* the pits: several riders on one screen */
+.pit-wall.multi { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 16px; }
+.pit-wall.multi .pit-view { margin-top: 16px; }
+.pit-wall.multi .laps-table { display: none; }
+.pit-slot { position: relative; }
+.pit-remove { position: absolute; top: 26px; right: 10px; z-index: 2; }
+.pit-wall.multi .pit-view .card-head:first-child { padding-right: 40px; }
+.pit-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.pit-add .field { flex: 1; min-width: 260px; }
+.pit-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pit-keep .label { margin: 0; }
+.pit-wall.multi .live-time { font-size: clamp(2.4rem, 4.6vw, 4.2rem); }
+.pit-wall.multi .live-delta { font-size: clamp(1.3rem, 3vw, 1.9rem); }

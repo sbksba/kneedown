@@ -154,7 +154,7 @@ pub fn LiveTrackDay(
 
     // Sends the latest status to the pit room, at most once a second and
     // one request at a time: on a weak network updates are simply skipped.
-    let send_share = move |force_end: bool| {
+    let send_share = move |force_end: bool, session: Option<StoredSession>| {
         let now = js_sys::Date::now();
         let Some((room, key, layout)) = share.with_value(|sh| {
             let sh = sh.as_ref()?;
@@ -185,6 +185,7 @@ pub fn LiveTrackDay(
             layout: layout.clone(),
             received_ms: 0,
             ended: force_end,
+            session,
         };
         let sent_layout = layout.as_ref().map(Vec::len);
         share.update_value(|sh| {
@@ -229,7 +230,7 @@ pub fn LiveTrackDay(
                             last_sent: 0.0,
                             layout_sent: 0,
                         }));
-                        send_share(false);
+                        send_share(false, None);
                     }
                     Err(e) => set_share_err.set(Some(e.to_string())),
                 },
@@ -239,14 +240,20 @@ pub fn LiveTrackDay(
         });
     };
 
-    let stop_share = move || {
+    // Ends sharing. With a saved session, the room stays readable a while so
+    // the pits can keep the session; otherwise it is closed at once.
+    let stop_share = move |session: Option<StoredSession>| {
         let Some(sh) = share.with_value(|s| s.as_ref().map(|s| s.room.clone())) else {
             return;
         };
-        send_share(true);
+        let keep = session.is_some();
+        send_share(true, session);
         share.set_value(None);
         set_sharing.set(None);
         set_share_ok.set(None);
+        if keep {
+            return;
+        }
         spawn_local(async move {
             let _ = gloo_net::http::Request::delete(&format!("/api/pit/{}", sh.room))
                 .header("x-pit-key", &sh.key)
@@ -274,7 +281,7 @@ pub fn LiveTrackDay(
                 }
             }
         });
-        send_share(false);
+        send_share(false, None);
     };
 
     let begin = move |source: Source| {
@@ -384,12 +391,12 @@ pub fn LiveTrackDay(
     };
 
     let stop = move |save: bool| {
-        stop_share();
         feed.update_value(Feed::stop);
         set_running.set(None);
         let r = run.with_value(|r| r.as_ref().map(LiveRun::finish));
         run.set_value(None);
         if !save {
+            stop_share(None);
             return;
         }
         match r {
@@ -406,16 +413,24 @@ pub fn LiveTrackDay(
                     .first()
                     .map(|l| l.rider_name.clone())
                     .unwrap_or_else(|| i.t("td.default_name"));
-                on_save.run(StoredSession::from_track_day(td, new_id(), c, me));
+                let session = StoredSession::from_track_day(td, new_id(), c, me);
+                stop_share(Some(session.clone()));
+                on_save.run(session);
                 set_status.set(None);
                 set_map.set(None);
             }
-            Some(Err(e)) => set_error.set(Some(td_error(i, &e))),
-            _ => set_error.set(Some(i.t("td.err.no_lap"))),
+            Some(Err(e)) => {
+                stop_share(None);
+                set_error.set(Some(td_error(i, &e)));
+            }
+            _ => {
+                stop_share(None);
+                set_error.set(Some(i.t("td.err.no_lap")));
+            }
         }
     };
     on_cleanup(move || {
-        stop_share();
+        stop_share(None);
         feed.update_value(Feed::stop);
     });
 
@@ -511,7 +526,7 @@ pub fn LiveTrackDay(
                                                     let _ = w.navigator().clipboard().write_text(&copy);
                                                 }
                                             }>{move || i.t("pit.copy")}</button>
-                                            <button class="ghost danger" on:click=move |_| stop_share()>{move || i.t("pit.stop")}</button>
+                                            <button class="ghost danger" on:click=move |_| stop_share(None)>{move || i.t("pit.stop")}</button>
                                         </div>
                                         <p class="hint small" class:warn=move || share_ok.get() == Some(false)>{move || match share_ok.get() {
                                             Some(false) => i.t("pit.offline"),
