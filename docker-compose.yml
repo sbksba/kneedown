@@ -17,6 +17,7 @@ services:
     environment:
       IMPORT_TOKEN: ${IMPORT_TOKEN:-}
       SEED_DEMO: ${SEED_DEMO:-true}
+      SEED_TRIBUTE: ${SEED_TRIBUTE:-true}
       LIVE_SOURCE: ${LIVE_SOURCE:-pulselive}
     restart: unless-stopped
 
