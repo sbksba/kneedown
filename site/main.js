@@ -469,6 +469,28 @@
     if (tabs.length) show(tabs[0].dataset.shot);
   })();
 
+  /* ---------- data flow labels: keep every line inside its box ---------- */
+  // Translations differ in length: shrink a box's lines until the longest fits,
+  // with the same margin on the right as on the left.
+  (() => {
+    const svg = $("#flow"); if (!svg) return;
+    const fit = () => svg.querySelectorAll(".node").forEach((g) => {
+      const box = g.querySelector("rect"); if (!box) return;
+      const w = +box.getAttribute("width");
+      // Lines of the same kind in one box shrink together, so they keep one size.
+      const groups = [[...g.querySelectorAll("text:not(.sub)")], [...g.querySelectorAll("text.sub")]];
+      groups.forEach((lines) => {
+        lines.forEach((tx) => (tx.style.fontSize = ""));
+        const k = Math.min(1, ...lines.map((tx) => (w - 2 * (+tx.getAttribute("x") || 0)) / (tx.getComputedTextLength() || 1)));
+        if (k < 1) lines.forEach((tx) => (tx.style.fontSize = (parseFloat(getComputedStyle(tx).fontSize) * k).toFixed(2) + "px"));
+      });
+    });
+    langHooks.push(fit);
+    addEventListener("resize", fit);
+    if (document.fonts) document.fonts.ready.then(fit);
+    fit();
+  })();
+
   /* ---------- data flow packets ---------- */
   (() => {
     const svg = $("#flow"); if (!svg) return;
