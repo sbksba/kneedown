@@ -338,7 +338,9 @@ fn unescape(s: &str) -> String {
         .replace("&apos;", "'")
 }
 
-/// Splits each page at mid-width and rebuilds text lines (rows bucketed every 3 pt).
+/// Splits each page at mid-width and rebuilds text lines per column. Words
+/// whose tops are within 2.5 pt of the row's first word share the row: fixed
+/// buckets cut rows that straddle a bucket edge in two, losing laps.
 pub fn columns_from_bbox_html(html: &str) -> Vec<Vec<String>> {
     let mut columns = Vec::new();
     for page in html.split("</page>") {
@@ -354,33 +356,29 @@ pub fn columns_from_bbox_html(html: &str) -> Vec<Vec<String>> {
                 text: unescape(&c[3]),
             })
             .collect();
-        let mut rows: std::collections::BTreeMap<i64, Vec<&Word>> = Default::default();
-        for w in &words {
-            rows.entry((w.y_min / 3.0).round() as i64)
-                .or_default()
-                .push(w);
-        }
-        let (mut left, mut right) = (Vec::new(), Vec::new());
-        for row in rows.values_mut() {
-            row.sort_by(|a, b| a.x_min.total_cmp(&b.x_min));
-            let join = |f: &dyn Fn(&&&Word) -> bool| {
-                row.iter()
-                    .filter(f)
-                    .map(|w| w.text.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            };
-            let l = join(&|w| w.x_min < mid);
-            let r = join(&|w| w.x_min >= mid);
-            if !l.trim().is_empty() {
-                left.push(l);
+        for side in [true, false] {
+            let mut col: Vec<&Word> = words.iter().filter(|w| (w.x_min < mid) == side).collect();
+            col.sort_by(|a, b| a.y_min.total_cmp(&b.y_min));
+            let mut rows: Vec<Vec<&Word>> = Vec::new();
+            for w in col {
+                match rows.last_mut() {
+                    Some(row) if w.y_min - row[0].y_min <= 2.5 => row.push(w),
+                    _ => rows.push(vec![w]),
+                }
             }
-            if !r.trim().is_empty() {
-                right.push(r);
-            }
+            let lines: Vec<String> = rows
+                .into_iter()
+                .map(|mut row| {
+                    row.sort_by(|a, b| a.x_min.total_cmp(&b.x_min));
+                    row.iter()
+                        .map(|w| w.text.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .filter(|l| !l.trim().is_empty())
+                .collect();
+            columns.push(lines);
         }
-        columns.push(left);
-        columns.push(right);
     }
     columns
 }
@@ -534,6 +532,23 @@ mod tests {
         );
         let t = parse_run_header("1 Front Tyre Slick-MediumRear TyreSlick-Medium").unwrap();
         assert_eq!(t.rear.as_deref(), Some("Slick-Medium"));
+    }
+
+    #[test]
+    fn a_row_across_a_3_pt_boundary_stays_one_line() {
+        // 100.4 and 100.6 fell into different 3-pt buckets: the lap was cut
+        // in two lines and lost (Valencia 2026 race, real PDF).
+        let html = r#"<page width="600" height="800">
+            <word xMin="10" yMin="100.4" xMax="40" yMax="110">2</word>
+            <word xMin="45" yMin="100.6" xMax="90" yMax="110">1&apos;29.641</word>
+            <word xMin="100" yMin="100.6" xMax="130" yMax="110">21.009</word>
+            <word xMin="10" yMin="112.0" xMax="40" yMax="120">3</word>
+        </page>"#;
+        let cols = columns_from_bbox_html(html);
+        assert_eq!(
+            cols[0],
+            vec!["2 1'29.641 21.009".to_string(), "3".to_string()]
+        );
     }
 
     #[test]

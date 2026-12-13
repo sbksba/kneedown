@@ -132,9 +132,13 @@ fn main() -> anyhow::Result<()> {
                     .laps
                     .first()
                     .map(|l| (l.tyres.front.clone(), l.tyres.rear.clone()));
+                let nums: Vec<u32> = r.laps.iter().map(|l| l.lap_number).collect();
+                let max = nums.iter().copied().max().unwrap_or(0);
+                let missing: Vec<u32> = (1..=max).filter(|n| !nums.contains(n)).collect();
                 println!(
-                    "#{:<3} {:<28} {:<26} {:>2} laps  tyres {:?}",
+                    "#{:<3} P{:<3} {:<28} {:<26} {:>2} laps (1..{max}, missing {missing:?})  tyres {:?}",
                     r.number.unwrap_or(0),
+                    r.position.map_or("-".into(), |p| p.to_string()),
                     r.name,
                     r.team,
                     r.laps.len(),
