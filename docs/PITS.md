@@ -30,7 +30,7 @@ Files: [`deploy/vps/`](../deploy/vps/) — `compose.yaml` (Kneedown from `ghcr.i
 
 5. Open `https://pits.example.org`. Caddy obtains the Let's Encrypt certificate on the first request and renews it alone.
 
-Updating: `docker compose pull && docker compose up -d`. Pin a release with `KNEEDOWN_VERSION=0.1.0`.
+Updating: `docker compose pull && docker compose up -d`. Pin a release with `KNEEDOWN_VERSION=0.2.0`.
 
 Notes:
 - The image must be pullable: make the `kneedown` package public in the repository's GitHub packages settings, or `docker login ghcr.io` on the server.
