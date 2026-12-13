@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to publish, e.g. v0.1.0"
+        description: "Existing tag to publish, e.g. v0.2.0"
         required: true
 
 permissions:

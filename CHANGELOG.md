@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - **Live timing in My track day**: lap times, sectors and delta to the best lap while riding, from the phone's GPS, with the screen kept on. The finish line comes from a saved session of the same circuit or is found after a few laps. A file can be replayed as live to try it. The session is saved on the device at the end.
@@ -11,7 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Three themes**: Neon paddock (default), Carbon and Swiss minimal, picked at the top right and remembered on the device (`kneedown.theme`, shared with the showcase site). `?theme=neon|carbon|swiss` also works.
 - **Tribute demo**: `motogp-ingest tribute` (and `SEED_TRIBUTE=true`, on in compose) downloads Marc Márquez's last MotoGP race, Valencia 2026, from the official results on the user's machine; the app opens on it with a tribute line. The Valencia circuit layout, missing from the bundled layouts, comes from OpenStreetMap the same way, so the replay has its map. Nothing from Dorna or OpenStreetMap is shipped.
 - **Pits on a laptop**: follow up to 8 riders on one screen (`/?pit=<room>,<room>` or paste a link), and keep a rider's saved session on the laptop at the end (the room stays readable 30 minutes after a save).
-- **Pit board with QR sign-up**: the pits' laptop opens a board (`/?board=<id>`) showing a QR code; riders scan it, enter their name and number, agree to share their GPS position, and their phone's live timing appears on the board (`/api/board`, in memory, up to 40 riders, 12 hours).
+- **Pit board with QR sign-up**: the pits' laptop opens a board (`/?board=<id>`) showing a QR code; riders scan it, enter their name and number, agree to share their GPS position, and their phone's live timing appears on the board (`/api/board`, in memory, up to 40 riders, 12 hours). The laptop that opened a board can close it and open a new one.
 - **Two ways to run the pits** ([docs/PITS.md](docs/PITS.md)): a hosted kit (`deploy/vps/`: the ghcr image behind Caddy with automatic HTTPS for your domain) and `deploy/trackside.sh`, which runs Kneedown on the pits' laptop behind a Cloudflare quick tunnel or Tailscale Funnel. `PUBLIC_URL` sets the address in the pit board's QR code; following a rider falls back to polling when a tunnel drops Server-Sent Events.
 - **Ready-made image** on `ghcr.io/sbksba/kneedown` for amd64 and arm64, published by a release workflow on every `v*` tag (tags `X.Y.Z`, `X.Y` and `latest`).
 - **Podman**: the image, compose file and docs work with Podman, rootless included (fully qualified base images, SELinux volume labels, a Quadlet unit to start at boot). CI builds the image with Podman too.
@@ -20,6 +22,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - The server stops at once on `docker stop` / `podman stop` (SIGTERM) instead of being killed after 10 seconds.
+- Analysis PDF parser, checked on the real Valencia 2026 race and sprint: text rows are rebuilt by distance instead of fixed 3-point buckets, which cut some rows in two, and the two columns are read as one stream. Laps were lost and some riders' laps were given to the rider above.
+- Replay: the running order keeps the finishing order at the end instead of falling back to race numbers, and finishers show the last lap.
+- The Valencia layout download retries on busy OpenStreetMap servers and two public mirrors.
 
 ## [0.1.0] - 2026-12-11
 
@@ -36,5 +41,6 @@ First public version.
 - **Showcase site** in `site/`, published to GitHub Pages.
 - Documentation: deployment, import formats, live protocol, track day.
 
-[Unreleased]: ../../compare/v0.1.0...HEAD
+[Unreleased]: ../../compare/v0.2.0...HEAD
+[0.2.0]: ../../compare/v0.1.0...v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0
