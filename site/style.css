@@ -567,3 +567,15 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; }
 @media (max-width: 760px) { .spec { grid-template-columns: 1fr 1fr; gap: 0 16px; } .spec > div { padding-bottom: 18px; } }
 .demo-wrap { max-width: 860px; }
 .demo-wrap .pitwall { opacity: 1; transform: none; animation: none; }
+
+/* platforms: browser today, PWA in progress, native apps (Tauri) next */
+.platforms .sec-head { margin-bottom: 28px; }
+.plat { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+.plat > div { padding: 22px 24px 0 0; }
+.plat > div + div { border-left: 1px solid var(--line); padding-left: 24px; }
+.plat h3 { font-size: 1.2rem; margin: 10px 0 8px; }
+.plat p { margin: 0; color: var(--muted); }
+.plat-st { color: var(--muted); }
+.plat-on { color: var(--green); }
+.plat-note { color: var(--muted); max-width: 70ch; margin: 20px 0 0; }
+@media (max-width: 760px) { .plat { grid-template-columns: 1fr; } .plat > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 22px; } }
