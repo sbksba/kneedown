@@ -89,6 +89,7 @@ IMPORT_TOKEN=a-long-local-secret-123 cargo run -p motogp-ingest -- \
 | [docs/IMPORT.md](docs/IMPORT.md) | Bring your own laps and circuits (CSV, JSON, GeoJSON) |
 | [docs/LIVE.md](docs/LIVE.md) | Live event protocol: timing, sectors, GPS, pit and tyres |
 | [docs/TRACKDAY.md](docs/TRACKDAY.md) | Track-day file formats, lap detection, privacy |
+| [docs/PITS.md](docs/PITS.md) | Pit board for a group: hosted server or the pits' laptop behind an HTTPS tunnel |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Build, test, conventions, adding a language |
 
 Screenshots of every view, in English and French, in 2D and ISO, are in [docs/screens/](docs/screens/) (the main views also in Italian and Spanish), with Replay in each theme (`theme-<id>-<lang>.png`).

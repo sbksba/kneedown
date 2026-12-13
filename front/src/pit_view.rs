@@ -79,11 +79,32 @@ fn PitGrid(
     }
 }
 
-fn link(param: &str, id: &str) -> String {
-    let origin = web_sys::window()
+#[derive(serde::Deserialize)]
+struct ServerConfig {
+    #[serde(default)]
+    public_url: Option<String>,
+}
+
+fn origin() -> String {
+    web_sys::window()
         .and_then(|w| w.location().origin().ok())
-        .unwrap_or_default();
-    format!("{origin}/?{param}={id}")
+        .unwrap_or_default()
+}
+
+/// A screen opened on the laptop itself, which phones cannot reach.
+fn is_local(origin: &str) -> bool {
+    let host = origin.split("://").nth(1).unwrap_or(origin);
+    let host = host.rsplit_once(':').map_or(host, |(h, p)| {
+        if p.chars().all(|c| c.is_ascii_digit()) {
+            h
+        } else {
+            host
+        }
+    });
+    host == "localhost"
+        || host == "[::1]"
+        || host.starts_with("127.")
+        || host.ends_with(".localhost")
 }
 
 fn board_key_store(board: &str) -> String {
@@ -194,8 +215,19 @@ pub fn BoardView(
             }
         });
     });
-    let join = link("join", &board);
-    let qr = qr_svg(&join);
+    // Phones reach the server at PUBLIC_URL when it is set (a laptop behind an
+    // HTTPS tunnel), else at the address this screen opened.
+    let (base, set_base) = signal(origin());
+    spawn_local(async move {
+        if let Ok(c) = crate::get::<ServerConfig>("/api/config".into()).await
+            && let Some(u) = c.public_url
+        {
+            set_base.set(u);
+        }
+    });
+    let id = board.clone();
+    let join = Memo::new(move |_| format!("{}/?join={id}", base.get()));
+    let unreachable = Memo::new(move |_| is_local(&base.get()));
     let rooms = Signal::derive(move || {
         info.with(|b| {
             b.as_ref()
@@ -226,11 +258,12 @@ pub fn BoardView(
     view! {
         <section class="card board-head">
             <div class="pit-on">
-                <div class="pit-qr" inner_html=qr></div>
+                <div class="pit-qr" inner_html=move || qr_svg(&join.get())></div>
                 <div class="pit-text">
                     <h2>{move || info.get().map(|b| b.name).filter(|n| !n.is_empty()).unwrap_or_else(|| i.t("board.title"))}</h2>
                     <p class="hint">{move || i.t("board.scan")}</p>
-                    <p class="pit-link">{join.clone()}</p>
+                    <p class="pit-link">{move || join.get()}</p>
+                    {move || unreachable.get().then(|| view! { <p class="hint warn">{move || i.t("board.local")}</p> })}
                     <p class="label">{move || i.tf("board.count", &[("n", rooms.with(Vec::len).to_string())])}</p>
                     {move || missing.get().then(|| view! { <p class="hint warn">{move || i.t("board.missing")}</p> })}
                 </div>
@@ -386,22 +419,25 @@ pub fn PitView(
     let (map, set_map) = signal(None::<MapShape>);
     let (status_view, set_status_view) = signal(None::<motogp_core::trackday_live::LiveStatus>);
 
+    let apply = move |mut u: PitUpdate| {
+        set_connected.set(true);
+        if let Some(l) = u.layout.take() {
+            set_map.set(Some((l, true)));
+        }
+        set_status_view.set(Some(u.status.clone()));
+        set_got_at.set(js_sys::Date::now());
+        if u.ended {
+            set_gone.set(true);
+        }
+        set_update.set(Some(u));
+    };
     if let Ok(es) = web_sys::EventSource::new(&format!("/api/pit/{room}/stream")) {
         let on_update =
             Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
                 if let Some(text) = e.data().as_string()
-                    && let Ok(mut u) = serde_json::from_str::<PitUpdate>(&text)
+                    && let Ok(u) = serde_json::from_str::<PitUpdate>(&text)
                 {
-                    set_connected.set(true);
-                    if let Some(l) = u.layout.take() {
-                        set_map.set(Some((l, true)));
-                    }
-                    set_status_view.set(Some(u.status.clone()));
-                    set_got_at.set(js_sys::Date::now());
-                    if u.ended {
-                        set_gone.set(true);
-                    }
-                    set_update.set(Some(u));
+                    apply(u);
                 }
             });
         let on_gone = Closure::<dyn FnMut()>::new(move || set_gone.set(true));
@@ -419,6 +455,47 @@ pub fn PitView(
             }
         });
     }
+    // Some tunnels (Cloudflare quick tunnels) do not pass Server-Sent Events:
+    // when the stream stays silent, read the latest update every 2 seconds.
+    let poll_room = room.clone();
+    let poll = Closure::<dyn FnMut()>::new(move || {
+        if gone.get_untracked() || js_sys::Date::now() - got_at.get_untracked() < 4_000.0 {
+            return;
+        }
+        let room = poll_room.clone();
+        spawn_local(async move {
+            match gloo_net::http::Request::get(&format!("/api/pit/{room}"))
+                .send()
+                .await
+            {
+                Ok(r) if r.ok() => {
+                    if let Ok(u) = r.json::<PitUpdate>().await {
+                        // only newer data: the room repeats its last update
+                        if update.with_untracked(|o| o.as_ref().map(|o| o.received_ms))
+                            != Some(u.received_ms)
+                        {
+                            apply(u);
+                        }
+                    }
+                }
+                Ok(r) if r.status() == 404 => set_gone.set(true),
+                _ => {}
+            }
+        });
+    });
+    if let Some(w) = web_sys::window()
+        && let Ok(id) = w.set_interval_with_callback_and_timeout_and_arguments_0(
+            poll.as_ref().unchecked_ref(),
+            2_000,
+        )
+    {
+        on_cleanup(move || {
+            if let Some(w) = web_sys::window() {
+                w.clear_interval_with_handle(id);
+            }
+        });
+    }
+    poll.forget();
     // ticks the lap timer between updates
     let tick = Closure::<dyn FnMut()>::new(move || set_now.set(js_sys::Date::now()));
     if let Some(w) = web_sys::window()

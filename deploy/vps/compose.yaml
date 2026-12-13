@@ -1,0 +1,45 @@
+# Kneedown on a small server with its own domain and automatic HTTPS.
+#   cp .env.example .env && $EDITOR .env
+#   docker compose up -d        (or: podman compose up -d)
+# Caddy gets a Let's Encrypt certificate for $DOMAIN on first start; the
+# domain's DNS A/AAAA records must already point at this server, and ports
+# 80 and 443 must be open. See docs/PITS.md.
+services:
+  kneedown:
+    image: ghcr.io/sbksba/kneedown:${KNEEDOWN_VERSION:-latest}
+    volumes:
+      - kneedown-data:/data
+    environment:
+      # What phones reach: used in the pit board's QR code.
+      PUBLIC_URL: https://${DOMAIN:?set DOMAIN in .env}
+      IMPORT_TOKEN: ${IMPORT_TOKEN:-}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      SEED_TRIBUTE: ${SEED_TRIBUTE:-true}
+      LIVE_SOURCE: ${LIVE_SOURCE:-pulselive}
+      PIT_SHARE: ${PIT_SHARE:-on}
+    # Not published: only Caddy talks to it.
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  caddy:
+    image: docker.io/library/caddy:2
+    depends_on:
+      - kneedown
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  kneedown-data:
+  caddy-data:
+  caddy-config:

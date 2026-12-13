@@ -3,6 +3,7 @@
  "board.create": "Apri il tabellone",
  "board.empty": "In attesa del primo pilota…",
  "board.intro": "Apri un tabellone box su questo computer. I piloti scansionano il QR code con il telefono, inseriscono nome e numero e autorizzano il GPS: i loro tempi compaiono qui in diretta. Nessun account richiesto.",
+ "board.local": "I telefoni non possono raggiungere questo indirizzo (vale solo per questo computer). Avvia Kneedown con un tunnel HTTPS o su un server ospitato perché il QR code funzioni: vedi docs/PITS.md.",
  "board.missing": "Tabellone non trovato: potrebbe essere scaduto (max 12 h). Aprine uno nuovo.",
  "board.name": "Nome dell'evento",
  "board.name_ph": "es. Turno libero sabato, gruppo B",

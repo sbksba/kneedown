@@ -3,6 +3,7 @@
  "board.create": "Ouvrir le tableau",
  "board.empty": "En attente du premier pilote…",
  "board.intro": "Ouvrez un tableau du stand sur cet ordinateur. Les pilotes scannent son QR code avec leur téléphone, saisissent leur nom et leur numéro puis autorisent le GPS : leurs chronos s'affichent ici en direct. Aucun compte nécessaire.",
+ "board.local": "Les téléphones ne peuvent pas joindre cette adresse (elle ne vaut que pour cet ordinateur). Lancez Kneedown avec un tunnel HTTPS ou sur un serveur hébergé pour que le QR code fonctionne : voir docs/PITS.md.",
  "board.missing": "Ce tableau est introuvable : il a peut-être expiré (12 h max). Ouvrez-en un nouveau.",
  "board.name": "Nom de l'événement",
  "board.name_ph": "ex. Roulage du samedi, groupe B",

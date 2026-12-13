@@ -3,6 +3,7 @@
  "board.create": "Abrir el panel",
  "board.empty": "Esperando al primer piloto…",
  "board.intro": "Abre un panel de box en este ordenador. Los pilotos escanean su código QR con el móvil, introducen su nombre y dorsal y permiten el GPS: sus tiempos aparecen aquí en directo. No hace falta cuenta.",
+ "board.local": "Los móviles no pueden llegar a esta dirección (solo vale para este ordenador). Arranca Kneedown con un túnel HTTPS o en un servidor alojado para que el código QR funcione: consulta docs/PITS.md.",
  "board.missing": "No se encuentra este panel: puede que haya caducado (máx. 12 h). Abre uno nuevo.",
  "board.name": "Nombre del evento",
  "board.name_ph": "p. ej. Rodada del sábado, grupo B",
