@@ -168,6 +168,10 @@ pub(crate) fn LapChart(laps: Vec<Lap>, selected: Vec<u32>) -> impl IntoView {
     .into_any()
 }
 
+/// Marc Márquez's last MotoGP race (Valencia GP, 29 November 2026), shown
+/// first with a tribute line when `motogp-ingest tribute` loaded it.
+const TRIBUTE: (u32, &str) = (2026, "VAL");
+
 #[component]
 fn App() -> impl IntoView {
     provide_i18n();
@@ -177,7 +181,9 @@ fn App() -> impl IntoView {
         if let Some(Ok(y)) = seasons.get()
             && year.get_untracked().is_none()
         {
-            set_year.set(y.first().copied());
+            // the tribute race, when it was downloaded, is what the demo opens on
+            let tribute = y.contains(&TRIBUTE.0).then_some(TRIBUTE.0);
+            set_year.set(tribute.or_else(|| y.first().copied()));
         }
     });
 
@@ -364,6 +370,9 @@ fn App() -> impl IntoView {
                 <ImportPage on_imported=move |_| { seasons.refetch(); events.refetch(); data.refetch(); }/>
             })}
             <div class:hidden=move || importing.get()>
+            {move || event().filter(|e| e.year == TRIBUTE.0 && e.short_name.as_deref() == Some(TRIBUTE.1)).map(|_| view! {
+                <p class="tribute"><span class="label">{move || i.t("tribute.label")}</span>{move || i.t("tribute.text")}</p>
+            })}
             {move || error().map(|e| view! { <p class="error">{move || i.t("error.api")} {e}</p> })}
             {move || stats().map(|s| view! { <StatStrip s=s/> })}
 
