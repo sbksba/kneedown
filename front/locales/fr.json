@@ -1,4 +1,6 @@
 {
+ "board.close": "Fermer ce stand",
+ "board.close_confirm": "Cliquer encore pour fermer",
  "board.count": "{n} pilote(s) en piste",
  "board.create": "Ouvrir le tableau",
  "board.empty": "En attente du premier pilote…",
@@ -7,6 +9,7 @@
  "board.missing": "Ce tableau est introuvable : il a peut-être expiré (12 h max). Ouvrez-en un nouveau.",
  "board.name": "Nom de l'événement",
  "board.name_ph": "ex. Roulage du samedi, groupe B",
+ "board.new": "Nouveau stand",
  "board.scan": "Pilotes : scannez ce code avec votre téléphone pour rejoindre.",
  "board.title": "Tableau du stand",
  "chart.aria": "Temps au tour par pilote",

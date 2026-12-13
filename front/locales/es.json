@@ -1,4 +1,6 @@
 {
+ "board.close": "Cerrar este box",
+ "board.close_confirm": "Pulsa otra vez para cerrar",
  "board.count": "{n} piloto(s) en pista",
  "board.create": "Abrir el panel",
  "board.empty": "Esperando al primer piloto…",
@@ -7,6 +9,7 @@
  "board.missing": "No se encuentra este panel: puede que haya caducado (máx. 12 h). Abre uno nuevo.",
  "board.name": "Nombre del evento",
  "board.name_ph": "p. ej. Rodada del sábado, grupo B",
+ "board.new": "Nuevo box",
  "board.scan": "Pilotos: escanead este código con el móvil para uniros.",
  "board.title": "Panel de box",
  "chart.aria": "Tiempos por vuelta de cada piloto",

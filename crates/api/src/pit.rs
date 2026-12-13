@@ -440,6 +440,26 @@ pub async fn remove_rider(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Closes a board at once (its screen's key); riders keep sharing in their
+/// own rooms, which end as usual.
+pub async fn close_board(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Result<StatusCode, ApiError> {
+    let mut boards = s.pit.boards.lock().unwrap();
+    let b = boards.get(&id).ok_or_else(board_gone)?;
+    let given = headers
+        .get("x-board-key")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if !same_key(given, &b.key) {
+        return Err((StatusCode::UNAUTHORIZED, "wrong key".into()));
+    }
+    boards.remove(&id);
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

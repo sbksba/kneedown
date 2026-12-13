@@ -1,4 +1,6 @@
 {
+ "board.close": "Chiudi questo box",
+ "board.close_confirm": "Clicca ancora per chiudere",
  "board.count": "{n} pilota/i in pista",
  "board.create": "Apri il tabellone",
  "board.empty": "In attesa del primo pilota…",
@@ -7,6 +9,7 @@
  "board.missing": "Tabellone non trovato: potrebbe essere scaduto (max 12 h). Aprine uno nuovo.",
  "board.name": "Nome dell'evento",
  "board.name_ph": "es. Turno libero sabato, gruppo B",
+ "board.new": "Nuovo box",
  "board.scan": "Piloti: scansionate questo codice con il telefono per unirvi.",
  "board.title": "Tabellone box",
  "chart.aria": "Tempi sul giro per pilota",

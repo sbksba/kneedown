@@ -92,11 +92,11 @@ For a club, a track-day organiser or a riding school, the laptop in the pits ope
 
 ![Joining from the rider's phone](screens/board-join-en.png)
 
-- The board lists riders as `#number NAME` and shows each one's timing; past 4 riders the maps are hidden so the timing stays readable on one screen. The laptop that created the board (it keeps the board's key in `localStorage`) can remove a rider.
+- The board lists riders as `#number NAME` and shows each one's timing; past 4 riders the maps are hidden so the timing stays readable on one screen. The laptop that created the board (it keeps the board's key in `localStorage`) can remove a rider, or close the board (two clicks) to open a new one.
 - **Where it runs.** Phones must reach the server over HTTPS: either a hosted server with your domain, or the pits' laptop behind an HTTPS tunnel, started with `deploy/trackside.sh`. Both are described in [PITS.md](PITS.md).
 - The phone is the beacon. Dedicated GPS trackers on the bikes are not supported yet.
 - A rider who stops leaves the board when their room ends (30 minutes after a save). A board lasts 12 hours at most and holds up to 40 riders.
-- **API.** `POST /api/board` (`{name}`) returns `{board, key}`; `GET /api/board/{board}` returns its name and riders; the phone opens a pit room as above, then `POST /api/board/{board}/join` with `{room, key, name, number}` (the room's own key proves the phone owns it); `DELETE /api/board/{board}/riders/{room}` with header `x-board-key` removes a rider. Like rooms, boards live in memory only and follow `PIT_SHARE`.
+- **API.** `POST /api/board` (`{name}`) returns `{board, key}`; `GET /api/board/{board}` returns its name and riders; the phone opens a pit room as above, then `POST /api/board/{board}/join` with `{room, key, name, number}` (the room's own key proves the phone owns it); `DELETE /api/board/{board}/riders/{room}` with header `x-board-key` removes a rider, and `DELETE /api/board/{board}` with the same header closes the board (riders' own rooms end as usual). Like rooms, boards live in memory only and follow `PIT_SHARE`.
 
 ### Other live sources, checked in December 2026
 
