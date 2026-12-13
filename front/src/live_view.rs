@@ -71,7 +71,7 @@ pub fn LiveMap(
     };
 
     // Stream first; polling covers proxies that buffer event streams.
-    if let Ok(es) = web_sys::EventSource::new("/api/live/stream") {
+    if let Ok(es) = web_sys::EventSource::new(&crate::api("/api/live/stream")) {
         let on_snap =
             Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |e: web_sys::MessageEvent| {
                 if let Some(text) = e.data().as_string()

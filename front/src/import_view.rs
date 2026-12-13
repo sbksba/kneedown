@@ -105,9 +105,9 @@ pub fn ImportPage(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                 };
                 let auth = format!("Bearer {}", token.get_untracked());
                 let builder = if method == "PUT" {
-                    gloo_net::http::Request::put(&url)
+                    gloo_net::http::Request::put(&crate::api(&url))
                 } else {
-                    gloo_net::http::Request::post(&url)
+                    gloo_net::http::Request::post(&crate::api(&url))
                 };
                 let resp = builder
                     .header("Authorization", &auth)
