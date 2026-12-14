@@ -16,6 +16,9 @@
 //! - `GET /api/board/{board}` lists its riders and their rooms.
 //! - `POST /api/board/{board}/join` (body `BoardJoin`, with the room's key) adds a rider.
 //! - `DELETE /api/board/{board}/riders/{room}` (header `x-board-key`) removes one.
+//! - `GET /api/board/{board}/day` returns the day's leaderboard: every rider's
+//!   best lap over all their sessions on the board, kept after their rooms
+//!   end, for as long as the board lives.
 
 use std::{
     collections::HashMap,
@@ -31,8 +34,8 @@ use axum::{
     response::sse::{Event, KeepAlive, Sse},
 };
 use motogp_core::pit::{
-    Board, BoardJoin, BoardOpened, BoardRider, PIT_ENDED_KEEP_S, PIT_IDLE_S, PIT_MAX_AGE_S,
-    PitRoom, PitUpdate,
+    Board, BoardJoin, BoardOpened, BoardRider, DayBoard, DayRider, PIT_ENDED_KEEP_S, PIT_IDLE_S,
+    PIT_MAX_AGE_S, PitRoom, PitUpdate, leaderboard, timed_laps,
 };
 use tokio::sync::watch;
 
@@ -68,12 +71,29 @@ impl Room {
 /// Boards open at once, and riders on one board.
 const MAX_BOARDS: usize = 200;
 const MAX_BOARD_RIDERS: usize = 40;
+/// Riders over the day, and sessions of one rider, on one board.
+const MAX_DAY_RIDERS: usize = 200;
+const MAX_DAY_SESSIONS: usize = 30;
+
+/// Level groups on one board, and their length.
+const MAX_GROUPS: usize = 6;
+const MAX_GROUP_LEN: usize = 24;
 
 struct BoardEntry {
     key: String,
     created: Instant,
     name: String,
     riders: Vec<BoardRider>,
+    groups: Vec<String>,
+    /// Every rider of the day, with the rooms of their sessions in order.
+    day: Vec<DayEntry>,
+}
+
+struct DayEntry {
+    /// Device key, or name and number.
+    ident: String,
+    rider: DayRider,
+    rooms: Vec<String>,
 }
 
 pub struct Pit {
@@ -329,6 +349,21 @@ fn clean(s: &str, max: usize) -> String {
 struct NewBoard {
     #[serde(default)]
     name: String,
+    #[serde(default)]
+    groups: Vec<String>,
+}
+
+fn clean_groups(v: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for g in v.iter().map(|g| clean(g, MAX_GROUP_LEN)) {
+        if !g.is_empty()
+            && !out.iter().any(|x| x.eq_ignore_ascii_case(&g))
+            && out.len() < MAX_GROUPS
+        {
+            out.push(g);
+        }
+    }
+    out
 }
 
 pub async fn open_board(
@@ -360,6 +395,8 @@ pub async fn open_board(
             created: Instant::now(),
             name: clean(&nb.name, 80),
             riders: vec![],
+            groups: clean_groups(&nb.groups),
+            day: vec![],
         },
     );
     Ok(Json(BoardOpened { board, key }))
@@ -383,6 +420,7 @@ pub async fn get_board(
         board: id,
         name: b.name.clone(),
         riders: b.riders.clone(),
+        groups: b.groups.clone(),
     }))
 }
 
@@ -407,11 +445,59 @@ pub async fn join_board(
     let mut boards = s.pit.boards.lock().unwrap();
     sweep_boards(&mut boards);
     let b = boards.get_mut(&id).ok_or_else(board_gone)?;
+    // a group the board does not offer is dropped
+    let group = j.group.map(|g| clean(&g, MAX_GROUP_LEN)).and_then(|g| {
+        b.groups
+            .iter()
+            .find(|x| x.eq_ignore_ascii_case(&g))
+            .cloned()
+    });
     let rider = BoardRider {
         room: j.room,
         name: clean(&j.name, 40),
         number: j.number.filter(|n| *n < 1000),
+        group,
     };
+    let key: String = j
+        .rider_key
+        .unwrap_or_default()
+        .chars()
+        .filter(char::is_ascii_hexdigit)
+        .take(64)
+        .collect();
+    let ident = if key.len() == 64 {
+        key.to_lowercase()
+    } else {
+        format!(
+            "{}#{}",
+            rider.name.to_lowercase(),
+            rider.number.map(|n| n.to_string()).unwrap_or_default()
+        )
+    };
+    let day = match b.day.iter_mut().position(|d| d.ident == ident) {
+        Some(k) => &mut b.day[k],
+        None if b.day.len() >= MAX_DAY_RIDERS => {
+            return Err((
+                StatusCode::CONFLICT,
+                "this board is full for the day".into(),
+            ));
+        }
+        None => {
+            b.day.push(DayEntry {
+                ident,
+                rider: DayRider::default(),
+                rooms: vec![],
+            });
+            b.day.last_mut().expect("just pushed")
+        }
+    };
+    day.rider.name = rider.name.clone();
+    day.rider.number = rider.number;
+    day.rider.group = rider.group.clone();
+    if !day.rooms.contains(&rider.room) && day.rooms.len() < MAX_DAY_SESSIONS {
+        day.rooms.push(rider.room.clone());
+        day.rider.sessions.push(vec![]);
+    }
     if let Some(r) = b.riders.iter_mut().find(|r| r.room == rider.room) {
         *r = rider;
     } else if b.riders.len() >= MAX_BOARD_RIDERS {
@@ -437,7 +523,53 @@ pub async fn remove_rider(
         return Err((StatusCode::UNAUTHORIZED, "wrong key".into()));
     }
     b.riders.retain(|r| r.room != room);
+    // a removed session leaves the day's leaderboard too
+    for d in &mut b.day {
+        if let Some(k) = d.rooms.iter().position(|r| *r == room) {
+            d.rooms.remove(k);
+            d.rider.sessions.remove(k);
+        }
+    }
+    b.day.retain(|d| !d.rooms.is_empty());
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// The day's leaderboard. Laps are copied from the riders' rooms while
+/// they live, so a session still counts once its room has ended.
+pub async fn day_board(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<DayBoard>, ApiError> {
+    let laps: HashMap<String, Vec<u32>> = {
+        let mut rooms = s.pit.rooms.lock().unwrap();
+        Pit::sweep(&mut rooms);
+        let boards = s.pit.boards.lock().unwrap();
+        let b = boards.get(&id).ok_or_else(board_gone)?;
+        b.day
+            .iter()
+            .flat_map(|d| d.rooms.iter())
+            .filter_map(|r| {
+                let u = rooms.get(r)?.latest.as_ref()?;
+                Some((r.clone(), timed_laps(&u.laps)))
+            })
+            .collect()
+    };
+    let mut boards = s.pit.boards.lock().unwrap();
+    sweep_boards(&mut boards);
+    let b = boards.get_mut(&id).ok_or_else(board_gone)?;
+    for d in &mut b.day {
+        for (k, room) in d.rooms.iter().enumerate() {
+            if let Some(l) = laps.get(room) {
+                d.rider.sessions[k] = l.clone();
+            }
+        }
+    }
+    let riders: Vec<DayRider> = b.day.iter().map(|d| d.rider.clone()).collect();
+    Ok(Json(DayBoard {
+        name: b.name.clone(),
+        groups: b.groups.clone(),
+        rows: leaderboard(&riders),
+    }))
 }
 
 /// Closes a board at once (its screen's key); riders keep sharing in their

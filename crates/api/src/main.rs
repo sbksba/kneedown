@@ -94,6 +94,7 @@ pub fn router(state: AppState) -> Router {
             get(pit::get_board).delete(pit::close_board),
         )
         .route("/api/board/{board}/join", post(pit::join_board))
+        .route("/api/board/{board}/day", get(pit::day_board))
         .route(
             "/api/board/{board}/riders/{room}",
             axum::routing::delete(pit::remove_rider),
@@ -896,6 +897,107 @@ mod tests {
         assert_eq!(res.status(), StatusCode::NO_CONTENT);
         let (st, _) = get_json_on(&app, &format!("/api/board/{board}")).await;
         assert_eq!(st, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn pit_board_keeps_the_day_leaderboard_by_group() {
+        let app = router(state(None));
+        let (_, b) = call(
+            &app,
+            "POST",
+            "/api/board",
+            None,
+            r#"{"name":"Club","groups":["Rouge"," Bleu ","rouge",""]}"#,
+        )
+        .await;
+        let board = b["board"].as_str().unwrap().to_string();
+        let (_, got) = get_json_on(&app, &format!("/api/board/{board}")).await;
+        assert_eq!(got["groups"], serde_json::json!(["Rouge", "Bleu"]));
+        let run = motogp_core::trackday_live::LiveRun::new(1, "Me", &[]);
+        // two sessions of one rider (same device key), one of another
+        let mut rooms = vec![];
+        for (name, group, times) in [
+            ("Alex", "bleu", vec![100_000u32, 98_000, 97_000, 95_000]),
+            ("Alex", "Bleu", vec![94_000]),
+            ("Bea", "Vert", vec![96_000]),
+        ] {
+            let (_, room) = call(&app, "POST", "/api/pit", None, "").await;
+            let (rid, rkey) = (
+                room["room"].as_str().unwrap().to_string(),
+                room["key"].as_str().unwrap().to_string(),
+            );
+            let rider_key = if name == "Alex" {
+                "ab".repeat(32)
+            } else {
+                String::new()
+            };
+            let join = serde_json::json!({"room": rid, "key": rkey, "name": name, "group": group, "rider_key": rider_key});
+            assert_eq!(
+                pit_call(
+                    &app,
+                    "POST",
+                    &format!("/api/board/{board}/join"),
+                    "",
+                    join.to_string()
+                )
+                .await,
+                StatusCode::NO_CONTENT
+            );
+            let laps = times
+                .iter()
+                .enumerate()
+                .map(|(k, t)| motogp_core::Lap {
+                    lap_number: k as u32 + 1,
+                    lap_time_ms: Some(*t),
+                    ..Default::default()
+                })
+                .collect();
+            let u = motogp_core::pit::PitUpdate {
+                rider: name.into(),
+                circuit: "Oval".into(),
+                status: run.status(),
+                laps,
+                layout: None,
+                received_ms: 0,
+                ended: false,
+                session: None,
+            };
+            let uri = format!("/api/pit/{rid}");
+            assert_eq!(
+                pit_call(
+                    &app,
+                    "POST",
+                    &uri,
+                    &rkey,
+                    serde_json::to_string(&u).unwrap()
+                )
+                .await,
+                StatusCode::NO_CONTENT
+            );
+            rooms.push((uri, rkey));
+        }
+        let day = format!("/api/board/{board}/day");
+        let (st, d) = get_json_on(&app, &day).await;
+        assert_eq!(st, StatusCode::OK);
+        let rows = d["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["name"], "Alex");
+        assert_eq!(rows[0]["best_ms"], 94_000);
+        assert_eq!(rows[0]["sessions"], 2);
+        assert_eq!(rows[0]["group"], "Bleu");
+        assert_eq!(rows[0]["progress_ms"], 97_000 - 94_000);
+        // a group the board does not offer is dropped
+        assert_eq!(rows[1]["group"], serde_json::Value::Null);
+        // the rider's rooms close: the day keeps their laps
+        for (uri, key) in &rooms {
+            assert_eq!(
+                pit_call(&app, "DELETE", uri, key, String::new()).await,
+                StatusCode::NO_CONTENT
+            );
+        }
+        let (_, d) = get_json_on(&app, &day).await;
+        assert_eq!(d["rows"][0]["best_ms"], 94_000);
+        assert_eq!(d["rows"].as_array().unwrap().len(), 2);
     }
 
     async fn get_json_on(app: &Router, uri: &str) -> (StatusCode, serde_json::Value) {

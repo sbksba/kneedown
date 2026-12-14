@@ -129,6 +129,7 @@ fn join_board(
     board: String,
     room: PitRoom,
     number: Option<u32>,
+    group: Option<String>,
     name: String,
     i: crate::i18n::I18n,
 ) {
@@ -142,6 +143,8 @@ fn join_board(
         key: room.key,
         name,
         number,
+        group,
+        rider_key: Some(crate::profile_view::load_profile().public_key).filter(|k| !k.is_empty()),
     };
     spawn_local(async move {
         if let Ok(req) =
@@ -162,10 +165,10 @@ pub fn LiveTrackDay(
     map_view: ReadSignal<MapView>,
     set_map_view: WriteSignal<MapView>,
     #[prop(into)] on_save: Callback<StoredSession>,
-    /// Joined from a pit board's QR code: `(board, rider number)`. Sharing
+    /// Joined from a pit board's QR code: `(board, rider number, group)`. Sharing
     /// then starts with the timing and the room is put on the board.
     #[prop(optional)]
-    board: Option<(String, Option<u32>)>,
+    board: Option<(String, Option<u32>, Option<String>)>,
 ) -> impl IntoView {
     let i = use_i18n();
     let run = StoredValue::new(None::<LiveRun>);
@@ -268,8 +271,8 @@ pub fn LiveTrackDay(
                             layout_sent: 0,
                         }));
                         send_share(false, None);
-                        if let Some((b, number)) = board.get_value() {
-                            join_board(b, room_for_board, number, rider.get_untracked(), i);
+                        if let Some((b, number, group)) = board.get_value() {
+                            join_board(b, room_for_board, number, group, rider.get_untracked(), i);
                         }
                     }
                     Err(e) => set_share_err.set(Some(e.to_string())),
