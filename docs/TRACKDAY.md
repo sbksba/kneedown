@@ -106,6 +106,12 @@ board. On the pits' screen, every rider tile has a **PDF** button that saves the
 laps received so far, or the saved session once the rider has stopped. Saved
 sessions in *My track day* have the same button.
 
+**Auto PDF** (on by default, per rider, remembered on that computer) saves the
+rider's PDF without a click as soon as the session ends, or once the rider has
+sent nothing for 30 seconds (lost coverage, phone locked, app closed). If the
+rider comes back and rides more laps, a newer PDF is saved at the next stop or
+drop. Chrome may ask once to allow this site to download several files.
+
 The report holds the rider, circuit, date, lap count, best lap, ideal lap (sum of
 the best sectors), the circuit drawn from the best lap's GPS trace, and every lap
 with its four sectors and top speed (best lap and best sectors highlighted, slow

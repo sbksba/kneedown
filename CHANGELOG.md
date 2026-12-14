@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Session report as a PDF**, made in the browser: the phone offers it when a live session stops (also after joining a pit board), each rider on the pits' screen has a PDF button, and saved track-day sessions can be exported too. Summary, ideal lap, circuit map and every lap with sectors. See [docs/TRACKDAY.md](docs/TRACKDAY.md#session-report-as-a-pdf).
+- **Auto PDF in the pits**, on by default: each rider's PDF is saved on the pits' computer when the session ends or after 30 s without news from the rider.
+
+### Fixed
+
+- The pit screen now shows a rider as silent when the phone stops sending: the stream's 15-second repeat of the last update no longer counts as news.
 
 ## [0.3.0] - 2026-12-13
 

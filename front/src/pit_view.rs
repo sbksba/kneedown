@@ -450,6 +450,23 @@ fn rider_pdf(i: crate::i18n::I18n, u: Option<PitUpdate>, map: Option<MapShape>) 
     crate::pdf::save_report(i, &u.rider, &u.circuit, Some(&date), &u.laps, &layout);
 }
 
+/// Without news for this long, the rider counts as disconnected and the
+/// automatic PDF is saved.
+const LOST_MS: f64 = 30_000.0;
+const AUTO_PDF_KEY: &str = "kneedown.pit.autopdf";
+
+fn auto_pdf_on() -> bool {
+    storage()
+        .and_then(|s| s.get_item(AUTO_PDF_KEY).ok().flatten())
+        .is_none_or(|v| v != "off")
+}
+
+fn set_auto_pdf_on(on: bool) {
+    if let Some(s) = storage() {
+        let _ = s.set_item(AUTO_PDF_KEY, if on { "on" } else { "off" });
+    }
+}
+
 /// After this long without an update, the data is shown as stale.
 const STALE_MS: f64 = 5_000.0;
 
@@ -469,10 +486,24 @@ pub fn PitView(
     let (map, set_map) = signal(None::<MapShape>);
     let (status_view, set_status_view) = signal(None::<motogp_core::trackday_live::LiveStatus>);
 
+    // Automatic PDF: on by default, so nothing is lost when a rider stops,
+    // drops out of coverage or closes the app.
+    let (auto_pdf, set_auto_pdf) = signal(auto_pdf_on());
+    // (laps, final session) already saved as a PDF
+    let auto_saved = StoredValue::new((0usize, false));
+    let (auto_note, set_auto_note) = signal(None::<usize>);
+
     let apply = move |mut u: PitUpdate| {
         set_connected.set(true);
         if let Some(l) = u.layout.take() {
             set_map.set(Some((l, true)));
+        }
+        // the stream repeats the last update every 15 s: only new data
+        // counts as news from the rider
+        let fresh =
+            update.with_untracked(|o| o.as_ref().map(|o| o.received_ms)) != Some(u.received_ms);
+        if !fresh && !u.ended {
+            return;
         }
         set_status_view.set(Some(u.status.clone()));
         set_got_at.set(js_sys::Date::now());
@@ -546,6 +577,26 @@ pub fn PitView(
         });
     }
     poll.forget();
+    every(2_000, move || {
+        if !auto_pdf.get_untracked() {
+            return;
+        }
+        let Some(u) = update.get_untracked() else {
+            return;
+        };
+        let n = u.laps.len();
+        if n == 0 {
+            return;
+        }
+        let lost = gone.get_untracked() || js_sys::Date::now() - got_at.get_untracked() > LOST_MS;
+        let (done_laps, done_session) = auto_saved.get_value();
+        let final_session = u.session.is_some();
+        if (final_session && !done_session) || (lost && n > done_laps) {
+            auto_saved.set_value((n, final_session));
+            set_auto_note.set(Some(n));
+            rider_pdf(i, Some(u), map.get_untracked());
+        }
+    });
     // ticks the lap timer between updates
     let tick = Closure::<dyn FnMut()>::new(move || set_now.set(js_sys::Date::now()));
     if let Some(w) = web_sys::window()
@@ -631,12 +682,18 @@ pub fn PitView(
                     <div class="card-head">
                         <span class="label">{move || i.tf("tdl.laps_done", &[("n", update.get().map(|u| u.laps.len()).unwrap_or(0).to_string())])}</span>
                         <div class="map-tools">
+                            <label class="label inline" title=move || i.t("pdf.auto_hint")>
+                                <input type="checkbox" prop:checked=auto_pdf
+                                    on:change=move |e| { let on = event_target_checked(&e); set_auto_pdf.set(on); set_auto_pdf_on(on); }/>
+                                {move || i.t("pdf.auto")}
+                            </label>
                             <button class="ghost" title=move || i.t("pdf.rider_hint")
                                 disabled=move || update.with(|u| u.as_ref().is_none_or(|u| u.laps.is_empty()))
                                 on:click=move |_| rider_pdf(i, update.get_untracked(), map.get_untracked())>{move || i.t("pdf.button")}</button>
                             <MapTools map_view=map_view set_map_view=set_map_view/>
                         </div>
                     </div>
+                    {move || auto_note.get().map(|n| view! { <p class="hint small">{move || i.tf("pdf.auto_saved", &[("n", n.to_string())])}</p> })}
                     <LiveMap map=map status=status_view map_view=map_view/>
                 </div>
                 <table class="laps-table">
