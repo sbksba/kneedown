@@ -16,6 +16,21 @@ WebAssembly). Nothing is uploaded. Sessions are kept in the browser's local
 storage on your device. **Export** saves them to a `.json` file, which you can
 drop back in later or on another device. There are no accounts.
 
+### Records and medals per circuit
+
+Each session shows **Records on this circuit**, over every session kept on
+the device: the lap record and when it was set, the ideal lap (best sectors of
+all sessions), how far this session's best is from the record, and the medals
+won. In the lap table, a gold, silver or bronze medal marks a lap or a sector
+among the three fastest ever ridden there (equal times: the earlier session
+keeps the better medal). Slow, pit and cancelled laps do not count. In the
+session list, the session holding the lap record has a gold mark.
+
+Sessions are on the same circuit when both have GPS and their finish lines are
+within 150 m with laps within 3 % of each other; otherwise by name, ignoring
+case, accents, spaces and punctuation ("Circuit d'Alès" = "circuit dales").
+The code is `motogp_core::bests`.
+
 ### Profile, device key and backup
 
 *My profile* holds a nickname, a bike and a race number. They fill the rider
