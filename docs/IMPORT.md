@@ -9,7 +9,7 @@ The app reads one SQLite database. You can fill it with official MotoGP timing (
 | Circuit layout | GeoJSON | `PUT /api/circuits/{EVENT_SHORT}` | `motogp-ingest circuit layout.geojson --event-short …` |
 | Remove a session | – | `DELETE /api/sessions/{id}` | `motogp-ingest delete <session id>` |
 
-Working examples: [`examples/laps.csv`](../examples/laps.csv), [`examples/session.json`](../examples/session.json).
+Working examples: [`examples/laps.csv`](../examples/laps.csv), [`examples/session.json`](../examples/session.json). Samples of every format the app reads, track-day files and live events included: [`examples/import/`](../examples/import/README.md).
 
 ## Identity and replacement
 
