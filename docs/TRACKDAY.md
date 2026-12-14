@@ -16,6 +16,22 @@ WebAssembly). Nothing is uploaded. Sessions are kept in the browser's local
 storage on your device. **Export** saves them to a `.json` file, which you can
 drop back in later or on another device. There are no accounts.
 
+### Profile, device key and backup
+
+*My profile* holds a nickname, a bike and a race number. They fill the rider
+name of new sessions and the pit board's sign-up form. On first use the
+browser also makes a **device key** (Ed25519, from Web Crypto's random
+source, `motogp_core::profile`); its short fingerprint (`3F9A-07C2-B1E4`) is
+shown under the profile. The key will sign sessions in later versions, so a
+lap can be traced back to the same rider without an account or password.
+
+**Export my whole logbook** saves one `kneedown-backup-<date>.json` file with
+the profile, the key and every session; **Restore a backup** brings them back
+on a new phone or after the browser was cleared. A restore adds the sessions
+this device does not have (the device's own copies win) and replaces the
+profile and key with the backup's. Keep the file to yourself: whoever holds
+it can sign as you. Session exports from earlier versions are still read.
+
 ## Files it reads
 
 The format is detected from the content, so the file name does not matter.

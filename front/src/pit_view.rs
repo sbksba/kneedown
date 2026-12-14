@@ -342,8 +342,10 @@ pub fn JoinPage(
             }
         });
     }
-    let (name, set_name) = signal(String::new());
-    let (number, set_number) = signal(String::new());
+    // filled from the rider's profile on this phone
+    let me = crate::profile_view::load_profile();
+    let (name, set_name) = signal(me.name);
+    let (number, set_number) = signal(me.number.map(|n| n.to_string()).unwrap_or_default());
     let (circuit, set_circuit) = signal(String::new());
     let (consent, set_consent) = signal(false);
     let (joined, set_joined) = signal(false);
@@ -358,7 +360,7 @@ pub fn JoinPage(
             {move || missing.get().then(|| view! { <p class="hint warn">{move || i.t("board.missing")}</p> })}
             {move || (!joined.get()).then(|| view! {
                 <p class="hint">{move || i.t("join.intro")}</p>
-                <form on:submit=move |ev| { ev.prevent_default(); if consent.get_untracked() && !name.get_untracked().trim().is_empty() { set_joined.set(true) } }>
+                <form on:submit=move |ev| { ev.prevent_default(); if consent.get_untracked() && !name.get_untracked().trim().is_empty() { remember_me(&name.get_untracked(), &number.get_untracked()); set_joined.set(true) } }>
                     <div class="grid-2">
                         <label class="field"><span>{move || i.t("td.name")}</span>
                             <input type="text" required maxlength="40" prop:value=name on:input=move |ev| set_name.set(event_target_value(&ev))/></label>
@@ -385,6 +387,18 @@ pub fn JoinPage(
             }
         })}
     }
+}
+
+/// A first join fills the profile, so the next board knows the rider.
+fn remember_me(name: &str, number: &str) {
+    let mut p = crate::profile_view::load_profile();
+    if p.name.trim().is_empty() {
+        p.name = name.trim().to_string();
+    }
+    if p.number.is_none() {
+        p.number = number.trim().parse().ok().filter(|n| *n < 1000);
+    }
+    crate::profile_view::save_profile(&p);
 }
 
 /// One screen for the pits: every followed rider, and a field to add one.

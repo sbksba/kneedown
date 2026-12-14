@@ -1,12 +1,14 @@
 [package]
 name = "motogp-core"
-version = "0.3.0"
+version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 description = "Shared types and stint analysis, used by the API and the WASM front-end"
 
 [dependencies]
 serde.workspace = true
-
-[dev-dependencies]
 serde_json.workspace = true
+# Device key: signs sessions without accounts. No `rand` feature: the seed
+# comes from the platform (Web Crypto in the browser).
+ed25519-dalek = { version = "2", default-features = false }
+
