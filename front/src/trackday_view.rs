@@ -223,8 +223,21 @@ pub fn TrackDayPage(
         let mut all = sessions.get_untracked();
         all.retain(|s| s.id != id);
         let _ = save_all(&all, i);
-        set_current.set(all.last().map(|s| s.id.clone()));
+        // another session stays open; the deleted one gives way to the latest
+        if current.get_untracked().as_deref() == Some(id.as_str()) {
+            set_current.set(all.last().map(|s| s.id.clone()));
+        }
         set_sessions.set(all);
+    };
+    // Deleting from the list is two clicks too: the first arms the button.
+    let (del_armed, set_del_armed) = signal(None::<String>);
+    let (all_armed, set_all_armed) = signal(false);
+    let delete_all = move || {
+        let _ = save_all(&[], i);
+        set_current.set(None);
+        set_sessions.set(vec![]);
+        set_all_armed.set(false);
+        set_message.set(Some(Ok(i.t("td.deleted_all"))));
     };
 
     view! {
@@ -282,7 +295,13 @@ pub fn TrackDayPage(
             <section class="card">
                 <div class="card-head">
                     <h3>{move || i.t("td.sessions")}</h3>
-                    <button class="ghost" on:click=move |_| crate::profile_view::export_backup()>{move || i.t("td.export_all")}</button>
+                    <div class="map-tools">
+                        <button class="ghost" on:click=move |_| crate::profile_view::export_backup()>{move || i.t("td.export_all")}</button>
+                        <button class="ghost danger" class:armed=all_armed title=move || i.t("td.delete_all_hint")
+                            on:click=move |_| if all_armed.get_untracked() { delete_all() } else { set_all_armed.set(true) }>
+                            {move || if all_armed.get() { i.tf("td.delete_all_confirm", &[("n", sessions.with(Vec::len).to_string())]) } else { i.t("td.delete_all") }}
+                        </button>
+                    </div>
                 </div>
                 <div class="session-list">
                     {move || {
@@ -294,11 +313,24 @@ pub fn TrackDayPage(
                             let holds_record = circuit_bests(&all, &s, ME).record().is_some_and(|r| r.session_id == s.id);
                             let best = s.laps.iter().filter(|l| !l.is_pit).filter_map(|l| l.lap_time_ms).min();
                             let on = { let id = id.clone(); move || current.get().as_deref() == Some(id.as_str()) };
+                            let del_id = id.clone();
+                            let armed_id = id.clone();
+                            let armed = move || del_armed.get().as_deref() == Some(armed_id.as_str());
+                            let armed2 = armed.clone();
+                            let armed3 = armed.clone();
                             view! {
+                                <div class="chip-wrap">
                                 <button class="session-chip" class:on=on on:click=move |_| set_current.set(Some(id.clone()))>
                                     <span class="chip-title">{s.circuit.clone()}{holds_record.then(|| view! { <span class="medal m1" title=move || i.t("pb.chip")>"1"</span> })}</span>
                                     <span class="label">{[s.date.clone().unwrap_or_default(), i.tf("td.laps_n", &[("n", s.laps.len().to_string())]), i.tf("td.best_x", &[("t", fmt_lap(best))])].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ")}</span>
                                 </button>
+                                <button class="icon-btn chip-del" class:armed=armed
+                                    title=move || if armed2() { i.t("td.delete_confirm") } else { i.t("td.delete") }
+                                    aria-label=move || i.t("td.delete")
+                                    on:click=move |_| if del_armed.get_untracked().as_deref() == Some(del_id.as_str()) { set_del_armed.set(None); delete(del_id.clone()) } else { set_del_armed.set(Some(del_id.clone())) }>
+                                    {move || if armed3() { "✓" } else { "×" }}
+                                </button>
+                                </div>
                             }
                         }).collect_view()
                     }}

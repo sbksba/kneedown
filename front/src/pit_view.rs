@@ -185,7 +185,7 @@ pub fn BoardStart() -> impl IntoView {
                 </label>
                 <label class="field">
                     <span>{move || i.t("board.groups")}</span>
-                    <input type="text" maxlength="160" prop:value=groups on:input=move |ev| set_groups.set(event_target_value(&ev))/>
+                    <input type="text" maxlength="160" placeholder=move || i.t("board.groups_default") prop:value=groups on:input=move |ev| set_groups.set(event_target_value(&ev))/>
                 </label>
                 <button class="primary" type="submit">{move || i.t("board.create")}</button>
             </form>
@@ -495,9 +495,9 @@ pub fn JoinPage(
                 <form on:submit=move |ev| { ev.prevent_default(); if consent.get_untracked() && !name.get_untracked().trim().is_empty() && group_ok() { remember_me(&name.get_untracked(), &number.get_untracked()); if let Some(s) = storage() { let _ = s.set_item(GROUP_KEY, &group.get_untracked()); } set_joined.set(true) } }>
                     <div class="grid-2">
                         <label class="field"><span>{move || i.t("td.name")}</span>
-                            <input type="text" required maxlength="40" prop:value=name on:input=move |ev| set_name.set(event_target_value(&ev))/></label>
+                            <input type="text" required maxlength="40" placeholder=move || i.t("join.name_ph") prop:value=name on:input=move |ev| set_name.set(event_target_value(&ev))/></label>
                         <label class="field"><span>{move || i.t("join.number")}</span>
-                            <input type="text" inputmode="numeric" maxlength="3" prop:value=number on:input=move |ev| set_number.set(event_target_value(&ev))/></label>
+                            <input type="text" inputmode="numeric" maxlength="3" placeholder=move || i.t("join.number_ph") prop:value=number on:input=move |ev| set_number.set(event_target_value(&ev))/></label>
                         <label class="field"><span>{move || i.t("td.circuit")}</span>
                             <input type="text" maxlength="60" prop:value=circuit on:input=move |ev| set_circuit.set(event_target_value(&ev))
                                 placeholder=move || i.t("td.circuit_ph")/></label>

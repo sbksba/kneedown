@@ -16,6 +16,11 @@ WebAssembly). Nothing is uploaded. Sessions are kept in the browser's local
 storage on your device. **Export** saves them to a `.json` file, which you can
 drop back in later or on another device. There are no accounts.
 
+To delete a session, use the **×** on its card in the session list, then the
+**✓** that replaces it (or **Delete** under the session's laps); **Delete all**
+empties the list, also in two clicks. Deleting cannot be undone: export your
+logbook first to keep a copy.
+
 ### Logbook: tyres, setup and feeling
 
 Each session has a **Logbook**, saved with it on the device (and so in backups,
