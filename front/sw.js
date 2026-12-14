@@ -8,7 +8,11 @@
 //   never cached: they only make sense live.
 // - Requests to another origin (a server set for a native shell) go straight
 //   to the network.
-const CACHE = "kneedown-v1";
+// The app registers this worker as /sw.js?v=<version> (APP_VERSION in
+// front/src/main.rs, from Cargo.toml): each release gets its own cache, and
+// the old one is dropped when the new worker takes over.
+const VERSION = new URL(self.location).searchParams.get("v") || "dev";
+const CACHE = "kneedown-" + VERSION;
 const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 const LIVE = /^\/api\/(live|pit|board)(\/|$)|\/stream$/;
 

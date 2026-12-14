@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to publish, e.g. v0.3.0"
+        description: "Existing tag to publish, e.g. v0.4.0"
         required: true
 
 permissions:
@@ -42,6 +42,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+      - name: Tag matches the version in Cargo.toml
+        run: |
+          v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          # releases before 0.4.0 had no workspace version: nothing to check
+          if [ -n "$v" ] && [ "v$v" != "$TAG" ]; then
+            echo "::error::tag $TAG, but Cargo.toml says version $v: bump [workspace.package] version first"
+            exit 1
+          fi
       - name: Image name
         run: |
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"

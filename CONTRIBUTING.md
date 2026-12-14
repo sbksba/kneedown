@@ -47,6 +47,13 @@ CI runs the same commands, and builds the Docker image.
 
 Add a GeoJSON LineString to `circuits/`, starting on the finish line and going in the race direction, then list it in `circuits/index.json` (see [docs/IMPORT.md](docs/IMPORT.md)). Say where the layout comes from and under which license.
 
+## Make a release
+
+1. Set the new version once, in the root `Cargo.toml` (`[workspace.package] version`). Every crate, the API (`/api/config`), the front's footer and the service worker cache follow it. Run `cargo check --workspace` so `Cargo.lock` follows too.
+2. In `CHANGELOG.md`, turn `[Unreleased]` into `[x.y.z] - date` above a new empty `[Unreleased]`, and update the compare links at the bottom.
+3. Point the image tags in the docs (`docs/DEPLOY.md`, `docs/PITS.md`, `deploy/vps/.env.example`) and the examples in `.github/` at the new version.
+4. Merge, then tag `vx.y.z` on `main`. The release workflow refuses a tag that differs from the version in `Cargo.toml`, then publishes the image.
+
 ## License
 
 By contributing, you agree that your contribution is licensed under the [AGPL-3.0-or-later](LICENSE), like the rest of the project.
