@@ -501,3 +501,9 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .day-prog b { font-variant-numeric: tabular-nums; color: var(--best, inherit); }
 .day-board:fullscreen { overflow: auto; padding: 32px 40px; background: var(--bg); font-size: 1.35rem; }
 .day-board:fullscreen .laps-table { font-size: 1.35rem; }
+
+/* Delete a session from the list (My track day) */
+.chip-wrap { position: relative; flex: none; }
+.chip-wrap .session-chip { padding-right: 34px; }
+.chip-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; font-size: 14px; line-height: 1; }
+.chip-del.armed { background: var(--red); border-color: var(--red); color: var(--on-accent); }

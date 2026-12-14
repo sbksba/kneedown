@@ -225,10 +225,10 @@ pub fn LogbookCard(
 
     // one text field bound to a part of the logbook
     macro_rules! field {
-        ($label:expr, $class:expr, $mode:expr, $get:expr, $set:expr) => {
+        ($label:expr, $ph:expr, $mode:expr, $get:expr, $set:expr) => {
             view! {
-                <label class=concat!("field ", $class)>{move || i.t($label)}
-                    <input type="text" inputmode=$mode prop:value=move || lb.with($get)
+                <label class="field">{move || i.t($label)}
+                    <input type="text" inputmode=$mode placeholder=move || i.t($ph) prop:value=move || lb.with($get)
                         on:change=move |e| { let v = event_target_value(&e); save(&|l| ($set)(l, &v)); }/>
                 </label>
             }
@@ -267,15 +267,15 @@ pub fn LogbookCard(
 
             <h3 class="label">{move || i.t("lb.tyres")}</h3>
             <div class="grid-2">
-                {field!("lb.set", "", "text", |l: &Logbook| l.tyres.set.clone(), |l: &mut Logbook, v: &str| l.tyres.set = v.trim().to_string())}
-                {field!("lb.life", "", "numeric", |l: &Logbook| show(l.tyres.life_sessions), |l: &mut Logbook, v: &str| l.tyres.life_sessions = num(v))}
+                {field!("lb.set", "lb.set_ph", "text", |l: &Logbook| l.tyres.set.clone(), |l: &mut Logbook, v: &str| l.tyres.set = v.trim().to_string())}
+                {field!("lb.life", "lb.life_ph", "numeric", |l: &Logbook| show(l.tyres.life_sessions), |l: &mut Logbook, v: &str| l.tyres.life_sessions = num(v))}
             </div>
             <p class="hint small">{set_info}</p>
             <div class="grid-2">
-                {field!("lb.front_cold", "", "decimal", |l: &Logbook| show(l.tyres.front_cold_bar), |l: &mut Logbook, v: &str| l.tyres.front_cold_bar = num(v))}
-                {field!("lb.front_hot", "", "decimal", |l: &Logbook| show(l.tyres.front_hot_bar), |l: &mut Logbook, v: &str| l.tyres.front_hot_bar = num(v))}
-                {field!("lb.rear_cold", "", "decimal", |l: &Logbook| show(l.tyres.rear_cold_bar), |l: &mut Logbook, v: &str| l.tyres.rear_cold_bar = num(v))}
-                {field!("lb.rear_hot", "", "decimal", |l: &Logbook| show(l.tyres.rear_hot_bar), |l: &mut Logbook, v: &str| l.tyres.rear_hot_bar = num(v))}
+                {field!("lb.front_cold", "lb.front_cold_ph", "decimal", |l: &Logbook| show(l.tyres.front_cold_bar), |l: &mut Logbook, v: &str| l.tyres.front_cold_bar = num(v))}
+                {field!("lb.front_hot", "lb.front_hot_ph", "decimal", |l: &Logbook| show(l.tyres.front_hot_bar), |l: &mut Logbook, v: &str| l.tyres.front_hot_bar = num(v))}
+                {field!("lb.rear_cold", "lb.rear_cold_ph", "decimal", |l: &Logbook| show(l.tyres.rear_cold_bar), |l: &mut Logbook, v: &str| l.tyres.rear_cold_bar = num(v))}
+                {field!("lb.rear_hot", "lb.rear_hot_ph", "decimal", |l: &Logbook| show(l.tyres.rear_hot_bar), |l: &mut Logbook, v: &str| l.tyres.rear_hot_bar = num(v))}
             </div>
             <div class="grid-2">
                 <label class="label inline">
@@ -283,20 +283,20 @@ pub fn LogbookCard(
                         on:change=move |e| { let on = event_target_checked(&e); save(&|l| l.tyres.warmers = on); }/>
                     {move || i.t("lb.warmers")}
                 </label>
-                {move || lb.with(|l| l.tyres.warmers).then(|| field!("lb.warmer_c", "", "decimal", |l: &Logbook| show(l.tyres.warmer_c), |l: &mut Logbook, v: &str| l.tyres.warmer_c = num(v)))}
+                {move || lb.with(|l| l.tyres.warmers).then(|| field!("lb.warmer_c", "lb.warmer_c_ph", "decimal", |l: &Logbook| show(l.tyres.warmer_c), |l: &mut Logbook, v: &str| l.tyres.warmer_c = num(v)))}
             </div>
 
             <h3 class="label">{move || i.t("lb.setup")}</h3>
             <p class="hint small">{move || i.t("lb.clicks_hint")}</p>
             <div class="grid-2 setup-grid">
-                {field!("lb.fork_preload", "", "decimal", |l: &Logbook| show(l.setup.fork_preload), |l: &mut Logbook, v: &str| l.setup.fork_preload = num(v))}
-                {field!("lb.fork_comp", "", "numeric", |l: &Logbook| show(l.setup.fork_compression), |l: &mut Logbook, v: &str| l.setup.fork_compression = num(v))}
-                {field!("lb.fork_reb", "", "numeric", |l: &Logbook| show(l.setup.fork_rebound), |l: &mut Logbook, v: &str| l.setup.fork_rebound = num(v))}
-                {field!("lb.fork_height", "", "decimal", |l: &Logbook| show(l.setup.fork_height_mm), |l: &mut Logbook, v: &str| l.setup.fork_height_mm = num(v))}
-                {field!("lb.shock_preload", "", "decimal", |l: &Logbook| show(l.setup.shock_preload), |l: &mut Logbook, v: &str| l.setup.shock_preload = num(v))}
-                {field!("lb.shock_comp", "", "numeric", |l: &Logbook| show(l.setup.shock_compression), |l: &mut Logbook, v: &str| l.setup.shock_compression = num(v))}
-                {field!("lb.shock_reb", "", "numeric", |l: &Logbook| show(l.setup.shock_rebound), |l: &mut Logbook, v: &str| l.setup.shock_rebound = num(v))}
-                {field!("lb.final_drive", "", "text", |l: &Logbook| l.setup.final_drive.clone(), |l: &mut Logbook, v: &str| l.setup.final_drive = v.trim().to_string())}
+                {field!("lb.fork_preload", "lb.fork_preload_ph", "decimal", |l: &Logbook| show(l.setup.fork_preload), |l: &mut Logbook, v: &str| l.setup.fork_preload = num(v))}
+                {field!("lb.fork_comp", "lb.fork_comp_ph", "numeric", |l: &Logbook| show(l.setup.fork_compression), |l: &mut Logbook, v: &str| l.setup.fork_compression = num(v))}
+                {field!("lb.fork_reb", "lb.fork_reb_ph", "numeric", |l: &Logbook| show(l.setup.fork_rebound), |l: &mut Logbook, v: &str| l.setup.fork_rebound = num(v))}
+                {field!("lb.fork_height", "lb.fork_height_ph", "decimal", |l: &Logbook| show(l.setup.fork_height_mm), |l: &mut Logbook, v: &str| l.setup.fork_height_mm = num(v))}
+                {field!("lb.shock_preload", "lb.shock_preload_ph", "decimal", |l: &Logbook| show(l.setup.shock_preload), |l: &mut Logbook, v: &str| l.setup.shock_preload = num(v))}
+                {field!("lb.shock_comp", "lb.shock_comp_ph", "numeric", |l: &Logbook| show(l.setup.shock_compression), |l: &mut Logbook, v: &str| l.setup.shock_compression = num(v))}
+                {field!("lb.shock_reb", "lb.shock_reb_ph", "numeric", |l: &Logbook| show(l.setup.shock_rebound), |l: &mut Logbook, v: &str| l.setup.shock_rebound = num(v))}
+                {field!("lb.final_drive", "lb.final_drive_ph", "text", |l: &Logbook| l.setup.final_drive.clone(), |l: &mut Logbook, v: &str| l.setup.final_drive = v.trim().to_string())}
             </div>
 
             <h3 class="label">{move || i.t("lb.feeling")}</h3>

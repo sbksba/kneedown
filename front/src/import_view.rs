@@ -159,7 +159,7 @@ pub fn ImportPage(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                             <button type="button" class:on=move || kind.get() == Kind::Circuit on:click=move |_| set_kind.set(Kind::Circuit)>{move || i.t("imp.geojson")}</button>
                         </div>
                         <div class="grid">
-                            <label>{move || i.t("imp.token")}<input type="password" autocomplete="off" bind:value=token/></label>
+                            <label>{move || i.t("imp.token")}<input type="password" autocomplete="off" placeholder=move || i.t("imp.token_ph") bind:value=token/></label>
                             {move || match kind.get() {
                                 Kind::Csv => view! {
                                     {field("imp.year", year, "2026")}

@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Today's leaderboard on a pit board**, per level group chosen when joining, with the most improved riders of the day; every session of the day counts, even after the rider has stopped; full-screen view for the pits' TV. `GET /api/board/{board}/day`.
 - **Backup of the whole logbook**: one file with the profile, the key and every session, and a restore that merges sessions by id. See [docs/TRACKDAY.md](docs/TRACKDAY.md#profile-device-key-and-backup).
 
+### Changed
+
+- *My track day*: sessions can be deleted from the list (one at a time, or all), in two clicks each.
+- Every text field shows an example ("e.g. 2.1", "e.g. SC1 #2"…) in the four languages.
+
 ### Fixed
 
 - The pit screen now shows a rider as silent when the phone stops sending: the stream's 15-second repeat of the last update no longer counts as news.

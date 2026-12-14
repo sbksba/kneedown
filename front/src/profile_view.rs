@@ -186,7 +186,7 @@ pub fn ProfileCard(
                     <input type="text" maxlength="60" placeholder=move || i.t("prof.bike_ph") prop:value=move || profile.get().bike
                         on:change=move |e| { let v = event_target_value(&e).trim().to_string(); edit(&|p| p.bike = v.clone()); }/></label>
                 <label class="field">{move || i.t("prof.number")}
-                    <input type="text" maxlength="3" inputmode="numeric" prop:value=move || profile.get().number.map(|n| n.to_string()).unwrap_or_default()
+                    <input type="text" maxlength="3" inputmode="numeric" placeholder=move || i.t("prof.number_ph") prop:value=move || profile.get().number.map(|n| n.to_string()).unwrap_or_default()
                         on:change=move |e| { let v = event_target_value(&e).trim().parse::<u32>().ok().filter(|n| *n < 1000); edit(&|p| p.number = v); }/></label>
             </div>
             <p class="label key-line" title=move || i.t("prof.key_hint")>
