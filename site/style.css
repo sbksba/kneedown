@@ -579,3 +579,18 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; }
 .plat-on { color: var(--green); }
 .plat-note { color: var(--muted); max-width: 70ch; margin: 20px 0 0; }
 @media (max-width: 760px) { .plat { grid-template-columns: 1fr; } .plat > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 22px; } }
+
+/* Roadmap (engineers.html) */
+.roadmap .sec-head { margin-bottom: 28px; }
+.road { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.road-col { padding: 22px 20px 0 0; }
+.road-col + .road-col { border-left: 1px solid var(--line); padding-left: 20px; }
+.road-v { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 0; color: var(--muted); }
+.road-v .mono { font: 500 .9rem var(--mono); color: var(--text); }
+.road-next { color: var(--red); }
+.road h3 { font-size: 1.1rem; margin: 10px 0 8px; }
+.road ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: .95rem; }
+.road li { margin: 6px 0; }
+@media (max-width: 1100px) { .road { grid-template-columns: repeat(3, minmax(0, 1fr)); } .road-col:nth-child(3n+1) { border-left: 0; padding-left: 0; } .road-col:nth-child(n+4) { border-top: 1px solid var(--line); margin-top: 22px; } }
+@media (max-width: 760px) { .road { grid-template-columns: 1fr; } .road-col + .road-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 22px; } }
+.honest h3 { font-size: 1.05rem; margin: 22px 0 0; }

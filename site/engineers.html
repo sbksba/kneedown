@@ -193,7 +193,7 @@
         <h3 class="td-live-title reveal" data-i18n="td.live.title">Your phone becomes the lap timer.</h3>
         <p class="td-live-lede reveal" data-i18n="td.live.lede">Open My track day on your phone, start a session, ride. The GPS finds the line and the app times you as you go.</p>
         <div class="td-step glass reveal"><span class="label" data-i18n="td.live.s1">Time</span><p data-i18n="td.live.s1.text">Running lap time, delta to your best lap and four sectors, with the live position on the map in 2D or isometric.</p></div>
-        <div class="td-step glass reveal"><span class="label" data-i18n="td.live.s2">Keep</span><p data-i18n="td.live.s2.text">Stop and the session is saved on the device, ready for the full analysis. A recorded file can also be replayed as live.</p></div>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.live.s2">Keep</span><p data-i18n="td.live.s2.text">Stop and the session is saved on the device, ready for the full analysis and a PDF report you can share. A recorded file can also be replayed as live.</p></div>
         <p class="td-private reveal" data-i18n="td.live.honest"><span class="dot-live"></span> Current limits: a phone gives about one position per second, so lap times are good to a few tenths. HTTPS is required for GPS, and Bluetooth loggers are not supported yet.</p>
       </div>
     </div>
@@ -205,6 +205,7 @@
         <img class="td-pit-share reveal" src="assets/screens/pit-share-en.png" data-screen="pit-share" data-no-iso alt="The rider's share card: a QR code, the link, Copy link and Stop sharing" loading="lazy" width="1106" height="184" data-i18n-attr="alt:a.img.pitshare">
         <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s1">Opt-in</span><p data-i18n="td.pit.s1.text">Nothing is shared until you tap Share. The link ends when you stop, after 30 minutes idle, or after 12 hours.</p></div>
         <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s2">Private</span><p data-i18n="td.pit.s2.text">Data goes through the Kneedown server in memory only: nothing is stored. Self-hosters can turn it off with PIT_SHARE=off.</p></div>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s3">Report</span><p data-i18n="td.pit.s3.text">On the pit board, each rider's PDF report is saved on the pits' computer when the session ends. Saved sessions export to PDF too.</p></div>
         <p class="td-private reveal" data-i18n="td.pit.note"><span class="dot-live"></span> Needs the app served by a Kneedown server. The rider's phone sends about one update per second, so on a weak network some are skipped.</p>
       </div>
       <div class="browser td-shot td-pit-shot reveal">
@@ -317,13 +318,83 @@
     <div class="chevrons" aria-hidden="true"></div>
   </section>
 
+  <!-- ROADMAP -->
+  <section id="roadmap" class="section roadmap reveal">
+    <header class="sec-head">
+      <p class="kicker label" data-i18n="road.kicker">Roadmap</p>
+      <h2 data-i18n="road.title">What comes next.</h2>
+      <p data-i18n="road.lede">The plan is cut into small releases, each one a set of pull requests on GitHub. The order can change and there are no promised dates.</p>
+    </header>
+    <div class="road">
+    <div class="road-col">
+      <p class="road-v"><span class="mono">v0.4.0</span><span class="label road-next" data-i18n="road.st.next">Next</span></p>
+      <h3 data-i18n="road.v4.title">Logbook and records</h3>
+      <ul>
+        <li data-i18n="road.v4.i1">Local rider profile, and a backup of the whole logbook in one file</li>
+        <li data-i18n="road.v4.i2">Personal bests per circuit, lap and sector medals, ideal lap</li>
+        <li data-i18n="road.v4.i3">Tyre pressures and setup notes for each session, in the PDF report</li>
+        <li data-i18n="road.v4.i4">Weather of the session, fetched automatically</li>
+        <li data-i18n="road.v4.i5">Leaderboard of the day at the pits, by level group</li>
+      </ul>
+    </div>
+    <div class="road-col">
+      <p class="road-v"><span class="mono">v0.5.0</span><span class="label" data-i18n="road.st.planned">Planned</span></p>
+      <h3 data-i18n="road.v5.title">Compare and improve</h3>
+      <ul>
+        <li data-i18n="road.v5.i1">Goal of the day, with a progress bar on the phone and at the pits</li>
+        <li data-i18n="road.v5.i2">Best lap and consistency over the season</li>
+        <li data-i18n="road.v5.i3">Share a session as a file, a QR code or a short link</li>
+        <li data-i18n="road.v5.i4">Lap-by-lap delta against a friend's session</li>
+        <li data-i18n="road.v5.i5">Read-only live link for family and friends</li>
+      </ul>
+    </div>
+    <div class="road-col">
+      <p class="road-v"><span class="mono">v0.6.0</span><span class="label" data-i18n="road.st.planned">Planned</span></p>
+      <h3 data-i18n="road.v6.title">Engineer analysis</h3>
+      <ul>
+        <li data-i18n="road.v6.i1">Named corners, with a time and a record for each</li>
+        <li data-i18n="road.v6.i2">Braking point, minimum and exit speed per corner</li>
+        <li data-i18n="road.v6.i3">End-of-session summary: “you lose 0.4 s in turn 4”</li>
+        <li data-i18n="road.v6.i4">Replay with every rider of the pits: who passed me, and where</li>
+        <li data-i18n="road.v6.i5">Track-day challenges and a season recap image</li>
+      </ul>
+    </div>
+    <div class="road-col">
+      <p class="road-v"><span class="mono">v0.7.0</span><span class="label" data-i18n="road.st.planned">Planned</span></p>
+      <h3 data-i18n="road.v7.title">Public top 100</h3>
+      <ul>
+        <li data-i18n="road.v7.i1">Certified laps: signed on the rider's device, confirmed by an organiser's pit board or a transponder time</li>
+        <li data-i18n="road.v7.i2">Top 100 per circuit, with no account</li>
+      </ul>
+    </div>
+    <div class="road-col">
+      <p class="road-v"><span class="label" data-i18n="road.st.later">Later</span></p>
+      <h3 data-i18n="road.later.title">Native app and hardware</h3>
+      <ul>
+        <li data-i18n="road.later.i1">Android and iOS apps with Tauri, GPS in the background</li>
+        <li data-i18n="road.later.i2">Crash detection, with an alert to the pits</li>
+        <li data-i18n="road.later.i3">Lean angle per corner, from the phone's sensors</li>
+        <li data-i18n="road.later.i4">Bluetooth GPS loggers, 10 to 25 Hz</li>
+        <li data-i18n="road.later.i5">Official transponder times, onboard video synced with the data, coach and team mode</li>
+      </ul>
+    </div>
+    </div>
+  </section>
+
   <!-- HONEST -->
   <section id="honest" class="section honest reveal">
-    <h2 data-i18n="honest.title">Current limits</h2>
+    <h2 data-i18n="honest.title">Guardrails and current limits</h2>
+    <h3 data-i18n="honest.g.title">Guardrails</h3>
+    <ul>
+      <li data-i18n="honest.g1">No timing on open roads: records and leaderboards only count laps inside a known circuit layout.</li>
+      <li data-i18n="honest.g2">Crash detection, when it comes, is an aid: it can miss a crash or raise a false alarm. It never replaces marshals or the red flag, and neither do messages from the pits.</li>
+      <li data-i18n="honest.g3">A phone's GPS gives about one position per second, a few metres off. Braking points and lean angle will be shown as trends; an external GPS logger makes them sharper.</li>
+    </ul>
+    <h3 data-i18n="honest.l.title">Current limits</h3>
     <ul>
       <li data-i18n="honest.l1">There is no public telemetry for this series. Replay positions are estimated from sector times, exact only at timing lines.</li>
       <li data-i18n="honest.l2">Circuit layouts come from <a href="https://github.com/bacinger/f1-circuits">bacinger/f1-circuits</a> (MIT). Tracks only motorcycles race on still need a layout.</li>
-      <li data-i18n="honest.l3">The PDF parser and the live mode have not yet been checked against a real session. The roadmap in the README tracks it.</li>
+      <li data-i18n="honest.l3">The PDF parser has been checked against real race Analysis PDFs. The live mode has not yet been tried with a real timing system or GPS logger.</li>
       <li data-i18n="honest.l4">There is no hosted public version yet: you run Kneedown yourself, in a container. The paid plans describe what the hosted service will offer.</li>
     </ul>
   </section>
