@@ -218,9 +218,11 @@
 
   <!-- RUN -->
   <section id="run" class="section run-cta reveal">
-    <h2 data-i18n="run.title">Up in one command, with demo data.</h2>
-    <div class="code"><button class="copy" type="button">Copy</button><pre><code>docker compose up -d --build
-# open http://localhost:8000</code></pre></div>
+    <h2 data-i18n="run.title">Up in one command, from the ready-made image.</h2>
+    <div class="code"><button class="copy" type="button">Copy</button><pre><code>podman run -d --name kneedown -p 8000:8000 \
+  -v kneedown-data:/data -e SEED_DEMO=true \
+  ghcr.io/sbksba/kneedown:0.4
+# same options with docker run, then open http://localhost:8000</code></pre></div>
     <div class="cta">
       <a class="btn btn-primary" href="engineers.html#run"><span data-i18n="run.guide">Full setup guide</span> <span class="chev" aria-hidden="true">›</span></a>
       <a class="btn btn-ghost js-repo" href="#run" target="_blank" rel="noopener">Source</a>

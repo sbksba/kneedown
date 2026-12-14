@@ -613,6 +613,12 @@
     langHooks.push(render);
   })();
 
+  /* ---------- run: Podman / Docker / source tabs ---------- */
+  $$("[data-rt]").forEach((b) => b.addEventListener("click", () => {
+    $$("[data-rt]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    $$("[data-rtp]").forEach((p) => { p.hidden = p.dataset.rtp !== b.dataset.rt; });
+  }));
+
   /* ---------- copy buttons ---------- */
   $$(".copy").forEach((b) => b.addEventListener("click", async () => {
     const text = b.nextElementSibling.innerText;
