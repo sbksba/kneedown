@@ -168,7 +168,8 @@ impl LiveRun {
             return;
         }
         self.since_try += 1;
-        let fast = self.pts.iter().filter(|p| p.v > 40.0 / 3.6).count();
+        let threshold = crate::trackday::moving_speed(self.pts.iter().map(|p| p.v));
+        let fast = self.pts.iter().filter(|p| p.v > threshold).count();
         if self.since_try < FIND_EVERY || fast < 50 {
             return;
         }
@@ -488,6 +489,60 @@ mod tests {
         assert!(st.line_from_saved);
         ride(&mut run, &fixes[3..]);
         assert_eq!(run.laps().len(), 4, "{:?}", run.laps());
+    }
+
+    /// Laps of a small pond by bike: a 420 m loop at about 15 km/h, one fix
+    /// a second without speed, with a few metres of GPS scatter.
+    fn pond_fixes(laps: usize, kmh: f64) -> Vec<Fix> {
+        let (lat0, lon0): (f64, f64) = (48.8, 2.3);
+        let k = lat0.to_radians().cos();
+        let r = 420.0 / (2.0 * std::f64::consts::PI);
+        let v = kmh / 3.6;
+        let mut seed = 7u64;
+        let mut noise = move || {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((seed >> 33) as f64 / (1u64 << 31) as f64 - 0.5) * 8.0
+        };
+        let total = laps as f64 * 420.0 + 60.0;
+        (0..)
+            .map(|i| i as f64)
+            .take_while(|t| t * v < total)
+            .map(|t| {
+                let a = t * v / r;
+                let (x, y) = (r * a.cos() + noise(), r * a.sin() + noise());
+                Fix {
+                    t: 100.0 + t,
+                    lat: lat0 + (y / R).to_degrees(),
+                    lon: lon0 + (x / (R * k)).to_degrees(),
+                    speed_kmh: None,
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn laps_of_a_pond_by_bike_are_timed() {
+        let fixes = pond_fixes(6, 15.0);
+        let mut run = LiveRun::new(1, "Me", &[]);
+        ride(&mut run, &fixes);
+        assert_eq!(run.status().state, LiveState::Timing);
+        let t: Vec<u32> = run.laps().iter().map(|l| l.lap_time_ms.unwrap()).collect();
+        // laps already ridden are timed once the line is found
+        assert!(t.len() >= 5, "{t:?}");
+        let want = 420.0 / (15.0 / 3.6) * 1000.0;
+        for ms in &t {
+            assert!((*ms as f64 - want).abs() < 0.08 * want, "{t:?} vs {want}");
+        }
+    }
+
+    #[test]
+    fn a_motorbike_still_ignores_the_slow_parts() {
+        assert!(
+            (crate::trackday::moving_speed([50.0f64; 10].into_iter()) - 40.0 / 3.6).abs() < 1e-9
+        );
+        assert!((crate::trackday::moving_speed([0.3f64; 10].into_iter()) - 4.0 / 3.6).abs() < 1e-9);
     }
 
     #[test]

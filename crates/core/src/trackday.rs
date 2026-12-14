@@ -42,13 +42,10 @@ impl std::fmt::Display for TdError {
                 f,
                 "{format}: only {n} GPS points found, too few for a session"
             ),
-            TdError::NeverFast => write!(
-                f,
-                "the trace never goes above 40 km/h: is it a track session?"
-            ),
+            TdError::NeverFast => write!(f, "the trace hardly moves: no laps to time"),
             TdError::NoFinishLine => write!(f, "no finish line found"),
             TdError::NoFullLap => write!(f, "fewer than one full lap found in the trace"),
-            TdError::ShortLap => write!(f, "the fastest lap is shorter than 300 m: check the file"),
+            TdError::ShortLap => write!(f, "the fastest lap is shorter than 150 m: check the file"),
             TdError::Vbo(what) => write!(f, "VBO file is incomplete: {what}"),
         }
     }
@@ -719,6 +716,24 @@ pub(crate) struct Gate {
 
 const GATE_HALF_WIDTH_M: f64 = 30.0;
 
+/// Shortest lap kept: a small loop (a karting track, a pond on foot or by
+/// bike) still times, while GPS noise around one spot does not.
+pub(crate) const MIN_LAP_M: f64 = 150.0;
+
+/// Speed (m/s) above which a point counts as riding: half the session's
+/// 90th-percentile speed, kept between 4 and 40 km/h. A motorbike keeps the
+/// 40 km/h it always had; a bicycle or a walk round a pond is timed too,
+/// where a fixed 40 km/h never found the line.
+pub(crate) fn moving_speed(speeds: impl Iterator<Item = f64>) -> f64 {
+    let mut v: Vec<f64> = speeds.filter(|s| s.is_finite()).collect();
+    if v.is_empty() {
+        return 40.0 / 3.6;
+    }
+    v.sort_by(f64::total_cmp);
+    let p90 = v[(v.len() * 9 / 10).min(v.len() - 1)];
+    (0.5 * p90).clamp(4.0 / 3.6, 40.0 / 3.6)
+}
+
 /// Times at which the trace crosses `g` forwards, at least `min_gap` s apart.
 pub(crate) fn crossings(pts: &[P], g: Gate, from: f64, to: f64, min_gap: f64) -> Vec<f64> {
     let mut out: Vec<f64> = Vec::new();
@@ -833,7 +848,8 @@ pub fn analyse(p: &Parsed, rider_number: u32, rider_name: &str) -> Result<TrackD
     }
 
     let pts = local(&p.fixes);
-    let moving: Vec<usize> = (0..pts.len()).filter(|&i| pts[i].v > 40.0 / 3.6).collect();
+    let fast = moving_speed(pts.iter().map(|q| q.v));
+    let moving: Vec<usize> = (0..pts.len()).filter(|&i| pts[i].v > fast).collect();
     if moving.len() < 50 {
         return Err(TdError::NeverFast);
     }
@@ -885,7 +901,7 @@ pub fn analyse(p: &Parsed, rider_number: u32, rider_name: &str) -> Result<TrackD
         cum.push(cum.last().unwrap() + (w[1].x - w[0].x).hypot(w[1].y - w[0].y));
     }
     let lap_len = *cum.last().unwrap_or(&0.0);
-    if lap_len < 300.0 {
+    if lap_len < MIN_LAP_M {
         return Err(TdError::ShortLap);
     }
     out.layout = ref_pts.iter().map(|q| (q.lon, q.lat)).collect();
