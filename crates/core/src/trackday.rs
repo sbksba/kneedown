@@ -641,6 +641,9 @@ pub struct StoredSession {
     pub length_m: Option<f64>,
     #[serde(default)]
     pub notes: String,
+    /// Tyres, setup and feeling, written by the rider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logbook: Option<crate::logbook::Logbook>,
 }
 
 impl StoredSession {
@@ -662,6 +665,7 @@ impl StoredSession {
             finish: td.finish,
             length_m,
             notes: String::new(),
+            logbook: None,
         }
     }
 

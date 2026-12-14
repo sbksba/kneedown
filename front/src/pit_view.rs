@@ -461,7 +461,7 @@ fn rider_pdf(i: crate::i18n::I18n, u: Option<PitUpdate>, map: Option<MapShape>) 
     }
     let layout = map.map(|(l, _)| l).unwrap_or_default();
     let date = crate::trackday_live_view::today();
-    crate::pdf::save_report(i, &u.rider, &u.circuit, Some(&date), &u.laps, &layout);
+    crate::pdf::save_report(i, &u.rider, &u.circuit, Some(&date), &u.laps, &layout, &[]);
 }
 
 /// Without news for this long, the rider counts as disconnected and the

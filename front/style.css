@@ -480,3 +480,11 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .records .medal-count { display: inline-flex; align-items: center; gap: 6px; }
 .records .medal-count .medal { margin-left: 0; width: 20px; height: 20px; font-size: 11px; }
 .medal.none { visibility: hidden; }
+
+/* Session logbook */
+.logbook h3.label { margin: 16px 0 0; }
+.logbook .warn { color: var(--orange); font-weight: 600; }
+.feeling { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 14px; }
+.feeling button { min-width: 40px; }
+.feeling button.on { background: var(--grad-btn); color: var(--on-accent); border-color: transparent; }
+.logbook textarea { width: 100%; box-sizing: border-box; background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; font: inherit; resize: vertical; }

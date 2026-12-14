@@ -181,6 +181,7 @@ mod tests {
             finish: None,
             length_m: None,
             notes: String::new(),
+            logbook: None,
         }
     }
 

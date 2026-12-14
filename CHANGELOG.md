@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Auto PDF in the pits**, on by default: each rider's PDF is saved on the pits' computer when the session ends or after 30 s without news from the rider.
 - **Rider profile and device key**: nickname, bike and number kept on the device, used for new sessions and pit board sign-ups; an Ed25519 key made on the device (fingerprint shown) for signing sessions later.
 - **Records and medals per circuit**: lap record, ideal lap over all sessions, gap to the record, and gold/silver/bronze medals on laps and sectors among the three fastest ever ridden on that circuit. See [docs/TRACKDAY.md](docs/TRACKDAY.md#records-and-medals-per-circuit).
+- **Session logbook**: tyre set, cold and hot pressures, tyre warmers, sessions per set with a warning past the planned life, suspension clicks, fork height, final drive, feeling and notes; "copy last time"; printed in the PDF report. See [docs/TRACKDAY.md](docs/TRACKDAY.md#logbook-tyres-setup-and-feeling).
 - **Backup of the whole logbook**: one file with the profile, the key and every session, and a restore that merges sessions by id. See [docs/TRACKDAY.md](docs/TRACKDAY.md#profile-device-key-and-backup).
 
 ### Fixed

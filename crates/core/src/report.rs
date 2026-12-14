@@ -19,6 +19,7 @@ pub struct ReportLabels {
     pub time: String,
     pub top: String,
     pub pit: String,
+    pub logbook: String,
     pub footer: String,
 }
 
@@ -37,6 +38,7 @@ impl Default for ReportLabels {
             time: s("Time"),
             top: s("Top km/h"),
             pit: s("slow / pit"),
+            logbook: s("Logbook"),
             footer: s("Kneedown"),
         }
     }
@@ -49,6 +51,9 @@ pub struct ReportInput<'a> {
     pub laps: &'a [Lap],
     /// Best lap trace `(lon, lat)`; empty draws no map.
     pub layout: &'a [(f64, f64)],
+    /// The session logbook, already written out: `(label, value)` lines
+    /// under the lap table. Empty prints nothing.
+    pub logbook: &'a [(String, String)],
 }
 
 const W: f64 = 595.0; // A4, points
@@ -164,6 +169,27 @@ fn draw_map(p: &mut Page, layout: &[(f64, f64)], x: f64, y: f64, w: f64, h: f64)
     p.rgb(0.0, 0.0, 0.0, true);
 }
 
+fn wrap(s: &str, width: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    for para in s.lines() {
+        let mut line = String::new();
+        for word in para.split_whitespace() {
+            if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
+                out.push(std::mem::take(&mut line));
+            }
+            if !line.is_empty() {
+                line.push(' ');
+            }
+            line.push_str(word);
+        }
+        out.push(line);
+    }
+    if out.is_empty() {
+        out.push(String::new());
+    }
+    out
+}
+
 fn secs(ms: Option<u32>) -> String {
     ms.map(|v| format!("{:.3}", v as f64 / 1000.0))
         .unwrap_or_else(|| "-".into())
@@ -272,6 +298,35 @@ pub fn session_pdf(input: &ReportInput, l: &ReportLabels) -> Vec<u8> {
         p.rgb(0.0, 0.0, 0.0, false);
         y -= ROW;
     }
+
+    // logbook, two columns of label and value
+    if !input.logbook.is_empty() {
+        y -= 18.0;
+        if y < M + 60.0 {
+            pages.push(std::mem::replace(&mut p, Page(String::new())));
+            y = H - M - 10.0;
+        }
+        p.rgb(0.45, 0.45, 0.5, false);
+        p.text(M, y, 9.0, true, &l.logbook.to_uppercase());
+        p.rgb(0.0, 0.0, 0.0, true);
+        p.line(M, y - 5.0, W - M, y - 5.0, 0.6);
+        y -= ROW + 4.0;
+        for (k, v) in input.logbook {
+            // long notes wrap at about 80 characters
+            let lines = wrap(v, 80);
+            if y - ROW * (lines.len() as f64 - 1.0) < M + 30.0 {
+                pages.push(std::mem::replace(&mut p, Page(String::new())));
+                y = H - M - 10.0;
+            }
+            p.rgb(0.45, 0.45, 0.5, false);
+            p.text(M, y, 9.0, false, k);
+            p.rgb(0.0, 0.0, 0.0, false);
+            for line in lines {
+                p.text(M + 150.0, y, 10.0, false, &line);
+                y -= ROW;
+            }
+        }
+    }
     pages.push(p);
 
     // footer with page numbers
@@ -376,6 +431,7 @@ mod tests {
                     date: Some("2026-12-14"),
                     laps: &l,
                     layout: &layout,
+                    logbook: &[("Tyres".into(), "SC1 #2, 2.1 / 1.8 bar".into())],
                 },
                 &ReportLabels::default(),
             );
@@ -395,6 +451,7 @@ mod tests {
             assert!(pdf[xref..].starts_with(b"xref"));
             // accents in WinAnsi, parentheses escaped
             assert!(s.contains("Zo\\351 \\(test\\)"));
+            assert!(s.contains("(LOGBOOK)") && s.contains("SC1 #2"));
         }
     }
 
