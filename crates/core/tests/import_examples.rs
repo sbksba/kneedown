@@ -72,3 +72,24 @@ fn live_example_is_valid_ndjson_events() {
     }
     assert_eq!(sectors, 24, "2 riders x 3 laps x 4 sectors");
 }
+
+#[test]
+fn our_pdf_reports_read_back() {
+    use motogp_core::report::{ReadReport, read_report};
+    // the browser reads files as text, binary bytes replaced
+    let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+    let attached = include_bytes!("../../../examples/import/trackday/kneedown-report.pdf");
+    let older = include_bytes!("../../../examples/import/trackday/kneedown-report-older.pdf");
+    let (_, json) = example!("trackday/kneedown-session.json");
+    let session = Backup::parse(json).unwrap().sessions.remove(0);
+    assert_eq!(
+        read_report(&text(attached)),
+        Some(ReadReport::Attached(session.clone()))
+    );
+    let Some(ReadReport::Table(t)) = read_report(&text(older)) else {
+        panic!("older report not read");
+    };
+    assert_eq!(t.laps.len(), session.laps.len());
+    assert_eq!(t.date, session.date);
+    assert_eq!(t.circuit, session.circuit);
+}

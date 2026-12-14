@@ -30,6 +30,8 @@ sent to a server.
 | [`trackday/aim-5hz.csv`](trackday/aim-5hz.csv) | AiM CSV | A Race Studio export: `"Format","AiM CSV File"` rows on top, `"Beacon Markers"` (lap ends, seconds from the start), then the samples with a units row. |
 | [`trackday/transponder-laps.csv`](trackday/transponder-laps.csv) | Lap list | Lap times without GPS, as a transponder system prints them, with 4 sectors and top speed. Pasting the table in **Paste lap times instead** works too. |
 | [`trackday/kneedown-session.json`](trackday/kneedown-session.json) | Kneedown session | One session exported by the app (**Export**), with a filled logbook: tyre pressures, setup clicks, feeling, notes. |
+| [`trackday/kneedown-report.pdf`](trackday/kneedown-report.pdf) | Kneedown PDF report | The session report as the app saves it: the session rides along as an attachment (`kneedown-session.json`), so dropping the PDF brings it back whole, map and logbook included. |
+| [`trackday/kneedown-report-older.pdf`](trackday/kneedown-report-older.pdf) | Kneedown PDF report, older | A report without attachment, as saved before: rider, circuit, date and laps are read from the page; no map. |
 | [`trackday/kneedown-backup.json`](trackday/kneedown-backup.json) | Kneedown backup | A full backup (**My profile, Export my whole logbook**) with a profile and two sessions. |
 
 Notes:
@@ -38,6 +40,9 @@ Notes:
   empty: fill it in before dropping to keep all sessions under one circuit.
 - The files without a circuit name in them (GPX, NMEA, VBO, CSV) are all on
   the same layout, so **Records on this circuit** compares them and gives medals.
+- `kneedown-session.json` and `kneedown-report.pdf` hold the same session
+  (same id): dropping one after the other replaces it rather than adding a
+  copy.
 - `kneedown-backup.json` has **no device key** (`key_seed`): restoring it
   (**My profile, Restore a backup**) only adds its sessions and keeps your own identity.
   A real backup carries the key: keep it private.

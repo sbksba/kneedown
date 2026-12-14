@@ -9,6 +9,7 @@ use motogp_core::{
     fmt_lap,
     logbook::Logbook,
     replay::EQUAL_SPLITS,
+    report::ReadReport,
     track::Track,
     trackday::{StoredSession, TdError, analyse, parse},
 };
@@ -100,6 +101,21 @@ fn ingest(
     circuit: &str,
     i: I18n,
 ) -> Result<Vec<StoredSession>, String> {
+    // Our own session report: the attached session, or the lap table of
+    // reports made before the attachment.
+    if text.starts_with("%PDF") {
+        return match motogp_core::report::read_report(text) {
+            Some(ReadReport::Attached(s)) => Ok(vec![s]),
+            Some(ReadReport::Table(mut s)) => {
+                s.id = new_id();
+                if !rider.trim().is_empty() && s.rider.is_empty() {
+                    s.rider = rider.trim().to_string();
+                }
+                Ok(vec![s])
+            }
+            None => Err(format!("{name}: {}", i.t("td.err.pdf"))),
+        };
+    }
     // Our own files: a backup, one session or a list.
     if name.ends_with(".json")
         && let Ok(b) = motogp_core::profile::Backup::parse(text)
