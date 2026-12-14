@@ -808,6 +808,7 @@ mod tests {
             length_m: Some(80.0),
             notes: String::new(),
             logbook: None,
+            utc_hours: None,
         };
         let last = serde_json::to_string(&motogp_core::pit::PitUpdate {
             rider: "Me".into(),

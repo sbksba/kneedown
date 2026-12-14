@@ -14,6 +14,20 @@ use crate::{
 
 const PROFILE_KEY: &str = "kneedown.profile.v1";
 const SEED_KEY: &str = "kneedown.key.v1";
+const WEATHER_KEY: &str = "kneedown.weather.auto";
+
+/// Fetch the weather of a session by itself (on unless turned off).
+pub(crate) fn weather_auto() -> bool {
+    storage()
+        .and_then(|s| s.get_item(WEATHER_KEY).ok().flatten())
+        .is_none_or(|v| v != "off")
+}
+
+fn set_weather_auto(on: bool) {
+    if let Some(s) = storage() {
+        let _ = s.set_item(WEATHER_KEY, if on { "on" } else { "off" });
+    }
+}
 
 fn storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok().flatten()
@@ -179,6 +193,10 @@ pub fn ProfileCard(
                 {move || i.t("prof.key")}" "
                 <code>{move || { let k = profile.get().public_key; if k.is_empty() { "–".to_string() } else { fingerprint(&k) } }}</code>
             </p>
+            <label class="label inline" title=move || i.t("wx.auto_hint")>
+                <input type="checkbox" prop:checked=weather_auto() on:change=move |e| set_weather_auto(event_target_checked(&e))/>
+                {move || i.t("wx.auto")}
+            </label>
             <div class="live-actions">
                 <button class="ghost" on:click=move |_| export_backup()>{move || i.t("prof.export")}</button>
                 <button class="ghost" on:click=move |_| { if let Some(input) = file_ref.get() { input.click(); } }>{move || i.t("prof.restore")}</button>

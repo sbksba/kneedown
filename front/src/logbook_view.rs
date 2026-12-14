@@ -1,10 +1,11 @@
 //! The session logbook on screen: tyres, pressures, setup and feeling,
 //! saved with the session on this device.
 
-use leptos::prelude::*;
+use leptos::{prelude::*, task::spawn_local};
 use motogp_core::{
     logbook::{Logbook, last_logbook, sessions_on_set},
     trackday::StoredSession,
+    weather::{DAYTIME_UTC, Weather, compass, from_open_meteo, request_url, sky},
 };
 
 use crate::i18n::{I18n, use_i18n};
@@ -20,6 +21,49 @@ fn show<T: ToString>(v: Option<T>) -> String {
 
 fn ordinal(i: I18n, n: u32) -> String {
     i.tf("lb.nth_session", &[("n", n.to_string())])
+}
+
+/// One line for the weather: "14 °C (12–16) · wind 18 km/h W, gusts 32 ·
+/// rain 0.0 mm · cloudy".
+pub(crate) fn weather_line(i: I18n, w: &Weather) -> String {
+    let mut parts = Vec::new();
+    if let Some(t) = w.air_c {
+        let range = match (w.air_min_c, w.air_max_c) {
+            (Some(a), Some(b)) if (b - a) >= 1.0 => format!(" ({a:.0}–{b:.0})"),
+            _ => String::new(),
+        };
+        parts.push(format!("{t:.0} °C{range}"));
+    }
+    if let Some(v) = w.wind_kmh {
+        let from = w
+            .wind_from_deg
+            .map(|d| format!(" {}", i.t(&format!("wx.dir.{}", compass(d)))))
+            .unwrap_or_default();
+        let gust = w
+            .gust_kmh
+            .map(|g| i.tf("wx.gusts", &[("v", format!("{g:.0}"))]))
+            .unwrap_or_default();
+        parts.push(i.tf(
+            "wx.wind",
+            &[("v", format!("{v:.0}")), ("from", from), ("gust", gust)],
+        ));
+    }
+    if let Some(r) = w.rain_mm {
+        parts.push(i.tf("wx.rain", &[("v", format!("{r:.1}"))]));
+    }
+    // the sky, unless it only repeats the rain already given
+    if let Some(c) = w.code {
+        let s = sky(c);
+        if !(matches!(s, "rain" | "drizzle") && w.rain_mm.is_some_and(|r| r > 0.0)) {
+            parts.push(i.t(&format!("wx.sky.{s}")));
+        }
+    }
+    parts.join(" · ")
+}
+
+/// Where the session was ridden: the finish line, else the trace.
+fn position(s: &StoredSession) -> Option<(f64, f64)> {
+    s.finish.or_else(|| s.layout.first().copied())
 }
 
 /// The logbook as `(label, value)` lines, for the PDF report.
@@ -83,6 +127,12 @@ pub(crate) fn logbook_lines(i: I18n, lb: &Logbook, on_set: Option<u32>) -> Vec<(
     if !s.final_drive.trim().is_empty() {
         out.push((i.t("lb.final_drive"), s.final_drive.trim().to_string()));
     }
+    if let Some(w) = &lb.weather {
+        out.push((
+            i.t("wx.title"),
+            format!("{} ({})", weather_line(i, w), i.t("wx.credit")),
+        ));
+    }
     if let Some(f) = lb.feeling {
         out.push((i.t("lb.feeling"), format!("{f}/5")));
     }
@@ -127,6 +177,52 @@ pub fn LogbookCard(
         })
     };
 
+    // weather: fetched once by itself when allowed, or on demand
+    let (wx_state, set_wx_state) = signal(None::<Result<(), String>>);
+    let place = position(&session);
+    let date = session.date.clone();
+    let hours = session.utc_hours.unwrap_or(DAYTIME_UTC);
+    let url = place
+        .zip(date.clone())
+        .and_then(|((lon, lat), d)| request_url(lon, lat, &d, &crate::trackday_live_view::today()));
+    let fetch_url = url.clone();
+    let fetch = move || {
+        let Some(url) = fetch_url.clone() else { return };
+        set_wx_state.set(Some(Ok(())));
+        spawn_local(async move {
+            let res = match gloo_net::http::Request::get(&url).send().await {
+                Ok(r) if r.ok() => r.text().await.map_err(|e| e.to_string()),
+                Ok(r) => Err(format!("HTTP {}", r.status())),
+                Err(e) => Err(e.to_string()),
+            }
+            .and_then(|text| from_open_meteo(&text, hours));
+            match res {
+                Ok(w) => {
+                    save(&|l| l.weather = Some(w.clone()));
+                    set_wx_state.set(None);
+                }
+                Err(e) => set_wx_state.set(Some(Err(i.tf("wx.error", &[("e", e)])))),
+            }
+        });
+    };
+    if url.is_some()
+        && lb.with_untracked(|l| l.weather.is_none())
+        && crate::profile_view::weather_auto()
+    {
+        fetch();
+    }
+    let why_not = if place.is_none() {
+        Some("wx.no_gps")
+    } else if date.is_none() {
+        Some("wx.no_date")
+    } else if url.is_none() {
+        Some("wx.future")
+    } else {
+        None
+    };
+    let has_url = url.is_some();
+    let hours_known = session.utc_hours.is_some();
+
     // one text field bound to a part of the logbook
     macro_rules! field {
         ($label:expr, $class:expr, $mode:expr, $get:expr, $set:expr) => {
@@ -152,6 +248,22 @@ pub fn LogbookCard(
                     })}
                 </div>
             </div>
+
+            <h3 class="label">{move || i.t("wx.title")}</h3>
+            <div class="weather-line">
+                <span>{move || lb.with(|l| l.weather.as_ref().map(|w| weather_line(i, w))).unwrap_or_else(|| why_not.map(|k| i.t(k)).unwrap_or_else(|| i.t("wx.none")))}</span>
+                {has_url.then(|| view! {
+                    <button class="ghost" disabled=move || matches!(wx_state.get(), Some(Ok(())))
+                        on:click=move |_| fetch()>
+                        {move || if matches!(wx_state.get(), Some(Ok(()))) { i.t("wx.loading") } else if lb.with(|l| l.weather.is_some()) { i.t("wx.refresh") } else { i.t("wx.fetch") }}
+                    </button>
+                })}
+            </div>
+            {move || match wx_state.get() { Some(Err(e)) => Some(view! { <p class="error">{e}</p> }), _ => None }}
+            <p class="hint small">
+                {move || if hours_known { i.t("wx.hours_session") } else { i.t("wx.hours_day") }}" "
+                <a href="https://open-meteo.com/" target="_blank" rel="noopener">{move || i.t("wx.credit")}</a>
+            </p>
 
             <h3 class="label">{move || i.t("lb.tyres")}</h3>
             <div class="grid-2">

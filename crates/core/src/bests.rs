@@ -182,6 +182,7 @@ mod tests {
             length_m: None,
             notes: String::new(),
             logbook: None,
+            utc_hours: None,
         }
     }
 

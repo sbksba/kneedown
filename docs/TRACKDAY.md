@@ -30,6 +30,20 @@ pit sharing and the PDF report):
   out from fully closed), fork height and final drive.
 - **Feeling** from 1 to 5, and free notes.
 
+**Weather.** The logbook also shows the weather of the session: air
+temperature (mean, low and high), wind and its direction, strongest gust, rain
+and the sky, from [Open-Meteo](https://open-meteo.com/) (data under CC BY 4.0).
+It covers the hours you were out when the file has a clock time (GPX, NMEA,
+live timing), else the day from 8:00 to 18:00 UTC. It needs a GPS session (for
+the position) and its date, and works for any day from 2022 onwards.
+
+It is fetched **by the browser**, once per session, as soon as the session is
+opened; *My profile* has a box to turn that off, and the logbook keeps a button
+to fetch it by hand. Only the circuit's position, rounded to about 1 km, and the
+date are sent. Open-Meteo's free API is for non-commercial use: a commercial
+deployment of Kneedown needs an Open-Meteo subscription or a self-hosted
+Open-Meteo. The code is `motogp_core::weather`.
+
 **Copy last time** fills the logbook from the latest earlier session that has
 one, on the same circuit first; hot pressures, feeling and notes are left
 empty, since they belong to the new session. The code is
