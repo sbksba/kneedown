@@ -8,7 +8,7 @@ use motogp_core::{fmt_lap, pit::PitUpdate, trackday_live::LiveState};
 use wasm_bindgen::{JsCast, closure::Closure};
 use wasm_bindgen_futures::spawn_local;
 
-use motogp_core::pit::{Board, BoardOpened};
+use motogp_core::pit::{Board, BoardOpened, DayBoard, LeaderRow, by_progress, group_rows};
 
 use crate::{
     MapTools,
@@ -135,10 +135,18 @@ fn every(ms: i32, f: impl Fn() + 'static) {
 pub fn BoardStart() -> impl IntoView {
     let i = use_i18n();
     let (name, set_name) = signal(String::new());
+    let (groups, set_groups) = signal(i.t("board.groups_default"));
     let (err, set_err) = signal(None::<String>);
     let create = move || {
         set_err.set(None);
-        let body = serde_json::json!({ "name": name.get_untracked() }).to_string();
+        let groups: Vec<String> = groups
+            .get_untracked()
+            .split([',', ';'])
+            .map(|g| g.trim().to_string())
+            .filter(|g| !g.is_empty())
+            .collect();
+        let body =
+            serde_json::json!({ "name": name.get_untracked(), "groups": groups }).to_string();
         spawn_local(async move {
             let res = match gloo_net::http::Request::post(&crate::api("/api/board"))
                 .header("content-type", "application/json")
@@ -168,11 +176,16 @@ pub fn BoardStart() -> impl IntoView {
         <section class="card">
             <div class="card-head"><h2>{move || i.t("board.title")}</h2></div>
             <p class="hint">{move || i.t("board.intro")}</p>
+            <p class="hint small">{move || i.t("board.groups_hint")}</p>
             <form class="pit-add" on:submit=move |ev| { ev.prevent_default(); create(); }>
                 <label class="field">
                     <span>{move || i.t("board.name")}</span>
                     <input type="text" maxlength="80" prop:value=name on:input=move |ev| set_name.set(event_target_value(&ev))
                         placeholder=move || i.t("board.name_ph")/>
+                </label>
+                <label class="field">
+                    <span>{move || i.t("board.groups")}</span>
+                    <input type="text" maxlength="160" prop:value=groups on:input=move |ev| set_groups.set(event_target_value(&ev))/>
                 </label>
                 <button class="primary" type="submit">{move || i.t("board.create")}</button>
             </form>
@@ -308,14 +321,122 @@ pub fn BoardView(
             {move || info.get().filter(|b| !b.riders.is_empty()).map(|b| view! {
                 <ul class="board-riders">
                     {b.riders.into_iter().map(|r| view! {
-                        <li>{r.number.map(|n| format!("#{n} ")).unwrap_or_default()}{r.name}</li>
+                        <li>{r.number.map(|n| format!("#{n} ")).unwrap_or_default()}{r.name}{r.group.map(|g| view! { <span class="muted">{format!(" · {g}")}</span> })}</li>
                     }).collect_view()}
                 </ul>
             })}
         </section>
+        <DayLeaderboard board=board.clone()/>
         {move || rooms.with(Vec::is_empty).then(|| view! { <p class="hint">{move || i.t("board.empty")}</p> })}
         <PitGrid rooms=rooms on_remove=Callback::new(remove) removable=Signal::derive(move || owner)
             map_view=map_view set_map_view=set_map_view/>
+    }
+}
+
+/// The day's leaderboard on the pits' screen, per level group, with the
+/// best progressions, so beginners get a podium too.
+#[component]
+fn DayLeaderboard(board: String) -> impl IntoView {
+    let i = use_i18n();
+    let (day, set_day) = signal(None::<DayBoard>);
+    let node = NodeRef::<leptos::html::Section>::new();
+    every(5000, move || {
+        let id = board.clone();
+        spawn_local(async move {
+            if let Ok(r) =
+                gloo_net::http::Request::get(&crate::api(&format!("/api/board/{id}/day")))
+                    .send()
+                    .await
+                && r.ok()
+                && let Ok(d) = r.json::<DayBoard>().await
+                && day.get_untracked().as_ref() != Some(&d)
+            {
+                set_day.set(Some(d));
+            }
+        });
+    });
+    let full = move || {
+        if let Some(el) = node.get() {
+            let el: &web_sys::Element = &el;
+            let _ = el.request_fullscreen();
+        }
+    };
+    let gap = |a: u32, b: u32| {
+        if a == b {
+            String::new()
+        } else {
+            format!("+{:.3}", (a - b) as f64 / 1000.0)
+        }
+    };
+    let table = move |rows: Vec<LeaderRow>| {
+        let best = rows.first().map(|r| r.best_ms).unwrap_or(0);
+        view! {
+            <table class="laps-table day-table">
+                <thead><tr>
+                    <th>"#"</th><th>{move || i.t("day.rider")}</th><th class="num">{move || i.t("day.best")}</th>
+                    <th class="num">{move || i.t("day.gap")}</th><th class="num">{move || i.t("day.laps")}</th>
+                </tr></thead>
+                <tbody>
+                    {rows.into_iter().enumerate().map(|(k, r)| view! {
+                        <tr class:best=k == 0>
+                            <td>{k + 1}</td>
+                            <td>{r.number.map(|n| view! { <span class="muted">{format!("#{n} ")}</span> })}{r.name.clone()}</td>
+                            <td class="num">{fmt_lap(Some(r.best_ms))}</td>
+                            <td class="num muted">{gap(r.best_ms, best)}</td>
+                            <td class="num">{r.laps}</td>
+                        </tr>
+                    }).collect_view()}
+                </tbody>
+            </table>
+        }
+    };
+    view! {
+        <section class="card day-board" node_ref=node>
+            <div class="card-head">
+                <h2>{move || i.t("day.title")}</h2>
+                <button class="ghost" on:click=move |_| full()>{move || i.t("day.fullscreen")}</button>
+            </div>
+            {move || {
+                let Some(d) = day.get() else { return view! { <p class="hint">{move || i.t("day.loading")}</p> }.into_any() };
+                if d.rows.is_empty() {
+                    return view! { <p class="hint">{move || i.t("day.empty")}</p> }.into_any();
+                }
+                // the board's groups in order, then riders without one
+                let mut groups: Vec<Option<String>> = d.groups.iter().cloned().map(Some).collect();
+                if d.rows.iter().any(|r| r.group.is_none()) {
+                    groups.push(None);
+                }
+                view! {
+                    <div class="day-groups">
+                        {groups.into_iter().filter_map(|g| {
+                            let rows: Vec<LeaderRow> = group_rows(&d.rows, g.as_deref()).into_iter().cloned().collect();
+                            if rows.is_empty() {
+                                return None;
+                            }
+                            let refs: Vec<&LeaderRow> = rows.iter().collect();
+                            let prog: Vec<(String, u32)> = by_progress(&refs).into_iter().take(3)
+                                .map(|r| (r.name.clone(), r.progress_ms.unwrap_or(0))).collect();
+                            let title = g.clone();
+                            Some(view! {
+                                <div class="day-group">
+                                    <h3 class="label">{move || title.clone().unwrap_or_else(|| i.t("day.no_group"))}</h3>
+                                    {table(rows)}
+                                    {(!prog.is_empty()).then(|| view! {
+                                        <p class="label day-prog-title">{move || i.t("day.progress")}</p>
+                                        <ol class="day-prog">
+                                            {prog.into_iter().map(|(n, p)| view! {
+                                                <li>{n}" "<b>{format!("−{:.3} s", p as f64 / 1000.0)}</b></li>
+                                            }).collect_view()}
+                                        </ol>
+                                    })}
+                                </div>
+                            })
+                        }).collect_view()}
+                    </div>
+                }.into_any()
+            }}
+            <p class="hint small">{move || i.t("day.note")}</p>
+        </section>
     }
 }
 
@@ -347,6 +468,17 @@ pub fn JoinPage(
     let (name, set_name) = signal(me.name);
     let (number, set_number) = signal(me.number.map(|n| n.to_string()).unwrap_or_default());
     let (circuit, set_circuit) = signal(String::new());
+    let (group, set_group) = signal(
+        storage()
+            .and_then(|s| s.get_item(GROUP_KEY).ok().flatten())
+            .unwrap_or_default(),
+    );
+    let groups = move || info.with(|b| b.as_ref().map(|b| b.groups.clone()).unwrap_or_default());
+    // with groups, one must be chosen
+    let group_ok = move || {
+        let g = groups();
+        g.is_empty() || g.contains(&group.get())
+    };
     let (consent, set_consent) = signal(false);
     let (joined, set_joined) = signal(false);
     let (saved, set_saved) = signal(load_all());
@@ -360,7 +492,7 @@ pub fn JoinPage(
             {move || missing.get().then(|| view! { <p class="hint warn">{move || i.t("board.missing")}</p> })}
             {move || (!joined.get()).then(|| view! {
                 <p class="hint">{move || i.t("join.intro")}</p>
-                <form on:submit=move |ev| { ev.prevent_default(); if consent.get_untracked() && !name.get_untracked().trim().is_empty() { remember_me(&name.get_untracked(), &number.get_untracked()); set_joined.set(true) } }>
+                <form on:submit=move |ev| { ev.prevent_default(); if consent.get_untracked() && !name.get_untracked().trim().is_empty() && group_ok() { remember_me(&name.get_untracked(), &number.get_untracked()); if let Some(s) = storage() { let _ = s.set_item(GROUP_KEY, &group.get_untracked()); } set_joined.set(true) } }>
                     <div class="grid-2">
                         <label class="field"><span>{move || i.t("td.name")}</span>
                             <input type="text" required maxlength="40" prop:value=name on:input=move |ev| set_name.set(event_target_value(&ev))/></label>
@@ -369,25 +501,39 @@ pub fn JoinPage(
                         <label class="field"><span>{move || i.t("td.circuit")}</span>
                             <input type="text" maxlength="60" prop:value=circuit on:input=move |ev| set_circuit.set(event_target_value(&ev))
                                 placeholder=move || i.t("td.circuit_ph")/></label>
+                        {move || (!groups().is_empty()).then(|| view! {
+                            <label class="field"><span>{move || i.t("join.group")}</span>
+                                <select required on:change=move |ev| set_group.set(event_target_value(&ev))>
+                                    <option value="" selected=move || !groups().contains(&group.get_untracked())>{move || i.t("join.group_pick")}</option>
+                                    {groups().into_iter().map(|g| { let v = g.clone(); view! {
+                                        <option value=v.clone() selected=move || group.get_untracked() == v>{g}</option>
+                                    }}).collect_view()}
+                                </select>
+                            </label>
+                        })}
                     </div>
                     <label class="label inline consent">
                         <input type="checkbox" prop:checked=consent on:change=move |ev| set_consent.set(event_target_checked(&ev))/>
                         {move || i.t("join.consent")}
                     </label>
-                    <button class="primary" type="submit" disabled=move || !consent.get() || name.get().trim().is_empty()>{move || i.t("join.go")}</button>
+                    <button class="primary" type="submit" disabled=move || !consent.get() || name.get().trim().is_empty() || !group_ok()>{move || i.t("join.go")}</button>
                 </form>
             })}
         </section>
         {move || joined.get().then(|| {
             let n = number.get_untracked().trim().parse::<u32>().ok();
+            let g = Some(group.get_untracked()).filter(|g| !g.is_empty());
             view! {
                 <LiveTrackDay saved=saved rider=name circuit=circuit map_view=map_view set_map_view=set_map_view
                     on_save=move |s| { let _ = keep_session(s, i); set_saved.set(load_all()); }
-                    board=(board.get_value(), n)/>
+                    board=(board.get_value(), n, g)/>
             }
         })}
     }
 }
+
+/// The level group chosen last, offered first next time.
+const GROUP_KEY: &str = "kneedown.board.group";
 
 /// A first join fills the profile, so the next board knows the rider.
 fn remember_me(name: &str, number: &str) {
