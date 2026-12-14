@@ -15,6 +15,7 @@ PORT=8000
 TUNNEL=cloudflare
 PUBLIC_URL=""
 IMAGE="${KNEEDOWN_IMAGE:-ghcr.io/sbksba/kneedown:latest}"
+LOCAL_IMAGE=localhost/motogp-stints:latest
 NAME=kneedown-trackside
 VOLUME=kneedown-data
 
@@ -60,6 +61,24 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+# Something already answers on the port (often `compose up`): say so now.
+if curl --noproxy "*" -fsS -m 2 "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; then
+	echo "Port $PORT is already in use (another Kneedown? stop it with 'podman compose down', or use --port 8001)." >&2
+	exit 1
+fi
+
+# The published image, else the one built from this checkout by compose.
+if ! "$ENGINE" image exists "$IMAGE" 2>/dev/null && ! "$ENGINE" pull -q "$IMAGE" >/dev/null 2>&1; then
+	if "$ENGINE" image exists "$LOCAL_IMAGE" 2>/dev/null || "$ENGINE" image inspect "$LOCAL_IMAGE" >/dev/null 2>&1; then
+		echo "Cannot pull $IMAGE (private package or no release yet): using the local build $LOCAL_IMAGE." >&2
+		IMAGE="$LOCAL_IMAGE"
+	else
+		echo "Cannot pull $IMAGE and there is no local build. Build one from this folder with:" >&2
+		echo "  $ENGINE build -t $LOCAL_IMAGE .        (then run this script again)" >&2
+		exit 1
+	fi
+fi
+
 case "$TUNNEL" in
 cloudflare)
 	command -v cloudflared >/dev/null || {
@@ -99,12 +118,12 @@ esac
 	"$IMAGE" >/dev/null
 
 for _ in $(seq 1 60); do
-	curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break
+	curl --noproxy "*" -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break
 	"$ENGINE" container inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null | grep -q true || {
 		echo "The container stopped:" >&2; "$ENGINE" logs "$NAME" >&2; exit 1; }
 	sleep 0.5
 done
-curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null || { echo "Kneedown did not answer on port $PORT." >&2; exit 1; }
+curl --noproxy "*" -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null || { echo "Kneedown did not answer on port $PORT." >&2; exit 1; }
 
 LOCAL="http://localhost:$PORT/?board=new"
 cat <<MSG
