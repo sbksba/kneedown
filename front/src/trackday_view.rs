@@ -4,7 +4,9 @@
 
 use leptos::{prelude::*, task::spawn_local};
 use motogp_core::{
-    Lap, fmt_lap,
+    Lap,
+    bests::{CircuitBests, Medal, circuit_bests},
+    fmt_lap,
     replay::EQUAL_SPLITS,
     track::Track,
     trackday::{StoredSession, TdError, analyse, parse},
@@ -271,15 +273,17 @@ pub fn TrackDayPage(
                 </div>
                 <div class="session-list">
                     {move || {
-                        let mut v = sessions.get();
+                        let all = sessions.get();
+                        let mut v = all.clone();
                         v.reverse();
                         v.into_iter().map(|s| {
                             let id = s.id.clone();
+                            let holds_record = circuit_bests(&all, &s, ME).record().is_some_and(|r| r.session_id == s.id);
                             let best = s.laps.iter().filter(|l| !l.is_pit).filter_map(|l| l.lap_time_ms).min();
                             let on = { let id = id.clone(); move || current.get().as_deref() == Some(id.as_str()) };
                             view! {
                                 <button class="session-chip" class:on=on on:click=move |_| set_current.set(Some(id.clone()))>
-                                    <span class="chip-title">{s.circuit.clone()}</span>
+                                    <span class="chip-title">{s.circuit.clone()}{holds_record.then(|| view! { <span class="medal m1" title=move || i.t("pb.chip")>"1"</span> })}</span>
                                     <span class="label">{[s.date.clone().unwrap_or_default(), i.tf("td.laps_n", &[("n", s.laps.len().to_string())]), i.tf("td.best_x", &[("t", fmt_lap(best))])].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ")}</span>
                                 </button>
                             }
@@ -289,13 +293,15 @@ pub fn TrackDayPage(
             </section>
         })}
 
-        {move || session.get().map(|s| view! { <SessionView s=s map_view=map_view set_map_view=set_map_view on_delete=move |id| delete(id)/> })}
+        {move || session.get().map(|s| view! { <SessionView s=s all=sessions.get_untracked() map_view=map_view set_map_view=set_map_view on_delete=move |id| delete(id)/> })}
     }
 }
 
 #[component]
 fn SessionView(
     s: StoredSession,
+    /// Every session on the device, for the circuit's records.
+    all: Vec<StoredSession>,
     map_view: ReadSignal<MapView>,
     set_map_view: WriteSignal<MapView>,
     #[prop(into)] on_delete: Callback<String>,
@@ -331,6 +337,8 @@ fn SessionView(
     let id = s.id.clone();
     let export = s.clone();
     let report = s.clone();
+    let pb = circuit_bests(&all, &s, ME);
+    let sid = s.id.clone();
     let chart_laps: Vec<Lap> = laps.iter().filter(|l| !l.is_pit).cloned().collect();
     let riders: std::collections::BTreeSet<u32> = laps.iter().map(|l| l.rider_number).collect();
     let chart_sel: Vec<u32> = riders.into_iter().take(3).collect();
@@ -356,6 +364,8 @@ fn SessionView(
                 <div class="value">{format!("{}", laps.len())}<small>{s.length_m.map(|m| format!("· {:.2} km", m / 1000.0)).unwrap_or_default()}</small></div>
             </div>
         </section>
+
+        <Records pb=pb.clone() session_id=sid.clone() session_best=best/>
 
         {track.map(|t| view! {
             <section class="card">
@@ -395,12 +405,13 @@ fn SessionView(
                             <tr class:best=is_best class:pit=l.is_pit>
                                 <td>{l.lap_number}{(riders_label(&laps, l)).map(|n| view! { <span class="muted">{format!(" {n}")}</span> })}</td>
                                 <td class="muted">{l.run_number.map(|r| r.to_string()).unwrap_or_default()}{l.is_pit.then(|| i.t("td.slow"))}</td>
-                                <td class="num">{fmt_lap(t)}</td>
+                                <td class="num">{fmt_lap(t)}{medal(i, pb.lap_medal(&sid, l.lap_number))}</td>
                                 <td class="num muted">{delta}</td>
                                 {has_sectors.then(|| (0..4).map(|k| {
                                     let v = sectors[k];
                                     let purple = v.is_some() && v == bests[k];
-                                    view! { <td class="num" class:sector-best=purple>{v.map(|x| format!("{:.3}", x as f64 / 1000.0)).unwrap_or("–".into())}</td> }
+                                    let m = pb.sector_medal(&sid, l.lap_number, k);
+                                    view! { <td class="num" class:sector-best=purple>{v.map(|x| format!("{:.3}", x as f64 / 1000.0)).unwrap_or("–".into())}{medal(i, m)}</td> }
                                 }).collect_view())}
                                 <td class="num">{l.top_speed_kmh.map(|v| format!("{v:.0}")).unwrap_or_default()}</td>
                             </tr>
@@ -421,6 +432,68 @@ fn SessionView(
                 }).collect_view()}
             </div>
             <LapChart laps=chart_laps.clone() selected=chart_sel.clone()/>
+        </section>
+    }
+}
+
+/// Gold, silver or bronze: among the three fastest ever ridden here. An
+/// empty slot otherwise, so the times stay aligned.
+fn medal(i: I18n, m: Option<Medal>) -> impl IntoView {
+    match m {
+        Some(m) => {
+            let title = i.t(&format!("pb.medal{m}"));
+            view! { <span class=format!("medal m{m}") title=title.clone() aria-label=title>{m}</span> }.into_any()
+        }
+        None => view! { <span class="medal none" aria-hidden="true"></span> }.into_any(),
+    }
+}
+
+/// The rider's records on this session's circuit.
+#[component]
+fn Records(pb: CircuitBests, session_id: String, session_best: Option<u32>) -> impl IntoView {
+    let i = use_i18n();
+    let record = pb.record().cloned();
+    let ideal = pb.ideal_ms();
+    let medals = pb.medals_in(&session_id);
+    let (sessions, laps) = (pb.sessions, pb.laps);
+    let gap = |a: u32, b: u32| format!("+{:.3}", a.saturating_sub(b) as f64 / 1000.0);
+    let rec_here = record.as_ref().is_some_and(|r| r.session_id == session_id);
+    let rec_when = record.as_ref().and_then(|r| r.date.clone());
+    let rec_ms = record.as_ref().map(|r| r.ms);
+    view! {
+        <section class="card records">
+            <div class="card-head">
+                <h2>{move || i.t("pb.title")}</h2>
+                <span class="label">{move || i.tf("pb.count", &[("s", sessions.to_string()), ("l", laps.to_string())])}</span>
+            </div>
+            <div class="stats">
+                <div class="stat">
+                    <div class="label">{move || i.t("pb.record")}</div>
+                    <div class="value">{fmt_lap(rec_ms)}</div>
+                    <div class="who">{move || if rec_here { i.t("pb.record_here") } else { rec_when.clone().map(|d| i.tf("pb.record_on", &[("d", d)])).unwrap_or_default() }}</div>
+                </div>
+                <div class="stat">
+                    <div class="label">{move || i.t("pb.ideal")}</div>
+                    <div class="value">{fmt_lap(ideal)}</div>
+                    <div class="who">{move || match (ideal, rec_ms) { (Some(x), Some(r)) if r > x => i.tf("td.to_find", &[("s", format!("{:.3}", (r - x) as f64 / 1000.0))]), _ => i.t("pb.ideal_sub") }}</div>
+                </div>
+                <div class="stat">
+                    <div class="label">{move || i.t("pb.this")}</div>
+                    <div class="value">{fmt_lap(session_best)}</div>
+                    <div class="who">{move || match (session_best, rec_ms) {
+                        (Some(b), Some(r)) if rec_here || b <= r => i.t("pb.is_record"),
+                        (Some(b), Some(r)) => i.tf("pb.gap", &[("g", gap(b, r))]),
+                        _ => String::new(),
+                    }}</div>
+                </div>
+                <div class="stat">
+                    <div class="label">{move || i.t("pb.medals")}</div>
+                    <div class="value medals">
+                        {(0..3).map(|k| view! { <span class="medal-count"><span class=format!("medal m{}", k + 1)>{k + 1}</span>{medals[k]}</span> }).collect_view()}
+                    </div>
+                    <div class="who">{move || i.t("pb.medals_sub")}</div>
+                </div>
+            </div>
         </section>
     }
 }

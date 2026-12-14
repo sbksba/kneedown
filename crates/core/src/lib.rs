@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod bests;
 pub mod live;
 pub mod pit;
 pub mod profile;
