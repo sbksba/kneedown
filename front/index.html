@@ -28,13 +28,8 @@
         if (t === "neon" || t === "carbon" || t === "swiss") document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
     </script>
-    <!-- The service worker is for the browser and the installed PWA only; a
-         native shell (Tauri) serves the app itself. -->
-    <script>
-      if ("serviceWorker" in navigator && !window.__TAURI_INTERNALS__ && location.protocol !== "file:") {
-        addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
-      }
-    </script>
+    <!-- The service worker is registered by the app (front/src/main.rs), with
+         the build's version in its address. -->
   </head>
   <body></body>
 </html>

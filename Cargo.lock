@@ -1475,7 +1475,7 @@ dependencies = [
 
 [[package]]
 name = "motogp-api"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1496,7 +1496,7 @@ dependencies = [
 
 [[package]]
 name = "motogp-core"
-version = "0.1.0"
+version = "0.4.0"
 dependencies = [
  "ed25519-dalek",
  "serde",
@@ -1505,7 +1505,7 @@ dependencies = [
 
 [[package]]
 name = "motogp-front"
-version = "0.1.0"
+version = "0.4.0"
 dependencies = [
  "console_error_panic_hook",
  "gloo-net 0.8.0",
@@ -1523,7 +1523,7 @@ dependencies = [
 
 [[package]]
 name = "motogp-ingest"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1540,7 +1540,7 @@ dependencies = [
 
 [[package]]
 name = "motogp-store"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "csv",

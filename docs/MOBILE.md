@@ -20,7 +20,7 @@ A service worker (`front/sw.js`) keeps the app and the last data you looked at:
 - **MotoGP analysis**: the seasons, sessions, laps and circuits already opened, as last seen.
 - **Not offline**: live MotoGP timing, sharing with the pits, pit boards and imports, which need the server. They are never cached.
 
-Pages always try the network first, so a new version is used as soon as the server is reachable; the app's files are then refreshed in the background.
+Pages always try the network first, so a new version is used as soon as the server is reachable; the app's files are then refreshed in the background. Each release has its own cache (`kneedown-<version>`, the version being the one of the root `Cargo.toml`): the first visit after an update installs the new worker and drops the old cache. The version shows at the bottom of every page.
 
 ## Limits of a web app, and why Tauri later
 

@@ -25,6 +25,11 @@ use trackday_view::TrackDayPage;
 /// Product name, shown in the header and the tab title. Change it here only.
 pub const APP_NAME: &str = "Kneedown";
 
+/// Version of this build: `[workspace.package] version` of the root
+/// Cargo.toml, the one place a release changes it. Shown in the footer and
+/// names the service worker's cache.
+pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+
 /// Riders on the chart at once: the first three palette slots stay
 /// distinguishable for colour-blind readers.
 const MAX_RIDERS: usize = 3;
@@ -489,7 +494,7 @@ fn App() -> impl IntoView {
                 </table>
             </section>
             </div>
-            <footer>{move || format!("{APP_NAME} · {}", i.t("footer"))}</footer>
+            <footer>{move || format!("{APP_NAME} {APP_VERSION} · {}", i.t("footer"))}</footer>
         </main>
     }
 }
@@ -618,8 +623,39 @@ fn Logo() -> impl IntoView {
     }
 }
 
+/// Installs the service worker for the browser and the installed PWA (a
+/// native shell serves the app itself). The version in its address names
+/// its cache: a new release replaces the worker and drops the old cache.
+fn register_service_worker() {
+    use wasm_bindgen::JsCast;
+    let Some(w) = web_sys::window() else { return };
+    if js_sys::Reflect::has(&w, &"__TAURI_INTERNALS__".into()).unwrap_or(false)
+        || w.location().protocol().ok().as_deref() == Some("file:")
+    {
+        return;
+    }
+    let Ok(sw) = js_sys::Reflect::get(&w.navigator(), &"serviceWorker".into()) else {
+        return;
+    };
+    let Some(register) = js_sys::Reflect::get(&sw, &"register".into())
+        .ok()
+        .and_then(|f| f.dyn_into::<js_sys::Function>().ok())
+    else {
+        return;
+    };
+    let url = format!("/sw.js?v={APP_VERSION}");
+    if let Ok(p) = register.call1(&sw, &url.into())
+        && let Ok(p) = p.dyn_into::<js_sys::Promise>()
+    {
+        wasm_bindgen_futures::spawn_local(async move {
+            let _ = wasm_bindgen_futures::JsFuture::from(p).await;
+        });
+    }
+}
+
 fn main() {
     console_error_panic_hook::set_once();
 
     leptos::mount::mount_to_body(App);
+    register_service_worker();
 }

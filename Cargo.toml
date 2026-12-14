@@ -3,6 +3,9 @@ resolver = "3"
 members = ["crates/core", "crates/store", "crates/ingest", "crates/api", "front"]
 
 [workspace.package]
+# The one version of Kneedown: every crate, the front (footer, service
+# worker cache) and the API (/api/health) read it. Bump it here only.
+version = "0.4.0"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 

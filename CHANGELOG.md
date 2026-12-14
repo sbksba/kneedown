@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
 - **Session report as a PDF**, made in the browser: the phone offers it when a live session stops (also after joining a pit board), each rider on the pits' screen has a PDF button, and saved track-day sessions can be exported too. Summary, ideal lap, circuit map and every lap with sectors. See [docs/TRACKDAY.md](docs/TRACKDAY.md#session-report-as-a-pdf).
@@ -19,6 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **One version for the whole app**: `[workspace.package] version` in the root `Cargo.toml` is read by every crate, the API (`/api/config`), the front (shown at the bottom of every page) and the service worker, whose cache is now named after the version, so an update drops the old cache.
 - *My track day*: sessions can be deleted from the list (one at a time, or all), in two clicks each.
 - Every text field shows an example ("e.g. 2.1", "e.g. SC1 #2"…) in the four languages, the bike, event name and notes fields included.
 
@@ -72,7 +75,8 @@ First public version.
 - **Showcase site** in `site/`, published to GitHub Pages.
 - Documentation: deployment, import formats, live protocol, track day.
 
-[Unreleased]: ../../compare/v0.3.0...HEAD
+[Unreleased]: ../../compare/v0.4.0...HEAD
+[0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0
 [0.2.0]: ../../compare/v0.1.0...v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0
