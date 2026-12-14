@@ -98,6 +98,21 @@ For a club, a track-day organiser or a riding school, the laptop in the pits ope
 - A rider who stops leaves the board when their room ends (30 minutes after a save). A board lasts 12 hours at most and holds up to 40 riders.
 - **API.** `POST /api/board` (`{name}`) returns `{board, key}`; `GET /api/board/{board}` returns its name and riders; the phone opens a pit room as above, then `POST /api/board/{board}/join` with `{room, key, name, number}` (the room's own key proves the phone owns it); `DELETE /api/board/{board}/riders/{room}` with header `x-board-key` removes a rider, and `DELETE /api/board/{board}` with the same header closes the board (riders' own rooms end as usual). Like rooms, boards live in memory only and follow `PIT_SHARE`.
 
+### Session report as a PDF
+
+When a live session stops, the phone offers **Save as PDF**: the rider keeps a
+copy of the session on the phone (Downloads or Files), with or without a pit
+board. On the pits' screen, every rider tile has a **PDF** button that saves the
+laps received so far, or the saved session once the rider has stopped. Saved
+sessions in *My track day* have the same button.
+
+The report holds the rider, circuit, date, lap count, best lap, ideal lap (sum of
+the best sectors), the circuit drawn from the best lap's GPS trace, and every lap
+with its four sectors and top speed (best lap and best sectors highlighted, slow
+or pit laps greyed). It is written in the browser by `motogp_core::report`
+(plain PDF 1.4, standard Helvetica fonts, no dependency): nothing is sent to a
+server. Text outside Latin-1 is shown as `?`.
+
 ### Other live sources, checked in December 2026
 
 | Source | Status |

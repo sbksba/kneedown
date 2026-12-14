@@ -437,6 +437,19 @@ pub fn PitWall(
     }
 }
 
+/// The rider's report as a PDF on this laptop: the saved session when the
+/// rider has stopped, else the laps received so far.
+fn rider_pdf(i: crate::i18n::I18n, u: Option<PitUpdate>, map: Option<MapShape>) {
+    let Some(u) = u else { return };
+    if let Some(s) = &u.session {
+        crate::pdf::save_session_report(i, s);
+        return;
+    }
+    let layout = map.map(|(l, _)| l).unwrap_or_default();
+    let date = crate::trackday_live_view::today();
+    crate::pdf::save_report(i, &u.rider, &u.circuit, Some(&date), &u.laps, &layout);
+}
+
 /// After this long without an update, the data is shown as stale.
 const STALE_MS: f64 = 5_000.0;
 
@@ -617,7 +630,12 @@ pub fn PitView(
                 <div class="pit-map">
                     <div class="card-head">
                         <span class="label">{move || i.tf("tdl.laps_done", &[("n", update.get().map(|u| u.laps.len()).unwrap_or(0).to_string())])}</span>
-                        <div class="map-tools"><MapTools map_view=map_view set_map_view=set_map_view/></div>
+                        <div class="map-tools">
+                            <button class="ghost" title=move || i.t("pdf.rider_hint")
+                                disabled=move || update.with(|u| u.as_ref().is_none_or(|u| u.laps.is_empty()))
+                                on:click=move |_| rider_pdf(i, update.get_untracked(), map.get_untracked())>{move || i.t("pdf.button")}</button>
+                            <MapTools map_view=map_view set_map_view=set_map_view/>
+                        </div>
                     </div>
                     <LiveMap map=map status=status_view map_view=map_view/>
                 </div>

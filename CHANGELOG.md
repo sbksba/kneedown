@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Session report as a PDF**, made in the browser: the phone offers it when a live session stops (also after joining a pit board), each rider on the pits' screen has a PDF button, and saved track-day sessions can be exported too. Summary, ideal lap, circuit map and every lap with sectors. See [docs/TRACKDAY.md](docs/TRACKDAY.md#session-report-as-a-pdf).
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

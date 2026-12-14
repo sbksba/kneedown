@@ -9,6 +9,7 @@ mod i18n;
 mod import_view;
 use i18n::{LangPicker, provide_i18n, use_i18n};
 mod live_view;
+mod pdf;
 mod pit_view;
 mod theme;
 use import_view::ImportPage;

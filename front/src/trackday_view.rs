@@ -9,7 +9,6 @@ use motogp_core::{
     track::Track,
     trackday::{StoredSession, TdError, analyse, parse},
 };
-use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 
 use crate::{
@@ -60,24 +59,7 @@ pub(crate) fn new_id() -> String {
 }
 
 fn download(name: &str, text: &str) {
-    let parts = js_sys::Array::of1(&wasm_bindgen::JsValue::from_str(text));
-    let opts = web_sys::BlobPropertyBag::new();
-    opts.set_type("application/json");
-    let Ok(blob) = web_sys::Blob::new_with_str_sequence_and_options(&parts, &opts) else {
-        return;
-    };
-    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else {
-        return;
-    };
-    if let Some(doc) = web_sys::window().and_then(|w| w.document())
-        && let Ok(a) = doc.create_element("a")
-    {
-        let a: web_sys::HtmlAnchorElement = a.unchecked_into();
-        a.set_href(&url);
-        a.set_download(name);
-        a.click();
-    }
-    let _ = web_sys::Url::revoke_object_url(&url);
+    crate::pdf::download_bytes(name, "application/json", text.as_bytes());
 }
 
 pub(crate) async fn read(file: web_sys::File, i: I18n) -> Result<(String, String), String> {
@@ -344,6 +326,7 @@ fn SessionView(
     let (armed, set_armed) = signal(false);
     let id = s.id.clone();
     let export = s.clone();
+    let report = s.clone();
     let chart_laps: Vec<Lap> = laps.iter().filter(|l| !l.is_pit).cloned().collect();
     let riders: std::collections::BTreeSet<u32> = laps.iter().map(|l| l.rider_number).collect();
     let chart_sel: Vec<u32> = riders.into_iter().take(3).collect();
@@ -385,6 +368,7 @@ fn SessionView(
                 <h2>{move || i.t("td.laps")}</h2>
                 <div class="map-tools">
                     <button class="ghost" on:click=move |_| download(&format!("kneedown-{}.json", export.circuit.replace(' ', "-").to_lowercase()), &serde_json::to_string_pretty(&export).unwrap_or_default())>"Export"</button>
+                    <button class="ghost" on:click=move |_| crate::pdf::save_session_report(i, &report)>{move || i.t("pdf.save")}</button>
                     <button class="ghost danger" class:armed=armed
                         on:click=move |_| if armed.get_untracked() { on_delete.run(id.clone()) } else { set_armed.set(true) }>
                         {move || if armed.get() { i.t("td.delete_confirm") } else { i.t("td.delete") }}
