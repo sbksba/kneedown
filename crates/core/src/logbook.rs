@@ -48,6 +48,9 @@ pub struct Logbook {
     /// How it felt, 1 (bad) to 5 (great).
     pub feeling: Option<u8>,
     pub notes: String,
+    /// Weather of the session, fetched for the circuit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weather: Option<crate::weather::Weather>,
 }
 
 impl Logbook {
@@ -127,6 +130,7 @@ pub fn last_logbook(sessions: &[StoredSession], of: &StoredSession) -> Option<Lo
     l.tyres.rear_hot_bar = None;
     l.feeling = None;
     l.notes.clear();
+    l.weather = None;
     Some(l)
 }
 
@@ -148,6 +152,7 @@ mod tests {
             finish: None,
             length_m: None,
             notes: String::new(),
+            utc_hours: None,
             logbook: set.map(|s| Logbook {
                 tyres: TyreLog {
                     set: s.into(),

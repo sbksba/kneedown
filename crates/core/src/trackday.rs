@@ -644,6 +644,10 @@ pub struct StoredSession {
     /// Tyres, setup and feeling, written by the rider.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logbook: Option<crate::logbook::Logbook>,
+    /// Hours of the day the rider was out, UTC (`13.5` = 13:30), when the
+    /// file's clock is absolute (GPX, NMEA, live).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub utc_hours: Option<(f32, f32)>,
 }
 
 impl StoredSession {
@@ -666,6 +670,7 @@ impl StoredSession {
             length_m,
             notes: String::new(),
             logbook: None,
+            utc_hours: td.utc_hours,
         }
     }
 
@@ -698,6 +703,8 @@ pub struct TrackDay {
     /// Finish line position `(lon, lat)`.
     pub finish: Option<(f64, f64)>,
     pub warnings: Vec<String>,
+    /// First and last fix as hours of the day, UTC.
+    pub utc_hours: Option<(f32, f32)>,
 }
 
 #[derive(Clone, Copy)]
@@ -808,11 +815,24 @@ fn local(fixes: &[Fix]) -> Vec<P> {
     pts
 }
 
+/// Hours of the day of the first and last fix, for files whose clock is
+/// UTC (GPX and NMEA times, the browser's clock when live).
+fn utc_hours(p: &Parsed) -> Option<(f32, f32)> {
+    if !matches!(p.format, "GPX" | "NMEA" | "LIVE") {
+        return None;
+    }
+    let (a, b) = (p.fixes.first()?.t, p.fixes.last()?.t);
+    let start = (a.rem_euclid(86_400.0) / 3600.0) as f32;
+    let end = (start + ((b - a) / 3600.0) as f32).min(24.0);
+    Some((start, end))
+}
+
 /// Turns a parsed file into laps for one rider.
 pub fn analyse(p: &Parsed, rider_number: u32, rider_name: &str) -> Result<TrackDay, TdError> {
     let mut out = TrackDay {
         format: p.format,
         date: p.date.clone(),
+        utc_hours: utc_hours(p),
         ..Default::default()
     };
     if p.fixes.is_empty() {
@@ -1108,6 +1128,9 @@ pub(crate) mod tests {
         assert_eq!(p.fixes.len(), fixes.len());
         let td = analyse(&p, 7, "Me").unwrap();
         assert!(td.laps.len() >= 2);
+        // the session's hours, UTC, for the weather
+        let (a, b) = td.utc_hours.unwrap();
+        assert!((9.0..10.0).contains(&a) && b > a && b < 10.5, "{a} {b}");
     }
 
     #[test]
