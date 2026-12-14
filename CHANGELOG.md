@@ -13,16 +13,18 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Session logbook**: tyre set, cold and hot pressures, tyre warmers, sessions per set with a warning past the planned life, suspension clicks, fork height, final drive, feeling and notes; "copy last time"; printed in the PDF report. See [docs/TRACKDAY.md](docs/TRACKDAY.md#logbook-tyres-setup-and-feeling).
 - **Weather of each session**: air temperature, wind, gusts, rain and sky over the hours ridden, fetched by the browser from Open-Meteo for the circuit's position (rounded to about 1 km), shown in the logbook and the PDF; can be turned off in the profile. Session files now keep their hours (UTC) when the clock is known.
 - **Today's leaderboard on a pit board**, per level group chosen when joining, with the most improved riders of the day; every session of the day counts, even after the rider has stopped; full-screen view for the pits' TV. `GET /api/board/{board}/day`.
+- **Import examples**: [`examples/import/`](examples/import/README.md) holds one synthetic file per format the app reads (GPX, NMEA, VBO, GPS CSV, AiM CSV, lap list, Kneedown session and backup) and a live NDJSON feed, with how to import each. Made by `cargo run -p motogp-core --example make_import_examples`; a test checks they all open.
 - **Backup of the whole logbook**: one file with the profile, the key and every session, and a restore that merges sessions by id. See [docs/TRACKDAY.md](docs/TRACKDAY.md#profile-device-key-and-backup).
 
 ### Changed
 
 - *My track day*: sessions can be deleted from the list (one at a time, or all), in two clicks each.
-- Every text field shows an example ("e.g. 2.1", "e.g. SC1 #2"…) in the four languages.
+- Every text field shows an example ("e.g. 2.1", "e.g. SC1 #2"…) in the four languages, the bike, event name and notes fields included.
 
 ### Fixed
 
 - The pit screen now shows a rider as silent when the phone stops sending: the stream's 15-second repeat of the last update no longer counts as news.
+- *My track day*: AiM CSV exports are recognised from their `"Format","AiM CSV File"` row (the beacon markers then line up with the samples), and the date of AiM (`Saturday, June 14, 2026`) and VBOX (`File created on 14/06/2026`) files, and of GPS CSV files timed in Unix seconds, is read.
 - *My track day*: picking a file from the drop zone no longer raises a "closure invoked recursively" error (the file input's click bubbled back into the drop zone).
 
 ## [0.3.0] - 2026-12-13

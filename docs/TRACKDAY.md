@@ -39,7 +39,7 @@ pit sharing and the PDF report):
 temperature (mean, low and high), wind and its direction, strongest gust, rain
 and the sky, from [Open-Meteo](https://open-meteo.com/) (data under CC BY 4.0).
 It covers the hours you were out when the file has a clock time (GPX, NMEA,
-live timing), else the day from 8:00 to 18:00 UTC. It needs a GPS session (for
+GPS CSV with Unix timestamps, live timing), else the day from 8:00 to 18:00 UTC. It needs a GPS session (for
 the position) and its date, and works for any day from 2022 onwards.
 
 It is fetched **by the browser**, once per session, as soon as the session is
@@ -96,6 +96,9 @@ The format is detected from the content, so the file name does not matter.
 | RaceChrono, AiM Race Studio, RaceBox, other loggers | **CSV** with latitude/longitude columns | laps (the device's own laps when the file has a lap column or AiM beacon markers), sectors, top speed, map |
 | Raw GPS loggers | **NMEA** (`$GPRMC`/`$GNRMC` lines) | laps, sectors, top speed, map |
 | Transponder results (MYLAPS Speedhive and others), lap timers without GPS, hand-written lists | **lap list**: a CSV, or a table copied from a results page and pasted | lap times (plus sectors and speed when the table has them). No map. |
+
+One sample file per format, to try the app or compare with your own export:
+[examples/import/](../examples/import/README.md).
 
 The parsers were written from the published format descriptions and tested
 on generated files. Exports from real devices can differ. If one is refused,

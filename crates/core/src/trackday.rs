@@ -187,6 +187,26 @@ fn iso_time(s: &str) -> Option<(String, f64)> {
     ))
 }
 
+/// Seconds since 1970 between 2000 and 2100: a Unix timestamp, not a
+/// session clock.
+fn is_epoch(t: f64) -> bool {
+    (946_684_800.0..4_102_444_800.0).contains(&t)
+}
+
+/// Days since 1970 -> `YYYY-MM-DD`.
+fn civil_from_days(z: i64) -> String {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
 fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = y.div_euclid(400);
@@ -274,6 +294,12 @@ fn parse_vbo(text: &str) -> Result<Parsed, TdError> {
         if l.is_empty() {
             continue;
         }
+        if section.is_empty()
+            && p.date.is_none()
+            && let Some(rest) = l.to_ascii_lowercase().strip_prefix("file created on")
+        {
+            p.date = rest.split_whitespace().next().and_then(loose_date);
+        }
         match section.as_str() {
             "[header]" => header.push(l.to_ascii_lowercase()),
             "[column names]" => {
@@ -340,6 +366,35 @@ fn parse_vbo(text: &str) -> Result<Parsed, TdError> {
         }
     }
     need_fixes(p)
+}
+
+/// A date as loggers write it, to `YYYY-MM-DD`: `2026-06-14`,
+/// `14/06/2026` (day first, as VBOX and most European tools) or
+/// `Saturday, June 14, 2026` (AiM).
+fn loose_date(s: &str) -> Option<String> {
+    let s = s.trim().trim_matches('"');
+    let ymd = |y: u32, m: u32, d: u32| {
+        ((1990..2200).contains(&y) && (1..=12).contains(&m) && (1..=31).contains(&d))
+            .then(|| format!("{y:04}-{m:02}-{d:02}"))
+    };
+    let nums: Vec<u32> = s
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|x| !x.is_empty())
+        .filter_map(|x| x.parse().ok())
+        .collect();
+    const MONTHS: [&str; 12] = [
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    ];
+    let lower = s.to_ascii_lowercase();
+    let month = lower
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .find_map(|w| MONTHS.iter().position(|m| w.len() >= 3 && w.starts_with(m)));
+    match (month, nums.as_slice()) {
+        (Some(m), [d, y]) => ymd(*y, m as u32 + 1, *d),
+        (None, [y, m, d]) if *y > 31 => ymd(*y, *m, *d),
+        (None, [d, m, y]) if *y > 31 => ymd(*y, *m, *d),
+        _ => None,
+    }
 }
 
 fn need_fixes(p: Parsed) -> Result<Parsed, TdError> {
@@ -446,9 +501,11 @@ fn parse_gps_table(t: &Table) -> Option<Parsed> {
             || c == "lap number"
             || c == "lap_number"
     });
+    // AiM exports open with `"Format","AiM CSV File"`.
     let aim = t.rows.iter().take(hi).any(|r| {
-        r.first()
-            .is_some_and(|c| c.to_ascii_lowercase().contains("aim csv"))
+        r.iter()
+            .take(2)
+            .any(|c| c.to_ascii_lowercase().contains("aim csv"))
     });
     let mut p = Parsed {
         format: if aim { "AiM CSV" } else { "GPS CSV" },
@@ -462,7 +519,7 @@ fn parse_gps_table(t: &Table) -> Option<Parsed> {
             p.lap_marks = r.iter().skip(1).filter_map(|c| num(c)).collect();
         }
         if r.first().is_some_and(|c| c.eq_ignore_ascii_case("date")) {
-            p.date = r.get(1).cloned();
+            p.date = r.get(1).and_then(|d| loose_date(d));
         }
     }
     let mut last_lap: Option<f64> = None;
@@ -487,6 +544,13 @@ fn parse_gps_table(t: &Table) -> Option<Parsed> {
             lon: lo,
             speed_kmh: sp,
         });
+    }
+    // Unix timestamps (seconds) are UTC: they give the day too.
+    if p.date.is_none()
+        && let Some(f) = p.fixes.first()
+        && is_epoch(f.t)
+    {
+        p.date = Some(civil_from_days((f.t / 86_400.0).floor() as i64));
     }
     if aim && !p.lap_marks.is_empty() {
         // beacon markers are cumulative from the first sample
@@ -818,7 +882,8 @@ fn local(fixes: &[Fix]) -> Vec<P> {
 /// Hours of the day of the first and last fix, for files whose clock is
 /// UTC (GPX and NMEA times, the browser's clock when live).
 fn utc_hours(p: &Parsed) -> Option<(f32, f32)> {
-    if !matches!(p.format, "GPX" | "NMEA" | "LIVE") {
+    let epoch_csv = p.format == "GPS CSV" && p.fixes.first().is_some_and(|f| is_epoch(f.t));
+    if !(matches!(p.format, "GPX" | "NMEA" | "LIVE") || epoch_csv) {
         return None;
     }
     let (a, b) = (p.fixes.first()?.t, p.fixes.last()?.t);
@@ -1026,6 +1091,22 @@ pub(crate) fn number_runs(laps: &mut [Lap]) {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    #[test]
+    fn logger_dates_read_as_iso() {
+        assert_eq!(loose_date("2026-06-14").as_deref(), Some("2026-06-14"));
+        assert_eq!(loose_date("14/06/2026").as_deref(), Some("2026-06-14"));
+        assert_eq!(
+            loose_date("Saturday, June 14, 2026").as_deref(),
+            Some("2026-06-14")
+        );
+        assert_eq!(loose_date("\"14 jun 2026\"").as_deref(), Some("2026-06-14"));
+        assert_eq!(loose_date("10:12 AM"), None);
+        assert_eq!(loose_date(""), None);
+        assert_eq!(civil_from_days(0), "1970-01-01");
+        assert_eq!(civil_from_days(20_618), "2026-06-14");
+        assert_eq!(civil_from_days(days_from_civil(2024, 2, 29)), "2024-02-29");
+    }
 
     /// An oval with a straight, ridden at a varying speed, sampled at 10 Hz.
     pub(crate) fn synthetic_fixes(laps: usize) -> Vec<Fix> {
