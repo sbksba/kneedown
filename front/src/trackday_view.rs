@@ -7,6 +7,7 @@ use motogp_core::{
     Lap,
     bests::{CircuitBests, Medal, circuit_bests},
     fmt_lap,
+    logbook::Logbook,
     replay::EQUAL_SPLITS,
     track::Track,
     trackday::{StoredSession, TdError, analyse, parse},
@@ -16,6 +17,7 @@ use wasm_bindgen_futures::JsFuture;
 use crate::{
     LapChart, MapTools,
     i18n::{I18n, use_i18n},
+    logbook_view::LogbookCard,
     profile_view::ProfileCard,
     rider_colour,
     track_view::{MapView, SessionTrack, TrackReplay},
@@ -201,10 +203,21 @@ pub fn TrackDayPage(
         });
     };
 
+    // Follows the chosen session only: editing its logbook must not redraw it.
     let session = Memo::new(move |_| {
         let id = current.get()?;
-        sessions.get().into_iter().find(|s| s.id == id)
+        sessions.with_untracked(|v| v.iter().find(|s| s.id == id).cloned())
     });
+    let set_logbook = move |id: String, lb: Logbook| {
+        let mut all = sessions.get_untracked();
+        if let Some(s) = all.iter_mut().find(|s| s.id == id) {
+            s.logbook = (!lb.is_empty()).then_some(lb);
+        }
+        if let Err(e) = save_all(&all, i) {
+            set_message.set(Some(Err(e)));
+        }
+        set_sessions.set(all);
+    };
 
     let delete = move |id: String| {
         let mut all = sessions.get_untracked();
@@ -293,7 +306,7 @@ pub fn TrackDayPage(
             </section>
         })}
 
-        {move || session.get().map(|s| view! { <SessionView s=s all=sessions.get_untracked() map_view=map_view set_map_view=set_map_view on_delete=move |id| delete(id)/> })}
+        {move || session.get().map(|s| view! { <SessionView s=s all=sessions.get_untracked() map_view=map_view set_map_view=set_map_view on_delete=move |id| delete(id) on_logbook=move |(id, lb)| set_logbook(id, lb)/> })}
     }
 }
 
@@ -305,6 +318,7 @@ fn SessionView(
     map_view: ReadSignal<MapView>,
     set_map_view: WriteSignal<MapView>,
     #[prop(into)] on_delete: Callback<String>,
+    #[prop(into)] on_logbook: Callback<(String, Logbook)>,
 ) -> impl IntoView {
     let i = use_i18n();
     let laps = s.laps.clone();
@@ -336,7 +350,7 @@ fn SessionView(
     let (armed, set_armed) = signal(false);
     let id = s.id.clone();
     let export = s.clone();
-    let report = s.clone();
+    let report_id = s.id.clone();
     let pb = circuit_bests(&all, &s, ME);
     let sid = s.id.clone();
     let chart_laps: Vec<Lap> = laps.iter().filter(|l| !l.is_pit).cloned().collect();
@@ -366,6 +380,7 @@ fn SessionView(
         </section>
 
         <Records pb=pb.clone() session_id=sid.clone() session_best=best/>
+        <LogbookCard session=s.clone() all=all.clone() on_change={let sid = sid.clone(); move |lb| on_logbook.run((sid.clone(), lb))}/>
 
         {track.map(|t| view! {
             <section class="card">
@@ -382,7 +397,10 @@ fn SessionView(
                 <h2>{move || i.t("td.laps")}</h2>
                 <div class="map-tools">
                     <button class="ghost" on:click=move |_| download(&format!("kneedown-{}.json", export.circuit.replace(' ', "-").to_lowercase()), &serde_json::to_string_pretty(&export).unwrap_or_default())>"Export"</button>
-                    <button class="ghost" on:click=move |_| crate::pdf::save_session_report(i, &report)>{move || i.t("pdf.save")}</button>
+                    <button class="ghost" on:click=move |_| {
+                        // the logbook may have changed since this view was drawn
+                        if let Some(s) = load_all().into_iter().find(|x| x.id == report_id) { crate::pdf::save_session_report(i, &s) }
+                    }>{move || i.t("pdf.save")}</button>
                     <button class="ghost danger" class:armed=armed
                         on:click=move |_| if armed.get_untracked() { on_delete.run(id.clone()) } else { set_armed.set(true) }>
                         {move || if armed.get() { i.t("td.delete_confirm") } else { i.t("td.delete") }}

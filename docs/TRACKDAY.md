@@ -16,6 +16,25 @@ WebAssembly). Nothing is uploaded. Sessions are kept in the browser's local
 storage on your device. **Export** saves them to a `.json` file, which you can
 drop back in later or on another device. There are no accounts.
 
+### Logbook: tyres, setup and feeling
+
+Each session has a **Logbook**, saved with it on the device (and so in backups,
+pit sharing and the PDF report):
+
+- **Tyres**: name of the set ("SC1 #2"), front and rear pressures cold and hot
+  in bar, tyre warmers and their temperature, and the set's planned life in
+  sessions. Sessions with the same set name (case and punctuation ignored)
+  count as the same set: the logbook shows "session 3 on this set" and warns
+  past the planned life.
+- **Setup**: fork and shock preload, compression and rebound (clicks counted
+  out from fully closed), fork height and final drive.
+- **Feeling** from 1 to 5, and free notes.
+
+**Copy last time** fills the logbook from the latest earlier session that has
+one, on the same circuit first; hot pressures, feeling and notes are left
+empty, since they belong to the new session. The code is
+`motogp_core::logbook`.
+
 ### Records and medals per circuit
 
 Each session shows **Records on this circuit**, over every session kept on

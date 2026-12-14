@@ -3,6 +3,7 @@
 
 use motogp_core::{
     Lap,
+    logbook::sessions_on_set,
     report::{ReportInput, ReportLabels, session_pdf},
     trackday::StoredSession,
 };
@@ -51,6 +52,7 @@ fn labels(i: I18n) -> ReportLabels {
         time: i.t("pdf.time"),
         top: i.t("pdf.top"),
         pit: i.t("pdf.slow"),
+        logbook: i.t("lb.title"),
         footer: i.tf("pdf.footer", &[("app", crate::APP_NAME.to_string())]),
     }
 }
@@ -90,6 +92,7 @@ pub(crate) fn save_report(
     date: Option<&str>,
     laps: &[Lap],
     layout: &[(f64, f64)],
+    logbook: &[(String, String)],
 ) {
     let pdf = session_pdf(
         &ReportInput {
@@ -98,6 +101,7 @@ pub(crate) fn save_report(
             date,
             laps,
             layout,
+            logbook,
         },
         &labels(i),
     );
@@ -105,6 +109,14 @@ pub(crate) fn save_report(
 }
 
 pub(crate) fn save_session_report(i: I18n, s: &StoredSession) {
+    let lines = s
+        .logbook
+        .as_ref()
+        .map(|lb| {
+            let on_set = sessions_on_set(&crate::trackday_view::load_all(), s);
+            crate::logbook_view::logbook_lines(i, lb, on_set)
+        })
+        .unwrap_or_default();
     save_report(
         i,
         &s.rider,
@@ -112,5 +124,6 @@ pub(crate) fn save_session_report(i: I18n, s: &StoredSession) {
         s.date.as_deref(),
         &s.laps,
         &s.layout,
+        &lines,
     );
 }

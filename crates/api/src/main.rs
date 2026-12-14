@@ -807,6 +807,7 @@ mod tests {
             finish: Some((7.0, 45.0)),
             length_m: Some(80.0),
             notes: String::new(),
+            logbook: None,
         };
         let last = serde_json::to_string(&motogp_core::pit::PitUpdate {
             rider: "Me".into(),

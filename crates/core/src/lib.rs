@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod bests;
 pub mod live;
+pub mod logbook;
 pub mod pit;
 pub mod profile;
 pub mod push;
