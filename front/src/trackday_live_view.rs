@@ -114,7 +114,7 @@ async fn wake_lock() -> Option<JsValue> {
         .ok()
 }
 
-fn today() -> String {
+pub(crate) fn today() -> String {
     let iso: String = js_sys::Date::new_0().to_iso_string().into();
     iso.chars().take(10).collect()
 }
@@ -175,6 +175,8 @@ pub fn LiveTrackDay(
     let (map, set_map) = signal(None::<MapShape>);
     let (laps, set_laps) = signal(Vec::<motogp_core::Lap>::new());
     let (error, set_error) = signal(None::<String>);
+    // The session just saved, offered as a PDF on this phone.
+    let (finished, set_finished) = signal(None::<StoredSession>);
     let (speed, set_speed) = signal(10.0f64);
     let replay_ref = NodeRef::<leptos::html::Input>::new();
     let share = StoredValue::new(None::<Share>);
@@ -329,6 +331,7 @@ pub fn LiveTrackDay(
         } else {
             me
         };
+        set_finished.set(None);
         run.set_value(Some(LiveRun::new(ME, &me, &saved.get_untracked())));
         set_status.set(run.with_value(|r| r.as_ref().map(LiveRun::status)));
         set_map.set(None);
@@ -456,6 +459,7 @@ pub fn LiveTrackDay(
                     .unwrap_or_else(|| i.t("td.default_name"));
                 let session = StoredSession::from_track_day(td, new_id(), c, me);
                 stop_share(Some(session.clone()));
+                set_finished.set(Some(session.clone()));
                 on_save.run(session);
                 set_status.set(None);
                 set_map.set(None);
@@ -504,6 +508,21 @@ pub fn LiveTrackDay(
                 <p class="hint small">{move || i.t("tdl.accuracy")}</p>
             })}
             {move || error.get().map(|e| view! { <pre class="error">{e}</pre> })}
+            {move || finished.get().filter(|_| running.get().is_none()).map(|f| {
+                let laps = f.laps.len();
+                let best = fmt_lap(f.laps.iter().filter(|l| !l.is_pit && !l.is_cancelled).filter_map(|l| l.lap_time_ms).min());
+                let joined = board.with_value(Option::is_some);
+                view! {
+                    <div class="session-done">
+                        <p><strong>{move || i.t("pdf.done")}</strong>" "{move || i.tf("pdf.done_detail", &[("n", laps.to_string()), ("best", best.clone())])}</p>
+                        {joined.then(|| view! { <p class="hint small">{move || i.t("pdf.done_board")}</p> })}
+                        <div class="live-actions">
+                            <button class="primary" on:click={let f = f.clone(); move |_| crate::pdf::save_session_report(i, &f)}>{move || i.t("pdf.save")}</button>
+                            <button class="ghost" on:click=move |_| set_finished.set(None)>{move || i.t("pdf.dismiss")}</button>
+                        </div>
+                    </div>
+                }
+            })}
             {move || running.get().map(|src| view! {
                 <div class="live-state label">{move || status.get().map(|s| match s.state {
                     LiveState::WaitingForGps => i.t("tdl.waiting"),
