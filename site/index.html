@@ -44,6 +44,7 @@
 <main id="top">
   <!-- HERO -->
   <section class="hero hero-c">
+    <a class="chg" href="https://github.com/sbksba/kneedown/releases/tag/v0.4.0" target="_blank" rel="noopener"><span class="mono">v0.4.0</span> <span data-i18n="rel.text">Logbook and records. Read the release notes</span> <span class="chev" aria-hidden="true">›</span></a>
     <h1 data-i18n="hero.title">Where did the tenth go?</h1>
     <p class="lede" data-i18n="hero.lede">Every MotoGP session, lap by lap: front and rear tyres, drop-off per lap, and four sectors painted in the fastest rider's colour. Then the same tools for your own track days.</p>
     <div class="cta">
@@ -139,10 +140,11 @@
     </header>
     <div class="td">
       <div class="td-copy">
-        <div class="td-step glass reveal"><span class="label" data-i18n="td.drop">Drop</span><p data-i18n="td.drop.text">GPX, VBO, NMEA or a GPS CSV from RaceChrono, AiM Race Studio, RaceBox, Harry's LapTimer. Or paste the lap table from your transponder results page.</p></div>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.drop">Drop</span><p data-i18n="td.drop.text">GPX, VBO, NMEA or a GPS CSV from RaceChrono, AiM Race Studio, RaceBox, Harry's LapTimer. Or paste the lap table from your transponder results page, or drop a Kneedown PDF report to get the session back. Sample files for every format are in the <a href="https://github.com/sbksba/kneedown/tree/main/examples/import">repository</a>.</p></div>
         <div class="td-step glass reveal"><span class="label" data-i18n="td.read">Read</span><p data-i18n="td.read.text">The finish line is found from your trace, at any pace, small kart tracks included. Laps, four sectors, ideal lap, top speed, and slow laps (traffic, red flag) set aside.</p></div>
         <div class="td-step glass reveal"><span class="label" data-i18n="td.replay">Replay</span><p data-i18n="td.replay.text">The map is your fastest lap's GPS trace, in 2D or isometric. Several riders' files on the same map.</p></div>
-        <p class="td-private reveal" data-i18n="td.private"><span class="dot-live"></span> Analysed in your browser, in Rust compiled to WebAssembly. Nothing is uploaded and there is no account: sessions stay on your device and export to a file.</p>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.log">Log</span><p data-i18n="td.log.text">Lap record, ideal lap and medals per circuit. Tyres, pressures, setup, feeling and the weather of each session, kept in your logbook and printed in the PDF report.</p></div>
+        <p class="td-private reveal" data-i18n="td.private"><span class="dot-live"></span> Analysed in your browser, in Rust compiled to WebAssembly. There is no account and your sessions are not uploaded: they stay on your device, and the whole logbook backs up to one file. Only the circuit's position, rounded to about 1 km, is sent to Open-Meteo for the weather, and you can turn that off.</p>
       </div>
       <div class="browser td-shot reveal">
         <div class="browser-bar"><i></i><i></i><i></i><span>My track day</span></div>
@@ -216,9 +218,11 @@
 
   <!-- RUN -->
   <section id="run" class="section run-cta reveal">
-    <h2 data-i18n="run.title">Up in one command, with demo data.</h2>
-    <div class="code"><button class="copy" type="button">Copy</button><pre><code>docker compose up -d --build
-# open http://localhost:8000</code></pre></div>
+    <h2 data-i18n="run.title">Up in one command, from the ready-made image.</h2>
+    <div class="code"><button class="copy" type="button">Copy</button><pre><code>podman run -d --name kneedown -p 8000:8000 \
+  -v kneedown-data:/data -e SEED_DEMO=true \
+  ghcr.io/sbksba/kneedown:0.4
+# same options with docker run, then open http://localhost:8000</code></pre></div>
     <div class="cta">
       <a class="btn btn-primary" href="engineers.html#run"><span data-i18n="run.guide">Full setup guide</span> <span class="chev" aria-hidden="true">›</span></a>
       <a class="btn btn-ghost js-repo" href="#run" target="_blank" rel="noopener">Source</a>

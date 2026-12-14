@@ -594,3 +594,24 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; }
 @media (max-width: 1100px) { .road { grid-template-columns: repeat(3, minmax(0, 1fr)); } .road-col:nth-child(3n+1) { border-left: 0; padding-left: 0; } .road-col:nth-child(n+4) { border-top: 1px solid var(--line); margin-top: 22px; } }
 @media (max-width: 760px) { .road { grid-template-columns: 1fr; } .road-col + .road-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 22px; } }
 .honest h3 { font-size: 1.05rem; margin: 22px 0 0; }
+.road-done { color: var(--green); }
+.hero-c .chg { text-decoration: none; }
+.hero-c .chg .mono { color: var(--text); }
+.hero-c .chg:hover { border-color: var(--line-2); color: var(--text); }
+
+/* Run: engine tabs and notes (engineers.html#run) */
+.run-pick { min-width: 0; display: grid; gap: 10px; }
+.run-pick .rtabs { margin: 0; justify-self: start; }
+.run-pick .rtabs button { min-height: 36px; padding: 0 14px; }
+.run-pick .code[hidden] { display: none; }
+.run-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 28px; border-top: 1px solid var(--line); }
+.run-notes > div { padding: 20px 20px 0 0; min-width: 0; }
+.run-notes > div + div { border-left: 1px solid var(--line); padding-left: 20px; }
+.run-notes h3 { font-size: 1rem; margin: 0 0 8px; }
+.run-notes p { margin: 0; color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+.run-notes code { font: .82rem var(--mono); color: var(--text); }
+@media (max-width: 1000px) { .run-notes { grid-template-columns: 1fr 1fr; } .run-notes > div:nth-child(3) { border-left: 0; padding-left: 0; } .run-notes > div:nth-child(n+3) { border-top: 1px solid var(--line); margin-top: 20px; } }
+@media (max-width: 640px) { .run-notes { grid-template-columns: 1fr; } .run-notes > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); margin-top: 20px; } }
+.run-pick > * { min-width: 0; }
+@media (max-width: 820px) { .step .run-pick { grid-column: 1 / -1; } }
+.run-cta > * { min-width: 0; max-width: 100%; }
