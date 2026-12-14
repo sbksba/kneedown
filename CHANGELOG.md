@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Weather of each session**: air temperature, wind, gusts, rain and sky over the hours ridden, fetched by the browser from Open-Meteo for the circuit's position (rounded to about 1 km), shown in the logbook and the PDF; can be turned off in the profile. Session files now keep their hours (UTC) when the clock is known.
 - **Today's leaderboard on a pit board**, per level group chosen when joining, with the most improved riders of the day; every session of the day counts, even after the rider has stopped; full-screen view for the pits' TV. `GET /api/board/{board}/day`.
 - **Import examples**: [`examples/import/`](examples/import/README.md) holds one synthetic file per format the app reads (GPX, NMEA, VBO, GPS CSV, AiM CSV, lap list, Kneedown session and backup) and a live NDJSON feed, with how to import each. Made by `cargo run -p motogp-core --example make_import_examples`; a test checks they all open.
+- **Kneedown PDF reports can be imported again**: the report carries the session as a JSON attachment, and dropping the PDF on *My track day* brings the session back whole (map, sectors, logbook). Reports saved without it are read from their lap table. See [docs/TRACKDAY.md](docs/TRACKDAY.md#session-report-as-a-pdf).
 - **Backup of the whole logbook**: one file with the profile, the key and every session, and a restore that merges sessions by id. See [docs/TRACKDAY.md](docs/TRACKDAY.md#profile-device-key-and-backup).
 
 ### Changed

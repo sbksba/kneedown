@@ -2,8 +2,17 @@
 //! trace, and the table of laps with sectors. Written by hand (PDF 1.4, the
 //! standard Helvetica fonts, no embedded font), so it runs in the browser
 //! without any dependency: the phone and the pits' laptop make it locally.
+//!
+//! The session itself rides along as a JSON attachment
+//! (`kneedown-session.json`), so the app can read its own report back
+//! exactly: [`read_report`]. Reports made before that are read from the
+//! lap table on the page.
 
-use crate::{Lap, fmt_lap};
+use crate::trackday::StoredSession;
+use crate::{Lap, fmt_lap, parse_time_ms};
+
+/// Name of the attached session file inside the PDF.
+pub const ATTACHMENT: &str = "kneedown-session.json";
 
 /// Texts of the report, in the reader's language.
 #[derive(Debug, Clone)]
@@ -54,6 +63,8 @@ pub struct ReportInput<'a> {
     /// The session logbook, already written out: `(label, value)` lines
     /// under the lap table. Empty prints nothing.
     pub logbook: &'a [(String, String)],
+    /// The session, attached as JSON so the report can be imported again.
+    pub session: Option<&'a StoredSession>,
 }
 
 const W: f64 = 595.0; // A4, points
@@ -336,16 +347,24 @@ pub fn session_pdf(input: &ReportInput, l: &ReportLabels) -> Vec<u8> {
         page.text(M, 24.0, 8.0, false, &l.footer);
         page.text_right(W - M, 24.0, 8.0, &format!("{}/{}", i + 1, n));
     }
-    write_pdf(&pages)
+    let attachment = input.session.and_then(|s| serde_json::to_string(s).ok());
+    write_pdf(&pages, attachment.as_deref())
 }
 
-/// Objects: 1 catalog, 2 pages, 3-4 fonts, then (page, content) pairs.
-fn write_pdf(pages: &[Page]) -> Vec<u8> {
+/// Objects: 1 catalog, 2 pages, 3-4 fonts, then (page, content) pairs, then
+/// the attached session (embedded file, file spec) when there is one.
+fn write_pdf(pages: &[Page], attachment: Option<&str>) -> Vec<u8> {
     let mut objs: Vec<String> = Vec::new();
     let kids: Vec<String> = (0..pages.len())
         .map(|i| format!("{} 0 R", 5 + 2 * i))
         .collect();
-    objs.push("<< /Type /Catalog /Pages 2 0 R >>".into());
+    let spec = 6 + 2 * pages.len();
+    objs.push(match attachment {
+        Some(_) => format!(
+            "<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [({ATTACHMENT}) {spec} 0 R] >> >> /PageMode /UseAttachments >>"
+        ),
+        None => "<< /Type /Catalog /Pages 2 0 R >>".into(),
+    });
     objs.push(format!(
         "<< /Type /Pages /Kids [{}] /Count {} >>",
         kids.join(" "),
@@ -369,6 +388,16 @@ fn write_pdf(pages: &[Page]) -> Vec<u8> {
             page.0
         ));
     }
+    if let Some(json) = attachment {
+        objs.push(format!(
+            "<< /Type /EmbeddedFile /Subtype /application#2Fjson /Length {} >>\nstream\n{json}\nendstream",
+            json.len()
+        ));
+        objs.push(format!(
+            "<< /Type /Filespec /F ({ATTACHMENT}) /UF ({ATTACHMENT}) /EF << /F {} 0 R >> /Desc (Kneedown session, to import the report again) >>",
+            spec - 1
+        ));
+    }
     let mut out = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n".to_vec();
     let mut offsets = Vec::new();
     for (i, o) in objs.iter().enumerate() {
@@ -388,6 +417,185 @@ fn write_pdf(pages: &[Page]) -> Vec<u8> {
         .as_bytes(),
     );
     out
+}
+
+// ------------------------------------------------------------------ reading
+
+/// What [`read_report`] found in a Kneedown PDF.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReadReport {
+    /// The attached session: everything, map and logbook included.
+    Attached(StoredSession),
+    /// An older report without attachment: rider, circuit, date and laps
+    /// read from the page; no map. `id` is empty.
+    Table(StoredSession),
+}
+
+/// Reads a report made by [`session_pdf`], given as text (a PDF read as
+/// UTF-8, binary bytes replaced: the parts written here are plain text).
+/// `None` when the file is not a Kneedown report or has no lap.
+pub fn read_report(text: &str) -> Option<ReadReport> {
+    if !text.starts_with("%PDF") {
+        return None;
+    }
+    if let Some(i) = text.find("/Type /EmbeddedFile /Subtype /application#2Fjson") {
+        // the JSON is plain UTF-8: its /Length in bytes still holds in the
+        // text (only the binary comment line on top was replaced)
+        let rest = &text[i..];
+        let len: usize = between_words(rest, "/Length ", " ")?.parse().ok()?;
+        let start = rest.find("stream\n")? + "stream\n".len();
+        if let Some(json) = rest.get(start..start + len)
+            && let Ok(s) = serde_json::from_str::<StoredSession>(json)
+        {
+            return Some(ReadReport::Attached(s));
+        }
+    }
+    read_table(text).map(ReadReport::Table)
+}
+
+fn between_words<'a>(s: &'a str, open: &str, close: &str) -> Option<&'a str> {
+    let i = s.find(open)? + open.len();
+    let j = s[i..].find(close)?;
+    Some(&s[i..i + j])
+}
+
+/// One `BT /F1 10 Tf x y Td (text) Tj ET` of a page.
+struct Run {
+    size: f64,
+    x: f64,
+    y: f64,
+    s: String,
+}
+
+/// Undoes [`text`]: `\(`, `\)`, `\\` and `\ddd` (WinAnsi, Latin-1 here).
+fn unescape(s: &str) -> String {
+    let mut out = String::new();
+    let mut it = s.chars().peekable();
+    while let Some(c) = it.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match it.peek() {
+            Some(d) if d.is_digit(8) => {
+                let mut v = 0u32;
+                for _ in 0..3 {
+                    match it.peek().and_then(|d| d.to_digit(8)) {
+                        Some(d) => {
+                            v = v * 8 + d;
+                            it.next();
+                        }
+                        None => break,
+                    }
+                }
+                out.push(char::from_u32(v).unwrap_or('?'));
+            }
+            Some(_) => out.push(it.next().unwrap_or('?')),
+            None => {}
+        }
+    }
+    out
+}
+
+fn runs(page: &str) -> Vec<Run> {
+    let mut out = Vec::new();
+    for chunk in page.split("BT /").skip(1) {
+        let Some(body) = chunk.split(" Tj ET").next() else {
+            continue;
+        };
+        let Some((head, s)) = body.split_once(" (") else {
+            continue;
+        };
+        let w: Vec<&str> = head.split_whitespace().collect();
+        // F1 10 Tf 48.0 700.0 Td
+        if w.len() != 6 || w[2] != "Tf" || w[5] != "Td" {
+            continue;
+        }
+        let (Ok(size), Ok(x), Ok(y)) = (w[1].parse(), w[3].parse(), w[4].parse()) else {
+            continue;
+        };
+        out.push(Run {
+            size,
+            x,
+            y,
+            s: unescape(s.strip_suffix(')').unwrap_or(s)),
+        });
+    }
+    out
+}
+
+/// Reports without attachment: the summary values (13 pt, left column, in
+/// order rider, circuit, date) and the lap table (10 pt, fixed columns).
+fn read_table(text: &str) -> Option<StoredSession> {
+    let pages: Vec<Vec<Run>> = text
+        .split("endstream")
+        .map(runs)
+        .filter(|r| !r.is_empty())
+        .collect();
+    let near = |a: f64, b: f64| (a - b).abs() < 0.6;
+    let value = |s: &str| (s.trim() != "-").then(|| s.trim().to_string());
+    let summary: Vec<&Run> = pages
+        .first()?
+        .iter()
+        .filter(|r| near(r.size, 13.0) && near(r.x, M))
+        .collect();
+    let rider = summary
+        .first()
+        .and_then(|r| value(&r.s))
+        .unwrap_or_default();
+    let circuit = summary.get(1).and_then(|r| value(&r.s)).unwrap_or_default();
+    let date = summary.get(2).and_then(|r| value(&r.s));
+    let cols = [M + 140.0, M + 210.0, M + 280.0, M + 350.0];
+    let mut laps = Vec::new();
+    for page in &pages {
+        for first in page.iter().filter(|r| near(r.size, 10.0) && near(r.x, M)) {
+            let Ok(n) = first.s.trim().parse::<u32>() else {
+                continue;
+            };
+            let row: Vec<&Run> = page.iter().filter(|r| near(r.y, first.y)).collect();
+            let at = |x: f64| {
+                row.iter()
+                    .find(|r| near(r.size, 10.0) && near(r.x, x))
+                    .map(|r| r.s.trim())
+            };
+            let mut sectors = [None; 4];
+            for (k, x) in cols.iter().enumerate() {
+                sectors[k] = at(*x)
+                    .and_then(|v| v.parse::<f64>().ok())
+                    .map(|v| (v * 1000.0).round() as u32);
+            }
+            laps.push(Lap {
+                rider_number: 1,
+                rider_name: rider.clone(),
+                lap_number: n,
+                lap_time_ms: at(M + 50.0).and_then(parse_time_ms),
+                sectors_ms: sectors,
+                top_speed_kmh: at(M + 430.0).and_then(|v| v.parse().ok()),
+                // the "slow / pit" note, 8 pt at the end of the row
+                is_pit: row.iter().any(|r| near(r.size, 8.0)),
+                ..Default::default()
+            });
+        }
+    }
+    if laps.is_empty() {
+        return None;
+    }
+    Some(StoredSession {
+        version: StoredSession::VERSION,
+        id: String::new(),
+        circuit,
+        rider,
+        date,
+        source: "PDF".into(),
+        laps,
+        layout: Vec::new(),
+        splits: None,
+        finish: None,
+        length_m: None,
+        notes: String::new(),
+        logbook: None,
+        utc_hours: None,
+    })
 }
 
 #[cfg(test)]
@@ -432,6 +640,7 @@ mod tests {
                     laps: &l,
                     layout: &layout,
                     logbook: &[("Tyres".into(), "SC1 #2, 2.1 / 1.8 bar".into())],
+                    session: None,
                 },
                 &ReportLabels::default(),
             );
@@ -453,6 +662,78 @@ mod tests {
             assert!(s.contains("Zo\\351 \\(test\\)"));
             assert!(s.contains("(LOGBOOK)") && s.contains("SC1 #2"));
         }
+    }
+
+    fn session(laps: Vec<Lap>) -> StoredSession {
+        StoredSession {
+            version: StoredSession::VERSION,
+            id: "abc123".into(),
+            circuit: "Étang (côté nord)".into(),
+            rider: "Zoé".into(),
+            date: Some("2026-12-14".into()),
+            source: "GPX".into(),
+            laps,
+            layout: vec![(5.0, 45.0), (5.001, 45.0), (5.001, 45.001)],
+            splits: None,
+            finish: Some((5.0, 45.0)),
+            length_m: Some(320.0),
+            notes: "endstream (not really)".into(),
+            logbook: None,
+            utc_hours: Some((9.5, 10.25)),
+        }
+    }
+
+    fn pdf_of(s: &StoredSession, attach: bool) -> String {
+        let pdf = session_pdf(
+            &ReportInput {
+                rider: &s.rider,
+                circuit: &s.circuit,
+                date: s.date.as_deref(),
+                laps: &s.laps,
+                layout: &s.layout,
+                logbook: &[],
+                session: attach.then_some(s),
+            },
+            &ReportLabels::default(),
+        );
+        // as the browser reads a file as text
+        String::from_utf8_lossy(&pdf).into_owned()
+    }
+
+    #[test]
+    fn a_report_reads_back_its_attached_session() {
+        let s = session(laps(60));
+        let text = pdf_of(&s, true);
+        assert!(text.contains("/EmbeddedFiles"));
+        assert_eq!(read_report(&text), Some(ReadReport::Attached(s)));
+    }
+
+    #[test]
+    fn an_older_report_reads_back_from_its_lap_table() {
+        let s = session(laps(60)); // two pages
+        let Some(ReadReport::Table(t)) = read_report(&pdf_of(&s, false)) else {
+            panic!("not read");
+        };
+        assert_eq!(
+            (t.rider.as_str(), t.circuit.as_str()),
+            ("Zoé", "Étang (côté nord)")
+        );
+        assert_eq!(t.date.as_deref(), Some("2026-12-14"));
+        assert_eq!(t.laps.len(), 60);
+        for (a, b) in t.laps.iter().zip(&s.laps) {
+            assert_eq!(a.lap_number, b.lap_number);
+            assert_eq!(a.lap_time_ms, b.lap_time_ms);
+            assert_eq!(a.sectors_ms, b.sectors_ms);
+            assert_eq!(a.top_speed_kmh, b.top_speed_kmh);
+            assert_eq!(a.is_pit, b.is_pit, "lap {}", a.lap_number);
+        }
+        assert!(t.layout.is_empty() && t.id.is_empty());
+    }
+
+    #[test]
+    fn other_files_are_not_reports() {
+        assert_eq!(read_report("Lap,Time\n1,1:53.4"), None);
+        assert_eq!(read_report("%PDF-1.7\n1 0 obj << >> endobj"), None);
     }
 
     #[test]

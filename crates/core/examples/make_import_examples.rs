@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 
 use motogp_core::logbook::{Logbook, Setup, TyreLog};
 use motogp_core::profile::{Backup, RiderProfile};
+use motogp_core::report::{ReportInput, ReportLabels, session_pdf};
 use motogp_core::trackday::{StoredSession, analyse, parse};
 
 const R: f64 = 6_371_000.0;
@@ -588,6 +589,42 @@ fn main() {
         "kneedown-session.json",
         &(serde_json::to_string_pretty(&s1).unwrap() + "\n"),
     );
+    // the session report, as the app saves it (session attached), and as
+    // reports made before v0.4.0 were (lap table only)
+    let lines: Vec<(String, String)> = vec![
+        (
+            "Tyres".into(),
+            "Set A (example) · 2.1 / 1.6 bar cold".into(),
+        ),
+        ("Feeling".into(), "3/5".into()),
+        (
+            "Notes".into(),
+            s1.logbook
+                .as_ref()
+                .map(|l| l.notes.clone())
+                .unwrap_or_default(),
+        ),
+    ];
+    for (name, attach) in [
+        ("kneedown-report.pdf", true),
+        ("kneedown-report-older.pdf", false),
+    ] {
+        let pdf = session_pdf(
+            &ReportInput {
+                rider: &s1.rider,
+                circuit: &s1.circuit,
+                date: s1.date.as_deref(),
+                laps: &s1.laps,
+                layout: &s1.layout,
+                logbook: &lines,
+                session: attach.then_some(&s1),
+            },
+            &ReportLabels::default(),
+        );
+        std::fs::write(td.join(name), &pdf).expect("write example");
+        println!("{:>9} B  {}", pdf.len(), td.join(name).display());
+    }
+
     let backup = Backup::new(
         Some(format!("{DATE}T18:00:00Z")),
         Some(RiderProfile {

@@ -2,7 +2,6 @@
 //! `motogp_core::report`) and JSON exports. Nothing leaves the device.
 
 use motogp_core::{
-    Lap,
     logbook::sessions_on_set,
     report::{ReportInput, ReportLabels, session_pdf},
     trackday::StoredSession,
@@ -85,27 +84,26 @@ fn file_name(rider: &str, date: Option<&str>) -> String {
     name + ".pdf"
 }
 
-pub(crate) fn save_report(
-    i: I18n,
-    rider: &str,
-    circuit: &str,
-    date: Option<&str>,
-    laps: &[Lap],
-    layout: &[(f64, f64)],
-    logbook: &[(String, String)],
-) {
+/// Saves the report of `s`, with the session attached so that dropping the
+/// PDF on My track day brings it back.
+pub(crate) fn save_report(i: I18n, s: &StoredSession, logbook: &[(String, String)]) {
     let pdf = session_pdf(
         &ReportInput {
-            rider,
-            circuit,
-            date,
-            laps,
-            layout,
+            rider: &s.rider,
+            circuit: &s.circuit,
+            date: s.date.as_deref(),
+            laps: &s.laps,
+            layout: &s.layout,
             logbook,
+            session: Some(s),
         },
         &labels(i),
     );
-    download_bytes(&file_name(rider, date), "application/pdf", &pdf);
+    download_bytes(
+        &file_name(&s.rider, s.date.as_deref()),
+        "application/pdf",
+        &pdf,
+    );
 }
 
 pub(crate) fn save_session_report(i: I18n, s: &StoredSession) {
@@ -117,13 +115,5 @@ pub(crate) fn save_session_report(i: I18n, s: &StoredSession) {
             crate::logbook_view::logbook_lines(i, lb, on_set)
         })
         .unwrap_or_default();
-    save_report(
-        i,
-        &s.rider,
-        &s.circuit,
-        s.date.as_deref(),
-        &s.laps,
-        &s.layout,
-        &lines,
-    );
+    save_report(i, s, &lines);
 }

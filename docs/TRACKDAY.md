@@ -192,6 +192,13 @@ or pit laps greyed). It is written in the browser by `motogp_core::report`
 (plain PDF 1.4, standard Helvetica fonts, no dependency): nothing is sent to a
 server. Text outside Latin-1 is shown as `?`.
 
+**Reading a report back.** The PDF carries the session as an attachment
+(`kneedown-session.json`, visible in the attachments panel of most PDF
+readers). Drop the PDF on *My track day* and the session comes back exactly:
+map, sectors, logbook and all. Reports saved before this (v0.3.0 and earlier
+v0.4.0 builds) have no attachment: the app then reads the rider, circuit, date
+and lap table printed on the page, without the map.
+
 ### Other live sources, checked in December 2026
 
 | Source | Status |

@@ -3,5 +3,7 @@ front/dist/
 *.db
 *.db-*
 *.pdf
+# sample reports for the import examples
+!examples/import/**/*.pdf
 .DS_Store
 .env
