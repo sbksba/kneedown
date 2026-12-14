@@ -14,6 +14,7 @@ use wasm_bindgen_futures::JsFuture;
 use crate::{
     LapChart, MapTools,
     i18n::{I18n, use_i18n},
+    profile_view::ProfileCard,
     rider_colour,
     track_view::{MapView, SessionTrack, TrackReplay},
     trackday_live_view::LiveTrackDay,
@@ -33,7 +34,7 @@ pub(crate) fn load_all() -> Vec<StoredSession> {
         .unwrap_or_default()
 }
 
-fn save_all(v: &[StoredSession], i: I18n) -> Result<(), String> {
+pub(crate) fn save_all(v: &[StoredSession], i: I18n) -> Result<(), String> {
     let s = storage().ok_or_else(|| i.t("td.err.storage"))?;
     let json = serde_json::to_string(v).map_err(|e| e.to_string())?;
     s.set_item(STORE_KEY, &json).map_err(|_| i.t("td.err.full"))
@@ -95,14 +96,11 @@ fn ingest(
     circuit: &str,
     i: I18n,
 ) -> Result<Vec<StoredSession>, String> {
-    // Our own export: one session or a list.
-    if name.ends_with(".json") {
-        if let Ok(s) = serde_json::from_str::<StoredSession>(text) {
-            return Ok(vec![s]);
-        }
-        if let Ok(v) = serde_json::from_str::<Vec<StoredSession>>(text) {
-            return Ok(v);
-        }
+    // Our own files: a backup, one session or a list.
+    if name.ends_with(".json")
+        && let Ok(b) = motogp_core::profile::Backup::parse(text)
+    {
+        return Ok(b.sessions);
     }
     let parsed = parse(text).map_err(|e| format!("{name}: {}", td_error(i, &e)))?;
     let me = i.t("td.default_name");
@@ -152,7 +150,7 @@ pub fn TrackDayPage(
     let i = use_i18n();
     let (sessions, set_sessions) = signal(load_all());
     let (current, set_current) = signal(sessions.get_untracked().last().map(|s| s.id.clone()));
-    let (rider, set_rider) = signal(String::new());
+    let (rider, set_rider) = signal(crate::profile_view::load_profile().name);
     let (circuit, set_circuit) = signal(String::new());
     let (message, set_message) = signal(None::<Result<String, String>>);
     let (pasted, set_pasted) = signal(String::new());
@@ -215,6 +213,10 @@ pub fn TrackDayPage(
     };
 
     view! {
+        <ProfileCard set_sessions=set_sessions on_name=move |(old, new): (String, String)| {
+            // the name field follows the profile unless typed by hand
+            if rider.get_untracked().trim() == old.trim() { set_rider.set(new); }
+        }/>
         <section class="card trackday-intro">
             <div class="card-head">
                 <h2>{move || i.t("td.title")}</h2>
@@ -239,6 +241,8 @@ pub fn TrackDayPage(
                 <div class="drop-title">{move || i.t("td.drop")}</div>
                 <div class="label">{move || i.t("td.drop_sub")}</div>
                 <input type="file" multiple class="hidden" node_ref=file_ref
+                    // its click would bubble back into the drop zone's handler
+                    on:click=|e| e.stop_propagation()
                     on:change=move |_| { if let Some(f) = file_ref.get().and_then(|input| input.files()) { handle_files(f); } }/>
             </div>
             <details class="paste">
@@ -263,7 +267,7 @@ pub fn TrackDayPage(
             <section class="card">
                 <div class="card-head">
                     <h3>{move || i.t("td.sessions")}</h3>
-                    <button class="ghost" on:click=move |_| download("kneedown-sessions.json", &serde_json::to_string_pretty(&sessions.get_untracked()).unwrap_or_default())>{move || i.t("td.export_all")}</button>
+                    <button class="ghost" on:click=move |_| crate::profile_view::export_backup()>{move || i.t("td.export_all")}</button>
                 </div>
                 <div class="session-list">
                     {move || {
