@@ -166,9 +166,12 @@ fn best_sectors(laps: &[Lap]) -> [Option<u32>; 4] {
 pub fn TrackDayPage(
     map_view: ReadSignal<MapView>,
     set_map_view: WriteSignal<MapView>,
+    /// Opened from a friend's link: `?share=<id>`.
+    share: Option<String>,
 ) -> impl IntoView {
     let i = use_i18n();
     let (sessions, set_sessions) = signal(load_all());
+    let friends = RwSignal::new(crate::share_view::load_friends());
     let (current, set_current) = signal(sessions.get_untracked().last().map(|s| s.id.clone()));
     let (rider, set_rider) = signal(crate::profile_view::load_profile().name);
     let (circuit, set_circuit) = signal(String::new());
@@ -201,14 +204,27 @@ pub fn TrackDayPage(
         spawn_local(async move {
             let mut ok = Vec::new();
             let mut errors = Vec::new();
+            let mut kept = 0;
             for f in files {
-                match read(f, i)
-                    .await
-                    .and_then(|(name, text)| ingest(&name, &text, &r, &c, i))
+                let read = read(f, i).await;
+                // a session sent by a friend goes to their list, not ours
+                if let Ok((_, text)) = &read
+                    && text.contains(motogp_core::share::SharedSession::FORMAT)
                 {
+                    match crate::share_view::keep_friend(text, i) {
+                        Ok(_) => kept += 1,
+                        Err(e) => errors.push(e),
+                    }
+                    continue;
+                }
+                match read.and_then(|(name, text)| ingest(&name, &text, &r, &c, i)) {
                     Ok(v) => ok.extend(v),
                     Err(e) => errors.push(e),
                 }
+            }
+            if kept > 0 {
+                friends.set(crate::share_view::load_friends());
+                set_message.set(Some(Ok(i.t("share.kept"))));
             }
             if !ok.is_empty() {
                 add(ok);
@@ -257,6 +273,7 @@ pub fn TrackDayPage(
     };
 
     view! {
+        <crate::share_view::IncomingShare share_id=share friends=friends/>
         <ProfileCard set_sessions=set_sessions on_name=move |(old, new): (String, String)| {
             // the name field follows the profile unless typed by hand
             if rider.get_untracked().trim() == old.trim() { set_rider.set(new); }
@@ -306,6 +323,8 @@ pub fn TrackDayPage(
         </section>
 
         <LiveTrackDay saved=sessions rider=rider circuit=circuit map_view=map_view set_map_view=set_map_view on_save=move |s| add(vec![s])/>
+
+        <crate::share_view::FriendList friends=friends/>
 
         {move || (!sessions.get().is_empty()).then(|| view! {
             <section class="card">
@@ -430,6 +449,7 @@ fn SessionView(
 
         <Records pb=pb.clone() session_id=sid.clone() session_best=best/>
         {(progress.len() >= 2).then(|| view! { <Progress points=progress.clone() session_id=sid.clone()/> })}
+        <crate::share_view::ShareCard session=s.clone()/>
         <LogbookCard session=s.clone() all=all.clone() on_change={let sid = sid.clone(); move |lb| on_logbook.run((sid.clone(), lb))}/>
 
         {track.map(|t| view! {

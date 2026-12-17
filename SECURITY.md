@@ -2,7 +2,7 @@
 
 Kneedown is meant to be self-hosted. Write access (imports, live ingest, saving a live session) is protected by the `IMPORT_TOKEN` setting. Without it, the server is read-only.
 
-Pit sharing (`/api/pit`) needs no token: anyone can open a room, so it is capped (500 rooms, 256 KB per update, 5 updates a second per room) and rooms are kept in memory only. Set `PIT_SHARE=off` if you do not want it.
+Pit sharing (`/api/pit`) needs no token: anyone can open a room, so it is capped (500 rooms, 256 KB per update, 5 updates a second per room) and rooms are kept in memory only. Session links for friends (`/api/share`) need no token either: at most 500 links, 256 KB each, kept 7 days in memory. The server checks that each one is a Kneedown shared session. Set `PIT_SHARE=off` if you do not want it.
 
 When you deploy it:
 

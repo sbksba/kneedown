@@ -76,7 +76,7 @@ pub(crate) fn device_key() -> Option<DeviceKey> {
 }
 
 /// The profile with this device's public key filled in.
-fn profile_with_key() -> RiderProfile {
+pub(crate) fn profile_with_key() -> RiderProfile {
     let mut p = load_profile();
     if let Some(k) = device_key()
         && p.public_key != k.public_hex()
