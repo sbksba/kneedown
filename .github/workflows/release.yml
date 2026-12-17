@@ -5,6 +5,8 @@ name: Release image
 # A tag v1.2.3 publishes 1.2.3, 1.2 and latest (pre-releases like v1.3.0-rc.1
 # publish only their own tag). To publish a tag pushed before this workflow
 # existed, run it by hand from the Actions tab with that tag.
+# The image is signed with cosign keyless (Sigstore): no key to keep, the
+# signature names this workflow. SECURITY.md shows how to verify it.
 
 on:
   push:
@@ -46,7 +48,8 @@ jobs:
         run: |
           v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
           # releases before 0.4.0 had no workspace version: nothing to check
-          if [ -n "$v" ] && [ "v$v" != "$TAG" ]; then
+          # a pre-release v1.2.3-rc.1 needs version 1.2.3
+          if [ -n "$v" ] && [ "v$v" != "${TAG%%-*}" ]; then
             echo "::error::tag $TAG, but Cargo.toml says version $v: bump [workspace.package] version first"
             exit 1
           fi
@@ -89,6 +92,10 @@ jobs:
     name: Publish the multi-arch image
     needs: build
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # cosign keyless: GitHub's OIDC token proves who signs
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -120,3 +127,16 @@ jobs:
             $(printf "$IMAGE@sha256:%s " *)
       - name: Inspect
         run: docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}"
+      - uses: sigstore/cosign-installer@v4.1.4
+      - name: Sign the image
+        # Sign the digest, not a tag: a tag can move, a digest cannot.
+        run: |
+          digest=$(docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+          cosign sign --yes "$IMAGE@$digest"
+      - name: Verify the signature
+        run: |
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-identity "https://github.com/${{ github.workflow_ref }}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          echo "Signed: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"

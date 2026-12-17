@@ -52,7 +52,25 @@ Add a GeoJSON LineString to `circuits/`, starting on the finish line and going i
 1. Set the new version once, in the root `Cargo.toml` (`[workspace.package] version`). Every crate, the API (`/api/config`), the front's footer and the service worker cache follow it. Run `cargo check --workspace` so `Cargo.lock` follows too.
 2. In `CHANGELOG.md`, turn `[Unreleased]` into `[x.y.z] - date` above a new empty `[Unreleased]`, and update the compare links at the bottom.
 3. Point the image tags in the docs (`docs/DEPLOY.md`, `docs/PITS.md`, `deploy/vps/.env.example`) and the examples in `.github/` at the new version.
-4. Merge, then tag `vx.y.z` on `main`. The release workflow refuses a tag that differs from the version in `Cargo.toml`, then publishes the image.
+4. Merge, then make a **signed** tag on `main`: `git tag -s vx.y.z -m "Kneedown x.y.z"`, and push it. The release workflow refuses a tag that differs from the version in `Cargo.toml`, then publishes the image and signs it with cosign (see [SECURITY.md](SECURITY.md#verify-a-release)).
+
+To test the release workflow first, push a pre-release tag such as `vx.y.z-rc.1` on the release branch, once `Cargo.toml` says `x.y.z`. It publishes only the `x.y.z-rc.1` image tag, never `latest`.
+
+### Sign commits and tags with SSH (one time)
+
+```sh
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global commit.gpgsign true
+git config --global tag.gpgsign true
+# to check signatures locally
+echo "$(git config user.email) $(cat ~/.ssh/id_ed25519.pub)" >> ~/.ssh/allowed_signers
+git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
+```
+
+- On GitHub, open **Settings > SSH and GPG keys > New SSH key**.
+- Set **Key type** to **Signing Key** and paste the same public key.
+- Check a commit with `git log --show-signature -1` and a tag with `git verify-tag vx.y.z`.
 
 ## License
 
