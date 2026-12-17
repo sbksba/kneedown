@@ -62,7 +62,12 @@ enum Cmd {
     /// Fetch the tribute demo: the 2026 Valencia GP (race and sprint), Marc
     /// Márquez's last MotoGP race. Same sources as `official`: the data is
     /// downloaded on this machine, it is not shipped with Kneedown.
-    Tribute,
+    Tribute {
+        /// Fetch only what the database lacks (results, circuit layout):
+        /// safe to run at every start, it does nothing once both are there.
+        #[arg(long)]
+        if_missing: bool,
+    },
     /// Import your own laps from a CSV or JSON file (see docs/IMPORT.md).
     Import {
         file: PathBuf,
@@ -151,16 +156,28 @@ fn main() -> anyhow::Result<()> {
             fixtures::load(&mut conn)?;
             eprintln!("demo data written to {}", cli.db);
         }
-        Cmd::Tribute => {
+        Cmd::Tribute { if_missing } => {
             let mut conn = store::open(&cli.db, false)?;
-            official(
-                &mut conn,
-                TRIBUTE_YEAR,
-                &[TRIBUTE_EVENT.to_string()],
-                &["RAC".to_string(), "SPR".to_string()],
-                "motogp",
-            )?;
-            eprintln!("tribute: Valencia {TRIBUTE_YEAR} written to {}", cli.db);
+            let has_results = store::events(&conn, TRIBUTE_YEAR)?
+                .iter()
+                .any(|e| e.short_name.as_deref() == Some(TRIBUTE_EVENT) && !e.sessions.is_empty());
+            let has_layout = store::circuit(&conn, TRIBUTE_EVENT)?.is_some();
+            if if_missing && has_results && has_layout {
+                return Ok(());
+            }
+            if !(if_missing && has_results) {
+                official(
+                    &mut conn,
+                    TRIBUTE_YEAR,
+                    &[TRIBUTE_EVENT.to_string()],
+                    &["RAC".to_string(), "SPR".to_string()],
+                    "motogp",
+                )?;
+                eprintln!("tribute: Valencia {TRIBUTE_YEAR} written to {}", cli.db);
+            }
+            if if_missing && has_layout {
+                return Ok(());
+            }
             // The replay needs the circuit: bacinger/f1-circuits has no
             // Valencia, so take it from OpenStreetMap, here too on the user's
             // machine. A failure keeps the results, without the map.
