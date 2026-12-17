@@ -29,10 +29,21 @@ fn fmt_clock(ms: u32) -> String {
 }
 
 /// How the map is drawn: flat (north up) or isometric, turned by quarter turns.
-#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+#[derive(Clone, Copy, PartialEq, Default, Debug)]
 pub struct MapView {
     pub iso: bool,
     pub turn: u8,
+    /// A frame between two views while the map moves: (quarter turns,
+    /// isometric amount from 0 to 1). `None` once it has arrived.
+    pub tween: Option<(f64, f64)>,
+}
+
+impl MapView {
+    /// (quarter turns, isometric amount) drawn now.
+    pub fn shown(&self) -> (f64, f64) {
+        self.tween
+            .unwrap_or((f64::from(self.turn), if self.iso { 1.0 } else { 0.0 }))
+    }
 }
 
 /// Projects track coordinates (metres, y up) for drawing. Positions along
@@ -40,7 +51,8 @@ pub struct MapView {
 /// isometric view does not distort distances.
 #[derive(Clone, Copy)]
 pub struct Proj {
-    iso: bool,
+    /// Isometric amount: 0 flat, 1 isometric, in between while switching.
+    iso: f64,
     cos: f64,
     sin: f64,
     c: (f64, f64),
@@ -51,33 +63,30 @@ pub struct Proj {
 impl Proj {
     pub fn new(track: &Track, v: MapView) -> Self {
         let (x0, y0, x1, y1) = track.bounds();
-        let a = v.turn as f64 * std::f64::consts::FRAC_PI_2;
+        let (turn, iso) = v.shown();
+        let a = turn * std::f64::consts::FRAC_PI_2;
         Proj {
-            iso: v.iso,
+            iso,
             cos: a.cos(),
             sin: a.sin(),
             c: ((x0 + x1) / 2.0, (y0 + y1) / 2.0),
-            depth: if v.iso {
-                (x1 - x0).max(y1 - y0) * 0.035
-            } else {
-                0.0
-            },
+            depth: iso * (x1 - x0).max(y1 - y0) * 0.035,
         }
     }
 
     pub fn is_iso(&self) -> bool {
-        self.iso
+        self.iso > 0.5
     }
 
     pub fn pt(&self, p: (f64, f64)) -> (f64, f64) {
         let (x, y) = (p.0 - self.c.0, p.1 - self.c.1);
         let (u, v) = (x * self.cos - y * self.sin, x * self.sin + y * self.cos);
-        if self.iso {
-            // 2:1 isometric (30 degrees)
-            ((u - v) * 0.866_025, (u + v) * 0.5)
-        } else {
-            (u, v)
-        }
+        // 2:1 isometric (30 degrees), blended with the flat view
+        let k = self.iso;
+        (
+            u + k * ((u - v) * 0.866_025 - u),
+            v + k * ((u + v) * 0.5 - v),
+        )
     }
 
     pub fn d(&self, points: &[(f64, f64)]) -> String {
@@ -124,7 +133,7 @@ impl Proj {
 
     /// Plinth under the isometric track: stacked, fading copies of the line.
     pub fn plinth(&self, track: &Track, scale: f64) -> impl IntoView + use<> {
-        let layers: Vec<(String, f64)> = if self.iso {
+        let layers: Vec<(String, f64)> = if self.iso > 0.0 {
             (1..=8)
                 .rev()
                 .map(|k| {
@@ -261,8 +270,8 @@ pub fn TrackReplay(
                     {proj.plinth(&track, scale)}
                     <path d=proj.d(&track.points) class="track-base" stroke-width=format!("{:.1}", 22.0 * scale)/>
                     {sector_paths.into_iter().map(|(k, d, mid)| view! {
-                        <path d=d.clone() class="sector-glow" filter="url(#glow-replay)" stroke=move || sector_colour(k) stroke-width=format!("{:.1}", 9.0 * scale)/>
-                        <path d=d class="sector" stroke=move || sector_colour(k) stroke-width=format!("{:.1}", 4.0 * scale)/>
+                        <path d=d.clone() class="sector-glow draw-in" pathLength="1" filter="url(#glow-replay)" stroke=move || sector_colour(k) stroke-width=format!("{:.1}", 9.0 * scale)/>
+                        <path d=d class="sector draw-in" pathLength="1" stroke=move || sector_colour(k) stroke-width=format!("{:.1}", 4.0 * scale)/>
                         <text x=mid.0 y=-mid.1 class="sector-label" font-size=format!("{:.0}", 22.0 * scale)
                             dy=format!("{:.0}", -16.0 * scale) text-anchor="middle">
                             {move || best_label(k).unwrap_or(format!("S{}", k + 1))}

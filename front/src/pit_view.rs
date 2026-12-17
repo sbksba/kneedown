@@ -801,6 +801,9 @@ pub fn PitView(
         Some(base + age().clamp(0.0, 30_000.0) as u32)
     };
 
+    // only when a rider appears: rebuilding the screen on every update
+    // would restart its animations each second
+    let has_update = Memo::new(move |_| update.with(Option::is_some));
     view! {
         <section class="card live-td pit-view">
             <div class="card-head">
@@ -818,10 +821,10 @@ pub fn PitView(
                     view! { <span class="label">{move || i.t("pit.connecting")}</span> }.into_any()
                 }}
             </div>
-            {move || update.get().is_none().then(|| view! {
+            {move || (!has_update.get()).then(|| view! {
                 <p class="hint">{move || if gone.get() { i.t("pit.not_found") } else { i.t("pit.waiting") }}</p>
             })}
-            {move || update.get().is_some().then(|| view! {
+            {move || has_update.get().then(|| view! {
                 <div class="live-state label">{move || st().map(|s| match s.state {
                     LiveState::WaitingForGps => i.t("tdl.waiting"),
                     LiveState::FindingLine => i.t("tdl.finding"),

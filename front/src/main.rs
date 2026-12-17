@@ -601,13 +601,70 @@ pub(crate) fn MapTools(
     view! {
         <div class="seg" role="group" aria-label=move || i.t("map.view")>
             <button class:on=move || !map_view.get().iso aria-pressed=move || (!map_view.get().iso).to_string()
-                on:click=move |_| set_map_view.update(|v| v.iso = false)>"2D"</button>
+                on:click=move |_| move_map(map_view, set_map_view, false, 0)>"2D"</button>
             <button class:on=move || map_view.get().iso aria-pressed=move || map_view.get().iso.to_string()
-                on:click=move |_| set_map_view.update(|v| v.iso = true)>"ISO"</button>
+                on:click=move |_| move_map(map_view, set_map_view, true, 0)>"ISO"</button>
         </div>
         <button class="icon-btn" title=move || i.t("map.rotate") aria-label=move || i.t("map.rotate")
-            on:click=move |_| set_map_view.update(|v| v.turn = (v.turn + 1) % 4)>"⟳"</button>
+            on:click=move |_| { let iso = map_view.get_untracked().iso; move_map(map_view, set_map_view, iso, 1) }>"⟳"</button>
     }
+}
+
+/// Moves every map to `iso`, `turns` quarter turns further, over 0.5 s:
+/// each frame redraws the maps with a view in between (`MapView::tween`).
+/// At once when the system asks for reduced motion.
+fn move_map(map_view: ReadSignal<MapView>, set: WriteSignal<MapView>, iso: bool, turns: u8) {
+    const MS: f64 = 500.0;
+    let now = map_view.get_untracked();
+    let target = MapView {
+        iso,
+        turn: (now.turn + turns) % 4,
+        tween: None,
+    };
+    let Some(w) = web_sys::window() else { return };
+    let reduced = w
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+        .is_some_and(|m| m.matches());
+    if reduced || target == now {
+        return set.set(target);
+    }
+    // shortcut: maps drawn after a move skip their draw-in animation (it would restart on every frame)
+    if let Some(root) = w.document().and_then(|d| d.document_element()) {
+        let _ = root.class_list().add_1("maps-moved");
+    }
+    let from = now.shown();
+    // from the frame shown now, so a click during a move carries on smoothly
+    let to = (
+        from.0.round() + f64::from(turns),
+        if iso { 1.0 } else { 0.0 },
+    );
+    let t0 = js_sys::Date::now();
+    let id = std::rc::Rc::new(std::cell::Cell::new(0));
+    let id2 = id.clone();
+    use wasm_bindgen::{JsCast, closure::Closure};
+    let tick = Closure::<dyn FnMut()>::new(move || {
+        let t = ((js_sys::Date::now() - t0) / MS).min(1.0);
+        let e = 1.0 - (1.0 - t).powi(3); // ease out
+        if t >= 1.0 {
+            if let Some(w) = web_sys::window() {
+                w.clear_interval_with_handle(id2.get());
+            }
+            set.set(target);
+        } else {
+            set.set(MapView {
+                tween: Some((from.0 + (to.0 - from.0) * e, from.1 + (to.1 - from.1) * e)),
+                ..target
+            });
+        }
+    });
+    if let Ok(h) =
+        w.set_interval_with_callback_and_timeout_and_arguments_0(tick.as_ref().unchecked_ref(), 16)
+    {
+        id.set(h);
+    }
+    tick.forget();
 }
 
 /// The "Slider" mark: a knee-slider puck with two wear lines cut out.

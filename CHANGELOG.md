@@ -12,6 +12,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Against friends**: on a session, compare with up to 3 friends' sessions of the same circuit (4 riders side by side): best lap, sectors and ideal lap with your gap to each, and lap by lap. See [docs/TRACKDAY.md](docs/TRACKDAY.md#against-friends).
 - **Link for someone close**: while sharing with the pits, the phone sends a read-only link (`/?follow=<room>`) to a simple page: on track, stopped, no news or session over, with laps and position. A help, not a safety system. See [docs/TRACKDAY.md](docs/TRACKDAY.md#a-link-for-someone-close).
 
+### Changed
+
+- **Smoother app**, with the feel of the showcase site: cards rise in when a page or a session opens, circuits and sectors draw themselves, the rider's dot glides between GPS fixes, maps turn and tilt smoothly when you rotate them or switch between 2D and ISO, buttons react to hover and press, live colours fade. Nothing moves when the system asks for reduced motion.
+- The pits' screen no longer rebuilds itself on every update from the phone: only the values that changed are redrawn.
+
 ### Security
 
 - **Signed releases**: the release workflow signs the container image with cosign keyless (Sigstore) and checks the signature before it ends. Tags and commits are signed with SSH. See [SECURITY.md](SECURITY.md#verify-a-release) to verify an image.

@@ -533,3 +533,23 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .chip-wrap .session-chip { padding-right: 34px; }
 .chip-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; font-size: 14px; line-height: 1; }
 .chip-del.armed { background: var(--red); border-color: var(--red); color: var(--on-accent); }
+
+/* Motion, same feel as the showcase site: things rise and draw in once,
+   live values glide. Elements that re-render every update never animate. */
+:root { --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-draw: cubic-bezier(.6, .1, .2, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.card, section.stats { animation: rise .6s var(--ease-out) both; }
+.card:nth-of-type(2) { animation-delay: .06s; }
+.card:nth-of-type(3) { animation-delay: .12s; }
+.card:nth-of-type(n+4) { animation-delay: .18s; }
+.draw-in { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s var(--ease-draw) forwards; }
+.maps-moved .draw-in { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+.live-map .live-me { transition: cx .9s linear, cy .9s linear; }
+button.primary, button.ghost, .seg button { transition: transform .2s, box-shadow .2s, border-color .2s, background-color .2s, color .2s; }
+button.primary:hover:not(:disabled), button.ghost:hover { transform: translateY(-1px); }
+button.primary:active, button.ghost:active { transform: translateY(0) scale(.98); }
+.live-delta, .live-sector, .follow-state { transition: color .3s, border-color .3s, box-shadow .3s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
