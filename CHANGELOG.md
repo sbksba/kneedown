@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Against friends**: on a session, compare with up to 3 friends' sessions of the same circuit (4 riders side by side): best lap, sectors and ideal lap with your gap to each, and lap by lap. See [docs/TRACKDAY.md](docs/TRACKDAY.md#against-friends).
 - **Link for someone close**: while sharing with the pits, the phone sends a read-only link (`/?follow=<room>`) to a simple page: on track, stopped, no news or session over, with laps and position. A help, not a safety system. See [docs/TRACKDAY.md](docs/TRACKDAY.md#a-link-for-someone-close).
 
+- **Demo in one command**: `scripts/demo.sh` makes an `IMPORT_TOKEN` (kept in `.env`), starts the server (Podman, Docker or cargo) with the demo data and the tribute, then injects the demo race live with `motogp-ingest inject`.
 - **Integration and end-to-end tests**: `crates/api/tests/` starts the real server and calls it over HTTP (restart, SSE streams, SIGTERM). `e2e/` runs the web-app in Chromium with Playwright, on desktop and phone screens: analysis, map turn and tilt, languages, file imports, share link and compare, live phone to pits to someone close. CI runs both.
 
 ### Changed
