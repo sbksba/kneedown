@@ -5,7 +5,7 @@
 use leptos::{prelude::*, task::spawn_local};
 use motogp_core::{
     Lap,
-    bests::{CircuitBests, Medal, circuit_bests},
+    bests::{CircuitBests, Medal, ProgressPoint, circuit_bests, circuit_progress},
     fmt_lap,
     logbook::Logbook,
     replay::EQUAL_SPLITS,
@@ -400,6 +400,7 @@ fn SessionView(
     let export = s.clone();
     let report_id = s.id.clone();
     let pb = circuit_bests(&all, &s, ME);
+    let progress = circuit_progress(&all, &s, ME);
     let sid = s.id.clone();
     let chart_laps: Vec<Lap> = laps.iter().filter(|l| !l.is_pit).cloned().collect();
     let riders: std::collections::BTreeSet<u32> = laps.iter().map(|l| l.rider_number).collect();
@@ -428,6 +429,7 @@ fn SessionView(
         </section>
 
         <Records pb=pb.clone() session_id=sid.clone() session_best=best/>
+        {(progress.len() >= 2).then(|| view! { <Progress points=progress.clone() session_id=sid.clone()/> })}
         <LogbookCard session=s.clone() all=all.clone() on_change={let sid = sid.clone(); move |lb| on_logbook.run((sid.clone(), lb))}/>
 
         {track.map(|t| view! {
@@ -562,6 +564,124 @@ fn Records(pb: CircuitBests, session_id: String, session_best: Option<u32>) -> i
             </div>
         </section>
     }
+}
+
+/// Best lap and regularity per session on this circuit: two small charts
+/// (two scales, so never one chart with two axes) and the values as a table.
+#[component]
+fn Progress(points: Vec<ProgressPoint>, session_id: String) -> impl IntoView {
+    let i = use_i18n();
+    let best: Vec<Option<u32>> = points.iter().map(|p| Some(p.best_ms)).collect();
+    let spread: Vec<Option<u32>> = points.iter().map(|p| p.spread_ms).collect();
+    let dates: Vec<String> = points
+        .iter()
+        .map(|p| p.date.clone().unwrap_or_default())
+        .collect();
+    let here = points.iter().position(|p| p.session_id == session_id);
+    let rows = points.clone();
+    view! {
+        <section class="card progress">
+            <div class="card-head">
+                <h2>{move || i.t("prog.title")}</h2>
+                <span class="label">{move || i.tf("prog.count", &[("n", points.len().to_string())])}</span>
+            </div>
+            <div class="grid-2">
+                <div>
+                    <div class="label">{move || i.t("prog.best")}</div>
+                    {mini_chart(&best, &dates, here, |ms| fmt_lap(Some(ms)))}
+                </div>
+                <div>
+                    <div class="label">{move || i.t("prog.spread")}</div>
+                    {mini_chart(&spread, &dates, here, |ms| format!("{:.2} s", f64::from(ms) / 1000.0))}
+                </div>
+            </div>
+            <p class="hint small">{move || i.t("prog.hint")}</p>
+            <details>
+                <summary class="label">{move || i.t("prog.table")}</summary>
+                <table class="laps-table">
+                    <thead><tr>
+                        <th>{move || i.t("prog.date")}</th>
+                        <th class="num">{move || i.t("prog.best")}</th>
+                        <th class="num">{move || i.t("prog.spread")}</th>
+                    </tr></thead>
+                    <tbody>
+                        {rows.into_iter().map(|p| view! {
+                            <tr class:best=p.session_id == session_id>
+                                <td>{p.date.unwrap_or_else(|| "–".into())}</td>
+                                <td class="num">{fmt_lap(Some(p.best_ms))}</td>
+                                <td class="num">{p.spread_ms.map(|v| format!("{:.2} s", f64::from(v) / 1000.0)).unwrap_or("–".into())}</td>
+                            </tr>
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            </details>
+        </section>
+    }
+}
+
+/// A one-series line chart, one point per session; `here` is ringed.
+/// Lower values sit lower. Points without a value are skipped.
+fn mini_chart(
+    vals: &[Option<u32>],
+    dates: &[String],
+    here: Option<usize>,
+    fmt: impl Fn(u32) -> String,
+) -> AnyView {
+    const W: f64 = 320.0;
+    const H: f64 = 150.0;
+    const PAD_L: f64 = 64.0;
+    const PAD_R: f64 = 12.0;
+    const PAD_T: f64 = 12.0;
+    const PAD_B: f64 = 26.0;
+    let known: Vec<u32> = vals.iter().flatten().copied().collect();
+    if known.is_empty() {
+        return view! { <p class="hint">"–"</p> }.into_any();
+    }
+    let (min, max) = (
+        known.iter().min().copied().unwrap_or(0),
+        known.iter().max().copied().unwrap_or(1),
+    );
+    let span = f64::from(max - min).max(1.0);
+    let (lo, hi) = (f64::from(min) - span * 0.15, f64::from(max) + span * 0.15);
+    let n = vals.len().max(2) as f64 - 1.0;
+    let x = move |k: usize| PAD_L + k as f64 / n * (W - PAD_L - PAD_R);
+    let y = move |v: u32| H - PAD_B - (f64::from(v) - lo) / (hi - lo) * (H - PAD_T - PAD_B);
+    let pts: Vec<(usize, u32)> = vals
+        .iter()
+        .enumerate()
+        .filter_map(|(k, v)| v.map(|v| (k, v)))
+        .collect();
+    let line = pts
+        .iter()
+        .map(|(k, v)| format!("{:.1},{:.1}", x(*k), y(*v)))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let last = dates.len().saturating_sub(1);
+    let short = |d: &str| d.get(5..).unwrap_or(d).to_string();
+    // ticks at the lowest and highest values
+    let ticks = if min == max {
+        vec![min]
+    } else {
+        vec![min, max]
+    };
+    view! {
+        <svg viewBox=format!("0 0 {W} {H}") class="chart" role="img">
+            {ticks.into_iter().map(|v| view! {
+                <line x1=PAD_L x2=W - PAD_R y1=y(v) y2=y(v) class="grid"/>
+                <text x=PAD_L - 6.0 y=y(v) + 4.0 class="tick" text-anchor="end">{fmt(v)}</text>
+            }).collect_view()}
+            <line x1=PAD_L x2=W - PAD_R y1=H - PAD_B y2=H - PAD_B class="axis"/>
+            <text x=x(0) y=H - 8.0 class="tick" text-anchor="start">{short(&dates[0])}</text>
+            <text x=x(last) y=H - 8.0 class="tick" text-anchor="end">{short(&dates[last])}</text>
+            <polyline points=line class="prog-line" fill="none"/>
+            {pts.into_iter().map(|(k, v)| view! {
+                <circle cx=x(k) cy=y(v) r=if Some(k) == here { "6" } else { "4" } class="dot prog-dot" class:here=Some(k) == here>
+                    <title>{format!("{} · {}", dates[k], fmt(v))}</title>
+                </circle>
+            }).collect_view()}
+        </svg>
+    }
+    .into_any()
 }
 
 /// Rider name next to the lap number when a list holds several riders.
