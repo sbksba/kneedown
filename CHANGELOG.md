@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Smoother app**, with the feel of the showcase site: cards rise in when a page or a session opens, circuits and sectors draw themselves, the rider's dot glides between GPS fixes, maps turn and tilt smoothly when you rotate them or switch between 2D and ISO, buttons react to hover and press, live colours fade. Nothing moves when the system asks for reduced motion.
 - The pits' screen no longer rebuilds itself on every update from the phone: only the values that changed are redrawn.
 
+### Fixed
+
+- **Tribute without a circuit**: the Valencia layout (OpenStreetMap) was fetched only when the database was first created. A failed download, or a database older than the layout, left the replay without a map for good. The container now runs `motogp-ingest tribute --if-missing` at every start, in the background, and fetches only what is missing.
+
 ### Security
 
 - **Signed releases**: the release workflow signs the container image with cosign keyless (Sigstore) and checks the signature before it ends. Tags and commits are signed with SSH. See [SECURITY.md](SECURITY.md#verify-a-release) to verify an image.
