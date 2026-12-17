@@ -190,6 +190,25 @@ pub fn best_sectors_until(
     best
 }
 
+/// The laps finished by `t_ms` in the replay, so the lap chart and the
+/// stints show the race as far as the map has gone. A lap without a time
+/// shows once its rider's timeline has ended.
+pub fn laps_until(laps: &[Lap], timelines: &[RiderTimeline], t_ms: u32) -> Vec<Lap> {
+    laps.iter()
+        .filter(|l| {
+            let Some(tl) = timelines.iter().find(|t| t.rider_number == l.rider_number) else {
+                return false;
+            };
+            // crossings[0] is the start; lap n ends at index 4n.
+            match tl.crossings.get(4 * l.lap_number as usize) {
+                Some(c) if l.lap_time_ms.is_some() => c.0 <= t_ms,
+                _ => t_ms >= tl.end_ms(),
+            }
+        })
+        .cloned()
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,6 +230,36 @@ mod tests {
             is_cancelled: false,
             is_pit: false,
         }
+    }
+
+    #[test]
+    fn laps_follow_the_replay_clock() {
+        let laps = vec![
+            lap(1, 1, [10_000; 4]),
+            lap(1, 2, [10_000; 4]),
+            lap(2, 1, [11_000; 4]),
+            lap(2, 2, [11_000; 4]),
+        ];
+        let tl = build_timelines(&laps, EQUAL_SPLITS);
+        let shown = |t| -> Vec<(u32, u32)> {
+            laps_until(&laps, &tl, t)
+                .iter()
+                .map(|l| (l.rider_number, l.lap_number))
+                .collect()
+        };
+        assert!(shown(0).is_empty());
+        assert!(shown(39_999).is_empty());
+        assert_eq!(shown(40_000), [(1, 1)]);
+        assert_eq!(shown(44_000), [(1, 1), (2, 1)]);
+        assert_eq!(shown(80_000), [(1, 1), (1, 2), (2, 1)]);
+        assert_eq!(shown(u32::MAX).len(), 4);
+        // a lap without a time shows when the rider's timeline ends
+        let mut out = laps.clone();
+        out[3].lap_time_ms = None;
+        out[3].sectors_ms = [None; 4];
+        let tl = build_timelines(&out, EQUAL_SPLITS);
+        assert_eq!(laps_until(&out, &tl, 43_999).len(), 1);
+        assert_eq!(laps_until(&out, &tl, 44_000).len(), 3);
     }
 
     #[test]
