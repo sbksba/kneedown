@@ -291,6 +291,8 @@ tr.sel { background: var(--row-sel); }
 .progress details { margin-top: 8px; }
 .progress summary { cursor: pointer; }
 .progress td:first-child { white-space: nowrap; }
+.friend-list { list-style: none; margin: 0; padding: 0; }
+.friend-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 
 /* circuit map: neon */
 .replay { display: grid; grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr); gap: 18px; }

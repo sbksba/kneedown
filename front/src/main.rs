@@ -13,6 +13,7 @@ mod logbook_view;
 mod pdf;
 mod pit_view;
 mod profile_view;
+mod share_view;
 mod theme;
 use import_view::ImportPage;
 mod track_view;
@@ -301,6 +302,8 @@ fn App() -> impl IntoView {
     let new_board = param("board").is_some_and(|b| b == "new");
     let board = param("board").filter(|b| b != "new");
     let join = param("join");
+    // A session sent by a friend: `?share=<id>`
+    let share = param("share");
     // 0 analysis (MotoGP), 1 my track day (amateurs), 2 import (engineers),
     // 3 following riders from the pits, 4 pit board, 5 joining a pit board
     let first = if join.is_some() {
@@ -309,6 +312,8 @@ fn App() -> impl IntoView {
         3
     } else if board.is_some() || new_board {
         4
+    } else if share.is_some() {
+        1
     } else {
         0
     };
@@ -407,7 +412,7 @@ fn App() -> impl IntoView {
                 <LangPicker/>
                 </div>
             </header>
-            {move || (page.get() == 1).then(|| view! { <TrackDayPage map_view=map_view set_map_view=set_map_view/> })}
+            {move || (page.get() == 1).then(|| view! { <TrackDayPage map_view=map_view set_map_view=set_map_view share=share.clone()/> })}
             {let rooms = pit_room.clone(); move || (page.get() == 3).then(|| rooms.clone()).flatten().map(|rooms| view! { <pit_view::PitWall rooms=rooms map_view=map_view set_map_view=set_map_view/> })}
             {let b = board.clone(); move || (page.get() == 4).then(|| match b.clone() {
                 Some(b) => view! { <pit_view::BoardView board=b map_view=map_view set_map_view=set_map_view/> }.into_any(),

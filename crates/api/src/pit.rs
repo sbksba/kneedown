@@ -19,6 +19,11 @@
 //! - `GET /api/board/{board}/day` returns the day's leaderboard: every rider's
 //!   best lap over all their sessions on the board, kept after their rooms
 //!   end, for as long as the board lives.
+//!
+//! Short links for a session sent to a friend (`motogp_core::share`):
+//!
+//! - `POST /api/share` (body `SharedSession`) keeps it 7 days: `{id}`.
+//! - `GET /api/share/{id}` returns it.
 
 use std::{
     collections::HashMap,
@@ -96,10 +101,17 @@ struct DayEntry {
     rooms: Vec<String>,
 }
 
+/// Shared sessions kept at once, their size and how long they live.
+/// shortcut: kept in memory, lost on restart; move to the store if links must last.
+const MAX_SHARES: usize = 500;
+pub const MAX_SHARE_BYTES: usize = 256 * 1024;
+const SHARE_KEEP: Duration = Duration::from_secs(7 * 24 * 3600);
+
 pub struct Pit {
     enabled: bool,
     rooms: Mutex<HashMap<String, Room>>,
     boards: Mutex<HashMap<String, BoardEntry>>,
+    shares: Mutex<HashMap<String, (Instant, Bytes)>>,
 }
 
 impl Pit {
@@ -108,6 +120,7 @@ impl Pit {
             enabled,
             rooms: Mutex::new(HashMap::new()),
             boards: Mutex::new(HashMap::new()),
+            shares: Mutex::new(HashMap::new()),
         }
     }
 
@@ -606,5 +619,53 @@ mod tests {
             a.chars()
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
         );
+    }
+}
+
+#[derive(serde::Serialize)]
+pub struct ShareId {
+    id: String,
+}
+
+pub async fn share_put(State(s): State<AppState>, body: Bytes) -> Result<Json<ShareId>, ApiError> {
+    if !s.pit.enabled {
+        return Err(disabled());
+    }
+    if body.len() > MAX_SHARE_BYTES {
+        return Err((StatusCode::PAYLOAD_TOO_LARGE, "session too large".into()));
+    }
+    let text = std::str::from_utf8(&body)
+        .map_err(|_| (StatusCode::BAD_REQUEST, "not UTF-8".to_string()))?;
+    motogp_core::share::SharedSession::parse(text).map_err(|e| {
+        (
+            StatusCode::BAD_REQUEST,
+            format!("not a shared session: {e:?}"),
+        )
+    })?;
+    let mut shares = s.pit.shares.lock().unwrap();
+    let now = Instant::now();
+    shares.retain(|_, (t, _)| now.duration_since(*t) < SHARE_KEEP);
+    if shares.len() >= MAX_SHARES {
+        return Err((
+            StatusCode::SERVICE_UNAVAILABLE,
+            "too many shared sessions right now, try again later".into(),
+        ));
+    }
+    let id = random_id()?;
+    shares.insert(id.clone(), (now, body));
+    Ok(Json(ShareId { id }))
+}
+
+pub async fn share_get(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<([(axum::http::HeaderName, &'static str); 1], Bytes), ApiError> {
+    let shares = s.pit.shares.lock().unwrap();
+    match shares.get(&id) {
+        Some((t, b)) if t.elapsed() < SHARE_KEEP => Ok((
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            b.clone(),
+        )),
+        _ => Err((StatusCode::NOT_FOUND, "link not found or expired".into())),
     }
 }

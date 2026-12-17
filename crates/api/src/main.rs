@@ -95,6 +95,8 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/api/board/{board}/join", post(pit::join_board))
         .route("/api/board/{board}/day", get(pit::day_board))
+        .route("/api/share", post(pit::share_put))
+        .route("/api/share/{id}", get(pit::share_get))
         .route(
             "/api/board/{board}/riders/{room}",
             axum::routing::delete(pit::remove_rider),
@@ -734,6 +736,33 @@ mod tests {
             .body(Body::from(body))
             .unwrap();
         app.clone().oneshot(req).await.unwrap().status()
+    }
+
+    #[tokio::test]
+    async fn share_link_keeps_a_signed_session() {
+        let app = router(state(None));
+        let session: motogp_core::trackday::StoredSession = serde_json::from_str(include_str!(
+            "../../../examples/import/trackday/kneedown-session.json"
+        ))
+        .unwrap();
+        let key = motogp_core::profile::DeviceKey::from_seed([3; 32]);
+        let body = serde_json::to_string(&motogp_core::share::SharedSession::new(
+            &session,
+            "Zoé",
+            "",
+            Some(&key),
+        ))
+        .unwrap();
+        let (st, v) = call(&app, "POST", "/api/share", None, &body).await;
+        assert_eq!(st, StatusCode::OK);
+        let id = v["id"].as_str().unwrap();
+        let (st, back) = call(&app, "GET", &format!("/api/share/{id}"), None, "").await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(back["rider"], "Zoé");
+        let (st, _) = call(&app, "POST", "/api/share", None, "{\"format\":\"x\"}").await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+        let (st, _) = call(&app, "GET", "/api/share/nope", None, "").await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]

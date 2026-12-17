@@ -98,7 +98,7 @@ Rootless containers cannot bind ports below 1024: keep 8000 and put a reverse pr
 | `LIVE_SOURCE` | `pulselive` | `pulselive` polls motogp.com during sessions, `off` disables it, `sim:<session id>` replays a stored session as a live feed. |
 | `LIVE_SIM_SPEED` | `1` | Speed of the simulated feed. |
 | `PUBLIC_URL` | | The `https://` address riders' phones use to reach this server, for the pit board's QR code, when it differs from the address the pits' screen opened (a laptop behind a tunnel). See [PITS.md](PITS.md). |
-| `PIT_SHARE` | on | `off` turns off sharing a live track day with the pits (`/api/pit`). Rooms are in memory only, at most 500 at once. |
+| `PIT_SHARE` | on | `off` turns off sharing a live track day with the pits (`/api/pit`) and session links for friends (`/api/share`). Both are in memory only: at most 500 rooms and 500 links at once. |
 | `PORT` | `8000` | |
 | `MOTOGP_DB` | `/data/motogp.db` | |
 | `CIRCUITS_DIR` | `/app/circuits` | Bundled layouts; imported layouts override them. |

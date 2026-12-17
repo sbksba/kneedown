@@ -90,6 +90,37 @@ flowchart LR
 - The charts use 2 scales, so they are 2 charts, not one chart with 2 axes.
 - "Same circuit" uses the same rule as the records (finish line and lap length, else the name).
 
+### Send a session to a friend
+
+Open a session, then use the **Send to a friend** card.
+
+- **File**: downloads `kneedown-share-<circuit>-<date>.json`. Send it by any messaging app. Your friend drops it on *My track day*.
+- **Link and QR code**: the Kneedown server keeps the session for 7 days and gives a short link (`/?share=<id>`). Your friend scans the QR code or opens the link, then presses **Keep it on this device**.
+
+```mermaid
+sequenceDiagram
+    participant A as Your phone
+    participant S as Kneedown server
+    participant B as Friend's phone
+    A->>A: sign session JSON (device key)
+    alt link
+        A->>S: POST /api/share
+        S-->>A: id
+        A-->>B: QR code or link /?share=id
+        B->>S: GET /api/share/id
+        S-->>B: shared session
+    else file
+        A-->>B: kneedown-share-....json
+    end
+    B->>B: check signature, keep apart
+```
+
+- The device key signs the session. The friend sees the key code, for example `FD0F-F027-B893`. The same rider always shows the same code.
+- A file changed after it was sent is refused.
+- Friends' sessions are kept apart (`kneedown.friends.v1`). They never count in your records, medals or progress.
+- The server keeps links in memory only: a restart removes them. At most 500 links, 256 KB each. `PIT_SHARE=off` turns links off too.
+- **API.** `POST /api/share` (body: the shared session) returns `{id}`. `GET /api/share/{id}` returns it.
+
 ### Profile, device key and backup
 
 *My profile* holds a nickname, a bike and a race number. They fill the rider

@@ -12,6 +12,7 @@ pub mod profile;
 pub mod push;
 pub mod replay;
 pub mod report;
+pub mod share;
 pub mod stints;
 pub mod track;
 pub mod trackday;
