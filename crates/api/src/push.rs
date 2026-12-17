@@ -101,6 +101,15 @@ impl Default for Push {
 const PUSH_HOLD_MS: u64 = 30 * 60 * 1000;
 
 impl Push {
+    /// The pushed session's completed laps while it is shown, else none.
+    pub fn laps(&self) -> Vec<motogp_core::Lap> {
+        let hub = self.hub.lock().unwrap();
+        match hub.session.as_ref() {
+            Some(s) if now_ms().saturating_sub(hub.updated_wall_ms) <= PUSH_HOLD_MS => s.all_laps(),
+            _ => Vec::new(),
+        }
+    }
+
     /// The pushed session's snapshot if it is recent, else `None`.
     pub fn snapshot(&self) -> Option<LiveSnapshot> {
         let hub = self.hub.lock().unwrap();

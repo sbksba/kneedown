@@ -325,18 +325,63 @@ fn App() -> impl IntoView {
     };
     let (page, set_page) = signal(first);
     let importing = Memo::new(move |_| page.get() != 0);
+    // The lap chart and the stints follow the map: the laps done at the
+    // replay clock, or the laps of the live session.
+    let (replay_laps, set_replay_laps) = signal(None::<Vec<Lap>>);
+    let live_laps = RwSignal::new(None::<Vec<Lap>>);
+    let all_laps = move || {
+        data.get()
+            .and_then(|d| d.as_ref().ok().map(|d| d.1.clone()))
+            .unwrap_or_default()
+    };
+    let shown_laps = Memo::new(move |_| -> Option<Vec<Lap>> {
+        if live.get() {
+            Some(live_laps.get().unwrap_or_default())
+        } else {
+            replay_laps.get()
+        }
+    });
     // Sort stints by median pace and pre-select the two fastest riders.
-    let stints = move || -> Vec<Stint> {
-        let mut s = data
-            .get()
-            .and_then(|d| d.as_ref().ok().map(|d| d.0.clone()))
-            .unwrap_or_default();
+    let sorted = |mut s: Vec<Stint>| {
         s.sort_by_key(|s| s.median_ms.unwrap_or(u32::MAX));
         s
     };
+    let all_stints = move || {
+        sorted(
+            data.get()
+                .and_then(|d| d.as_ref().ok().map(|d| d.0.clone()))
+                .unwrap_or_default(),
+        )
+    };
+    let stints = move || -> Vec<Stint> {
+        match shown_laps.get() {
+            Some(laps) => sorted(motogp_core::build_stints(&laps)),
+            None => all_stints(),
+        }
+    };
     Effect::new(move |_| {
         let mut firsts = Vec::new();
-        for s in stints() {
+        for s in all_stints() {
+            if !firsts.contains(&s.rider_number) && firsts.len() < 2 {
+                firsts.push(s.rider_number);
+            }
+        }
+        set_selected.set(firsts);
+    });
+    // Live riders are not those of the session on screen: when none of the
+    // selected riders is in the live laps, pick the two fastest there.
+    Effect::new(move |_| {
+        let Some(laps) = shown_laps.get().filter(|_| live.get()) else {
+            return;
+        };
+        let st = sorted(motogp_core::build_stints(&laps));
+        if selected
+            .with_untracked(|sel| sel.iter().any(|n| st.iter().any(|s| s.rider_number == *n)))
+        {
+            return;
+        }
+        let mut firsts = Vec::new();
+        for s in st {
             if !firsts.contains(&s.rider_number) && firsts.len() < 2 {
                 firsts.push(s.rider_number);
             }
@@ -447,12 +492,12 @@ fn App() -> impl IntoView {
                         </div>
                     </div>
                 </div>
-                {move || live.get().then(|| view! { <LiveMap selected=selected map_view=map_view on_toggle=move |n| toggle(n)/> })}
+                {move || live.get().then(|| view! { <LiveMap selected=selected map_view=map_view on_toggle=move |n| toggle(n) live_laps=live_laps/> })}
                 {move || (!live.get()).then(|| {
                     let laps = data.get().and_then(|d| d.as_ref().ok().map(|d| d.1.clone())).unwrap_or_default();
                     match track.get().flatten() {
                         Some(t) if !laps.is_empty() => view! {
-                            <TrackReplay data=t laps=laps selected=selected map_view=map_view on_toggle=move |n| toggle(n)/>
+                            <TrackReplay data=t laps=laps selected=selected map_view=map_view on_toggle=move |n| toggle(n) set_shown=set_replay_laps/>
                         }.into_any(),
                         _ => view! { <p class="hint">{move || i.t("map.no_layout")}</p> }.into_any(),
                     }
@@ -472,7 +517,7 @@ fn App() -> impl IntoView {
                     }}
                 </div>
                 {move || {
-                    let laps = data.get().and_then(|d| d.as_ref().ok().map(|d| d.1.clone())).unwrap_or_default();
+                    let laps = shown_laps.get().unwrap_or_else(all_laps);
                     view! { <LapChart laps=laps selected=selected.get()/> }
                 }}
             </section>

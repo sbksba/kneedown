@@ -5,7 +5,7 @@ use std::time::Duration;
 use leptos::prelude::*;
 use motogp_core::{
     Lap, fmt_lap,
-    replay::{RiderTimeline, Splits, best_sectors_until, build_timelines},
+    replay::{RiderTimeline, Splits, best_sectors_until, build_timelines, laps_until},
     track::Track,
 };
 use serde::Deserialize;
@@ -167,6 +167,9 @@ pub fn TrackReplay(
     selected: ReadSignal<Vec<u32>>,
     map_view: ReadSignal<MapView>,
     #[prop(into)] on_toggle: Callback<u32>,
+    /// The laps finished at the replay clock, for the lap chart and the stints.
+    #[prop(optional)]
+    set_shown: Option<WriteSignal<Option<Vec<Lap>>>>,
 ) -> impl IntoView {
     let SessionTrack {
         track,
@@ -177,7 +180,9 @@ pub fn TrackReplay(
     let timelines = build_timelines(&laps, splits);
     let end_ms = timelines.iter().map(|t| t.end_ms()).max().unwrap_or(0);
 
-    let (t_ms, set_t_ms) = signal(0u32);
+    // With a chart to drive, open at the end: the chart and the stints show
+    // the whole session until the replay is played or moved back.
+    let (t_ms, set_t_ms) = signal(if set_shown.is_some() { end_ms } else { 0 });
     let (playing, set_playing) = signal(false);
     let (speed, set_speed) = signal(20u32);
 
@@ -194,6 +199,14 @@ pub fn TrackReplay(
         Duration::from_millis(TICK_MS),
     ) {
         on_cleanup(move || handle.clear());
+    }
+
+    // Redraw the chart and the stints only when a lap ends, not every tick.
+    let (laps_s, timelines_s) = (laps.clone(), timelines.clone());
+    if let Some(set_shown) = set_shown {
+        let shown = Memo::new(move |_| laps_until(&laps_s, &timelines_s, t_ms.get()));
+        Effect::new(move |_| set_shown.set(Some(shown.get())));
+        on_cleanup(move || set_shown.set(None));
     }
 
     let bounds = [0.0, splits[0], splits[1], splits[2], 1.0];

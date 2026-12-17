@@ -140,9 +140,10 @@ Unofficial project, not affiliated with MotoGP, Dorna or any team or rider.
 ```bash
 cargo test --workspace --exclude motogp-front
 cargo clippy --workspace --all-targets -- -D warnings
+(cd e2e && npm ci && npx playwright test)   # end-to-end, see e2e/README.md
 ```
 
-The tests cover stint analysis, replay, the live estimate, pushed events, the PDF parser, import formats, track-day parsers (GPX, NMEA, VBO, GPS CSV, lap lists) and the API routes and auth. CI runs them, along with the WebAssembly build and the container image (built with Docker and with Podman), on every push.
+The tests cover stint analysis, replay, the live estimate, pushed events, the PDF parser, import formats, track-day parsers (GPX, NMEA, VBO, GPS CSV, lap lists) and the API routes and auth. Integration tests start the real server and call it over HTTP. End-to-end tests (Playwright) drive the web-app in Chromium, on desktop and phone screens. CI runs them, along with the WebAssembly build and the container image (built with Docker and with Podman), on every push.
 
 ## Roadmap
 

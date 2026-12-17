@@ -54,3 +54,59 @@ test('turns and tilts the map smoothly', async ({ page }) => {
   expect(await track.getAttribute('d')).toBe(end);
   expect(end).not.toBe(start);
 });
+
+// The lap chart and the stints show the race as far as the map has gone.
+const stintRows = (page) => page.locator('section.card', { hasText: 'Stints' }).locator('tbody tr');
+// the Laps column of a stint row
+const lapsCell = (row) => row.locator('td').nth(4);
+const chartDots = (page) => page.locator('svg.chart circle.dot');
+
+test('lap chart and stints follow the replay clock', async ({ page }) => {
+  await open(page);
+  // The replay opens at the end: the whole race.
+  await expect(lapsCell(stintRows(page).first())).toHaveText('1–22');
+  const allDots = await chartDots(page).count();
+  expect(allDots).toBeGreaterThan(20);
+
+  // Back to 4 min 30 s: about two laps done.
+  await page.locator('.replay input[type=range]').fill('270000');
+  await expect(lapsCell(stintRows(page).first())).toHaveText('1–2');
+  await expect.poll(() => chartDots(page).count()).toBeLessThan(allDots / 5);
+
+  // Back to the start: nothing done yet.
+  await page.locator('.replay input[type=range]').fill('0');
+  await expect(stintRows(page)).toHaveCount(0);
+  await expect(chartDots(page)).toHaveCount(0);
+});
+
+test('in Live, the lap chart and stints show the live session', async ({ page, request }) => {
+  await open(page);
+  // Two laps of rider #77, not in the session on screen, pushed live.
+  const lines = [
+    { type: 'session', event_short: 'ITG', event_name: 'Live test', year: 2099, session: 'FP1' },
+    { type: 'rider', rider_number: 77, rider_name: 'Live Rider' },
+  ];
+  let t = 0;
+  for (let lap = 1; lap <= 2; lap++) {
+    for (let sector = 1; sector <= 4; sector++) {
+      t += 28_000;
+      lines.push({ type: 'sector', t_ms: t, rider_number: 77, lap, sector, time_ms: 28_000 });
+    }
+  }
+  const res = await request.post('/api/live/events', {
+    headers: { authorization: 'Bearer e2e-token-0123456789abcdef' },
+    data: lines.map((l) => JSON.stringify(l)).join('\n'),
+  });
+  expect(res.ok()).toBeTruthy();
+
+  await page.getByRole('button', { name: 'Live', exact: true }).click();
+  await expect(stintRows(page)).toHaveCount(1);
+  await expect(stintRows(page).first()).toContainText('#77 Live Rider');
+  await expect(lapsCell(stintRows(page).first())).toHaveText('1–2');
+  // the live rider is picked for the chart: lap 1 is left out, so one dot
+  await expect(chartDots(page)).toHaveCount(1);
+
+  // Back to the replay: the whole race again.
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
+  await expect(lapsCell(stintRows(page).first())).toHaveText('1–22');
+});

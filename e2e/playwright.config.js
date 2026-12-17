@@ -39,6 +39,8 @@ module.exports = defineConfig({
       STATIC_DIR: `${root}/front/dist`,
       CIRCUITS_DIR: `${root}/circuits`,
       LIVE_SOURCE: 'off',
+      // the live test pushes timing events like an engineer's system
+      IMPORT_TOKEN: 'e2e-token-0123456789abcdef',
     },
   },
 });

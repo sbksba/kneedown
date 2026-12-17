@@ -78,6 +78,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/import", post(import_json))
         .route("/api/import/csv", post(import_csv))
         .route("/api/live", get(live_state))
+        .route("/api/live/laps", get(live_laps))
         .route("/api/live/stream", get(push::stream))
         .route("/api/live/events", post(push::post_events))
         .route("/api/live/ingest", get(push::ws_ingest))
@@ -367,6 +368,12 @@ pub fn current_snapshot(s: &AppState) -> motogp_core::live::LiveSnapshot {
     s.push
         .snapshot()
         .unwrap_or_else(|| s.live.read().unwrap().to_snapshot(live::now_ms()))
+}
+
+/// Laps completed in the pushed live session, for the lap chart and the
+/// stints. The public feed has no lap list: empty then.
+async fn live_laps(State(s): State<AppState>) -> Json<Vec<Lap>> {
+    Json(s.push.laps())
 }
 
 async fn live_state(State(s): State<AppState>) -> Json<motogp_core::live::LiveSnapshot> {
@@ -707,6 +714,8 @@ mod tests {
         let (st, rep) = call(&app, "POST", "/api/live/events", Some(TOKEN), &body).await;
         assert_eq!(st, StatusCode::OK, "{rep}");
         assert_eq!(rep["accepted"], 10, "{rep}");
+        let (_, laps) = call(&app, "GET", "/api/live/laps", None, "").await;
+        assert_eq!(laps.as_array().map(Vec::len), Some(2), "{laps}");
         let (_, snap) = call(&app, "GET", "/api/live", None, "").await;
         assert_eq!(snap["source"], "push");
         assert_eq!(snap["riders"][0]["laps"], 2);

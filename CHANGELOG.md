@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - **Smoother app**, with the feel of the showcase site: cards rise in when a page or a session opens, circuits and sectors draw themselves, the rider's dot glides between GPS fixes, maps turn and tilt smoothly when you rotate them or switch between 2D and ISO, buttons react to hover and press, live colours fade. Nothing moves when the system asks for reduced motion.
+- **Lap chart and stints follow the map**: in Replay they show the laps done at the replay clock (the replay opens at the end, so the whole race shows first); in Live they show the laps of the live session (pushed data, new `GET /api/live/laps`), with its two fastest riders picked.
 - The pits' screen no longer rebuilds itself on every update from the phone: only the values that changed are redrawn.
 
 ### Fixed

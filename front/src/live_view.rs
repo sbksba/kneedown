@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use leptos::{prelude::*, task::spawn_local};
 use motogp_core::{
-    fmt_lap,
+    Lap, fmt_lap,
     live::{LiveRiderView, LiveSnapshot},
     replay::SectorBest,
 };
@@ -56,8 +56,12 @@ pub fn LiveMap(
     selected: ReadSignal<Vec<u32>>,
     map_view: ReadSignal<MapView>,
     #[prop(into)] on_toggle: Callback<u32>,
+    /// Laps done in the live session, for the lap chart and the stints.
+    live_laps: RwSignal<Option<Vec<Lap>>>,
 ) -> impl IntoView {
     let (state, set_state) = signal(None::<Result<LiveSnapshot, String>>);
+    let lap_counts = StoredValue::new(Vec::<(u32, u32)>::new());
+    live_laps.set(Some(Vec::new()));
     // server clock - browser clock
     let (offset, set_offset) = signal(0.0f64);
     let (now, set_now) = signal(now_js());
@@ -66,6 +70,15 @@ pub fn LiveMap(
     let accept = move |res: Result<LiveSnapshot, String>| {
         if let Ok(s) = &res {
             set_offset.set(s.server_now_ms as f64 - now_js());
+            // Fetch the laps only when one ends, not on every snapshot.
+            let done: Vec<(u32, u32)> = s.riders.iter().map(|r| (r.number, r.laps)).collect();
+            if lap_counts.with_value(|c| *c != done) {
+                lap_counts.set_value(done);
+                spawn_local(async move {
+                    let laps = get::<Vec<Lap>>("/api/live/laps".into()).await;
+                    live_laps.set(Some(laps.unwrap_or_default()));
+                });
+            }
         }
         set_state.set(Some(res));
     };
@@ -100,6 +113,7 @@ pub fn LiveMap(
             }
         })
     };
+    on_cleanup(move || live_laps.set(None));
     poll();
     for (every, f) in [
         (POLL, Box::new(poll) as Box<dyn Fn()>),
