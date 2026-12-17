@@ -59,6 +59,47 @@ jobs:
           path: front/dist
           retention-days: 7
 
+  e2e:
+    name: End-to-end tests (browser)
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install trunk
+        run: |
+          curl -sSfL "https://github.com/trunk-rs/trunk/releases/download/${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C /usr/local/bin trunk
+      - name: Build the server and the web-app
+        run: |
+          cargo build --locked -p motogp-api -p motogp-ingest
+          (cd front && trunk build --release --locked)
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run the tests
+        working-directory: e2e
+        run: npx playwright test
+      - name: Keep the report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
   docker:
     name: Build the Docker image
     runs-on: ubuntu-latest

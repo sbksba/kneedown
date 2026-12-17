@@ -24,6 +24,17 @@ cargo test --workspace --exclude motogp-front
 (cd front && trunk build --release)
 ```
 
+`cargo test` also runs the **integration tests** in `crates/api/tests/`:
+they start the real `motogp-api` binary and call it over HTTP.
+
+For a change in the web-app, also run the **end-to-end tests** (Node.js
+needed, see [e2e/README.md](e2e/README.md)):
+
+```bash
+cargo build -p motogp-api -p motogp-ingest
+(cd e2e && npm ci && npx playwright install chromium && npx playwright test)
+```
+
 CI runs the same commands, and builds the Docker image.
 
 ## Conventions

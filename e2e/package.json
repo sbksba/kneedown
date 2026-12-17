@@ -1,0 +1,12 @@
+{
+  "name": "kneedown-e2e",
+  "private": true,
+  "description": "End-to-end tests: the built web-app in a real browser, against motogp-api",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}
