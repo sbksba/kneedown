@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
 ### Added
 
 - **Today's goal**: set a lap time to beat before the live timing starts. A bar shows the progress on the phone and on the pit screen, from the best of the first 3 laps to the goal. See [docs/TRACKDAY.md](docs/TRACKDAY.md#todays-goal).
@@ -101,7 +103,8 @@ First public version.
 - **Showcase site** in `site/`, published to GitHub Pages.
 - Documentation: deployment, import formats, live protocol, track day.
 
-[Unreleased]: ../../compare/v0.4.0...HEAD
+[Unreleased]: ../../compare/v0.5.0...HEAD
+[0.5.0]: ../../compare/v0.4.0...v0.5.0
 [0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0
 [0.2.0]: ../../compare/v0.1.0...v0.2.0
