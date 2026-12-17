@@ -285,6 +285,12 @@ tr.sel { background: var(--row-sel); }
 .chart .dot { stroke: var(--surface-solid); stroke-width: 2; }
 .chart .dot:hover { r: 6; }
 .chart polyline, .chart path.line { filter: var(--line-glow); }
+.chart .prog-line { stroke: var(--red); stroke-width: 2; }
+.chart .prog-dot { fill: var(--red); }
+.chart .prog-dot.here { fill: var(--surface-solid); stroke: var(--red); }
+.progress details { margin-top: 8px; }
+.progress summary { cursor: pointer; }
+.progress td:first-child { white-space: nowrap; }
 
 /* circuit map: neon */
 .replay { display: grid; grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr); gap: 18px; }

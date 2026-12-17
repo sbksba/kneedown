@@ -152,6 +152,56 @@ pub fn circuit_bests(sessions: &[StoredSession], of: &StoredSession, rider: u32)
     }
 }
 
+/// One session on the progress chart of a circuit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProgressPoint {
+    pub session_id: String,
+    pub date: Option<String>,
+    pub best_ms: u32,
+    /// Standard deviation of the laps within 107 % of the best: lower is
+    /// more regular. `None` under 3 such laps.
+    pub spread_ms: Option<u32>,
+}
+
+/// Best lap and regularity of `rider` per session on the circuit of `of`,
+/// oldest first (sessions without a date first). Sessions without a timed
+/// lap are left out.
+pub fn circuit_progress(
+    sessions: &[StoredSession],
+    of: &StoredSession,
+    rider: u32,
+) -> Vec<ProgressPoint> {
+    let mut v: Vec<ProgressPoint> = sessions
+        .iter()
+        .filter(|s| same_circuit(s, of))
+        .filter_map(|s| {
+            let t: Vec<f64> = s
+                .laps
+                .iter()
+                .filter(|l| l.rider_number == rider && !l.is_pit && !l.is_cancelled)
+                .filter_map(|l| l.lap_time_ms.map(f64::from))
+                .collect();
+            let best = t.iter().copied().reduce(f64::min)?;
+            let clean: Vec<f64> = t.into_iter().filter(|x| *x <= best * 1.07).collect();
+            let n = clean.len() as f64;
+            let mean = clean.iter().sum::<f64>() / n;
+            let var = clean.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n;
+            Some(ProgressPoint {
+                session_id: s.id.clone(),
+                date: s.date.clone(),
+                best_ms: best as u32,
+                spread_ms: (clean.len() >= 3).then(|| var.sqrt().round() as u32),
+            })
+        })
+        .collect();
+    v.sort_by(|a, b| {
+        a.date
+            .cmp(&b.date)
+            .then_with(|| a.session_id.cmp(&b.session_id))
+    });
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -255,5 +305,31 @@ mod tests {
         assert!(same_circuit(&a, &b));
         b.length_m = Some(3_000.0);
         assert!(!same_circuit(&a, &b));
+    }
+
+    #[test]
+    fn progress_is_per_session_oldest_first() {
+        let z = [25_000; 4];
+        let late = session(
+            "b",
+            "Alès",
+            "2026-06-01",
+            &[(99_000, z), (100_000, z), (101_000, z)],
+        );
+        // 120 s is a slow lap (over 107 %): not in the spread
+        let early = session(
+            "a",
+            "Alès",
+            "2026-05-01",
+            &[(102_000, z), (102_000, z), (102_000, z), (120_000, z)],
+        );
+        let other = session("c", "Ledenon", "2026-05-15", &[(90_000, z)]);
+        let p = circuit_progress(&[late.clone(), other, early], &late, 1);
+        assert_eq!(p.len(), 2);
+        assert_eq!(
+            (p[0].session_id.as_str(), p[0].best_ms, p[0].spread_ms),
+            ("a", 102_000, Some(0))
+        );
+        assert_eq!((p[1].best_ms, p[1].spread_ms), (99_000, Some(816)));
     }
 }

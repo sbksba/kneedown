@@ -69,6 +69,27 @@ within 150 m with laps within 3 % of each other; otherwise by name, ignoring
 case, accents, spaces and punctuation ("Circuit d'Alès" = "circuit dales").
 The code is `motogp_core::bests`.
 
+### Progress on this circuit
+
+Open a session. When you have 2 or more sessions on the same circuit, the **Progress on this circuit** card shows 2 small charts:
+
+- **Best lap**: your best lap of each session.
+- **Regularity**: the standard deviation of your laps within 7 % of the best lap of that session. Slow laps (traffic, flags) do not count. A session needs 3 such laps.
+
+```mermaid
+flowchart LR
+    A[Sessions on this device] --> B{Same circuit?}
+    B -->|no| X[Ignored]
+    B -->|yes| C[Best lap + spread per session]
+    C --> D[Sort by date]
+    D --> E[2 charts + table]
+```
+
+- Lower is better on both charts. The ringed point is the session you opened.
+- **Show the values** opens the same data as a table.
+- The charts use 2 scales, so they are 2 charts, not one chart with 2 axes.
+- "Same circuit" uses the same rule as the records (finish line and lap length, else the name).
+
 ### Profile, device key and backup
 
 *My profile* holds a nickname, a bike and a race number. They fill the rider
