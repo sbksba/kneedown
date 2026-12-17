@@ -114,7 +114,7 @@ fn storage() -> Option<web_sys::Storage> {
 }
 
 /// Runs `f` now and every `ms` while the component lives.
-fn every(ms: i32, f: impl Fn() + 'static) {
+pub(crate) fn every(ms: i32, f: impl Fn() + 'static) {
     f();
     let cb = Closure::<dyn FnMut()>::new(f);
     if let Some(w) = web_sys::window()
