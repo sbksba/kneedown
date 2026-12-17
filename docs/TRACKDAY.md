@@ -137,6 +137,26 @@ support.
 
 Nothing leaves the device unless you share with the pits (below): positions go from the browser's geolocation API straight to the Rust timing code compiled to WebAssembly (`crates/core/src/trackday_live.rs`).
 
+### Today's goal
+
+Set a lap time to beat today, for example `1'45.000`, before you start the live timing.
+
+```mermaid
+flowchart LR
+    G[Type goal on phone] --> L[Ride timed laps]
+    L --> B[Bar fills on phone]
+    L --> P[Bar fills on pit screen]
+    B --> R{Best lap <= goal?}
+    R -->|yes| D[Goal reached]
+    R -->|no| L
+```
+
+- The bar starts at the best of your first 3 timed laps. It is full when your best lap beats the goal.
+- The text shows the time still to find, for example `0.533 s to go`.
+- Pit, slow and cancelled laps do not count.
+- The phone keeps the goal for the day only (`kneedown.goal.v1`). The next day, the field is empty.
+- When you share with the pits, the pit screen shows the same bar.
+
 ### Sharing with the pits
 
 ![The pits following a rider, synthetic data](screens/pit-view-en.png)

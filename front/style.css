@@ -419,6 +419,16 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .live-sector b { font-family: var(--mono); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .live-sector.now { border-color: var(--orange); box-shadow: 0 0 var(--glow-r) var(--orange); }
 .live-sector.sector-best b { color: var(--best); text-shadow: var(--best-glow); }
+.goal { margin: 12px 0; }
+.goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.goal-head b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.goal-track { height: 8px; border-radius: 4px; background: var(--well); border: 1px solid var(--line); overflow: hidden; }
+.goal-fill { height: 100%; background: linear-gradient(90deg, var(--red), var(--orange)); transition: width .6s ease; }
+.goal.reached .goal-head b { color: var(--good); }
+.goal.reached .goal-fill { background: var(--good); }
+.goal-input { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.goal-input input { width: 9em; font-family: var(--mono); }
+@media (prefers-reduced-motion: reduce) { .goal-fill { transition: none; } }
 .live-map { width: 100%; max-height: 460px; display: block; }
 .live-map .live-line { fill: none; stroke: var(--best); stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 var(--glow-r) var(--best)); }
 .live-map .live-line.open { stroke-dasharray: 2 0; stroke: var(--violet); opacity: .8; }
