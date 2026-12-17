@@ -293,6 +293,12 @@ tr.sel { background: var(--row-sel); }
 .progress td:first-child { white-space: nowrap; }
 .friend-list { list-style: none; margin: 0; padding: 0; }
 .friend-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.compare .gap { display: block; font-size: .72rem; color: var(--muted); }
+.compare .gap.ahead { color: var(--good); }
+.compare .gap.behind { color: var(--red); }
+.cmp-scroll { overflow-x: auto; }
+.cmp-pick { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; }
+.compare details { margin-top: 8px; }
 
 /* circuit map: neon */
 .replay { display: grid; grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr); gap: 18px; }

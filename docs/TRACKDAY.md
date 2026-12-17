@@ -121,6 +121,28 @@ sequenceDiagram
 - The server keeps links in memory only: a restart removes them. At most 500 links, 256 KB each. `PIT_SHARE=off` turns links off too.
 - **API.** `POST /api/share` (body: the shared session) returns `{id}`. `GET /api/share/{id}` returns it.
 
+### Against friends
+
+When friends' sessions on the same circuit are kept on this device, each of your sessions on that circuit shows the **Against friends** card. Tick up to 3 of their sessions: 4 riders side by side, you included.
+
+```mermaid
+flowchart LR
+    A[Your session] --> C{Same circuit?}
+    F[Friends' sessions] --> C
+    C -->|yes| D[Tick up to 3]
+    D --> E[Best lap vs best lap]
+    E --> S{Sectors cut at same places?}
+    S -->|yes| G[S1-S4 + ideal lap]
+    S -->|no| H[– for that session]
+    D --> L[Lap by lap table]
+```
+
+- Each friend's column shows their time, and your gap under it: your time minus theirs. Green: you are faster. Red: they are faster.
+- Sectors compare only when a session cuts the lap at the same places as yours (within 2 % of the lap). Otherwise its sectors show –.
+- **Lap by lap** puts your 1st timed lap against theirs, then the 2nd, and so on.
+- On a phone, the tables scroll sideways.
+- Shortcut: the sessions keep lap and sector times, not the full GPS trace, so there is no distance-by-distance delta yet.
+
 ### Profile, device key and backup
 
 *My profile* holds a nickname, a bike and a race number. They fill the rider

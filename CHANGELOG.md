@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Today's goal**: set a lap time to beat before the live timing starts. A bar shows the progress on the phone and on the pit screen, from the best of the first 3 laps to the goal. See [docs/TRACKDAY.md](docs/TRACKDAY.md#todays-goal).
 - **Progress on this circuit**: on each session, the best lap and the regularity (spread of the clean laps) of every session on that circuit, as 2 small charts and a table. See [docs/TRACKDAY.md](docs/TRACKDAY.md#progress-on-this-circuit).
 - **Send a session to a friend**: as a file, or as a short link with a QR code that lasts 7 days. The device key signs it; the friend sees the key code, and a file changed on the way is refused. Friends' sessions are kept apart and never count in your records. `POST /api/share`, `GET /api/share/{id}`. See [docs/TRACKDAY.md](docs/TRACKDAY.md#send-a-session-to-a-friend).
+- **Against friends**: on a session, compare with up to 3 friends' sessions of the same circuit (4 riders side by side): best lap, sectors and ideal lap with your gap to each, and lap by lap. See [docs/TRACKDAY.md](docs/TRACKDAY.md#against-friends).
 
 ### Security
 
