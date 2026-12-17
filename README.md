@@ -52,6 +52,15 @@ docker run -d -p 8000:8000 -v kneedown-data:/data -e SEED_DEMO=true ghcr.io/sbks
 # podman run works the same; then open http://localhost:8000
 ```
 
+For a demo in one command, with a live race injected as a timing system would do:
+
+```bash
+scripts/demo.sh             # Podman, else Docker, else --cargo; Ctrl-C stops it
+scripts/demo.sh --cargo     # from this checkout
+```
+
+It makes an `IMPORT_TOKEN` the first time and keeps it in `.env` (also read by compose), loads the demo data and the tribute, then runs `motogp-ingest inject`.
+
 To build it yourself with Docker or Podman, demo data is loaded on first start:
 
 ```bash
