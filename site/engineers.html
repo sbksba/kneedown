@@ -207,6 +207,7 @@
         <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s2">Private</span><p data-i18n="td.pit.s2.text">Data goes through the Kneedown server in memory only: nothing is stored. Self-hosters can turn it off with PIT_SHARE=off.</p></div>
         <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s3">Report</span><p data-i18n="td.pit.s3.text">On the pit board, each rider's PDF report is saved on the pits' computer when the session ends. Saved sessions export to PDF too.</p></div>
         <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s4">Today</span><p data-i18n="td.pit.s4.text">Today's leaderboard by level group, with the most improved riders, every session of the day counted. Full screen for the pits' TV.</p></div>
+        <div class="td-step glass reveal"><span class="label" data-i18n="td.pit.s5">Close ones</span><p data-i18n="td.pit.s5.text">A simple read-only link for someone close: on track, stopped or no news, with your position. A help, not a safety system.</p></div>
         <p class="td-private reveal" data-i18n="td.pit.note"><span class="dot-live"></span> Needs the app served by a Kneedown server. The rider's phone sends about one update per second, so on a weak network some are skipped.</p>
       </div>
       <div class="browser td-shot td-pit-shot reveal">
@@ -350,32 +351,22 @@ docker compose up -d --build     # or: podman compose up -d --build
     </header>
     <div class="road">
     <div class="road-col">
-      <p class="road-v"><span class="mono">v0.4.0</span><span class="label road-done" data-i18n="road.st.done">Released</span></p>
-      <h3 data-i18n="road.v4.title">Logbook and records</h3>
-      <ul>
-        <li data-i18n="road.v4.i1">Rider profile and device key, backup of the whole logbook in one file</li>
-        <li data-i18n="road.v4.i2">Records and medals per circuit, ideal lap over every session</li>
-        <li data-i18n="road.v4.i3">Session logbook: tyres, pressures, setup and feeling, in the PDF report</li>
-        <li data-i18n="road.v4.i4">Weather of each session, from Open-Meteo</li>
-        <li data-i18n="road.v4.i5">Today's leaderboard on the pit board, by level group</li>
-        <li data-i18n="road.v4.i6">Delete sessions, re-import Kneedown PDF reports, a sample file for every format</li>
-      </ul>
-    </div>
-    <div class="road-col">
-      <p class="road-v"><span class="mono">v0.5.0</span><span class="label road-next" data-i18n="road.st.next">Next</span></p>
+      <p class="road-v"><span class="mono">v0.5.0</span><span class="label road-done" data-i18n="road.st.done">Released</span></p>
       <h3 data-i18n="road.v5.title">Compare and improve</h3>
       <ul>
         <li data-i18n="road.v5.i1">Goal of the day, with a progress bar on the phone and at the pits</li>
-        <li data-i18n="road.v5.i2">Best lap and consistency over the season</li>
-        <li data-i18n="road.v5.i3">Share a session as a file, a QR code or a short link</li>
-        <li data-i18n="road.v5.i4">Lap-by-lap delta against a friend's session</li>
+        <li data-i18n="road.v5.i2">Best lap and consistency per circuit, session after session</li>
+        <li data-i18n="road.v5.i3">Share a signed session as a file, a QR code or a short link</li>
+        <li data-i18n="road.v5.i4">Compare best lap, sectors and laps with up to three friends</li>
         <li data-i18n="road.v5.i5">Read-only live link for family and friends</li>
+        <li data-i18n="road.v5.i6">Smoother app, maps that turn and tilt, signed releases (cosign)</li>
       </ul>
     </div>
     <div class="road-col">
-      <p class="road-v"><span class="mono">v0.6.0</span><span class="label" data-i18n="road.st.planned">Planned</span></p>
+      <p class="road-v"><span class="mono">v0.6.0</span><span class="label road-next" data-i18n="road.st.next">Next</span></p>
       <h3 data-i18n="road.v6.title">Engineer analysis</h3>
       <ul>
+        <li data-i18n="road.v6.i0">Import transponder results (MyLaps, AMB and other timing pages)</li>
         <li data-i18n="road.v6.i1">Named corners, with a time and a record for each</li>
         <li data-i18n="road.v6.i2">Braking point, minimum and exit speed per corner</li>
         <li data-i18n="road.v6.i3">End-of-session summary: “you lose 0.4 s in turn 4”</li>
@@ -392,14 +383,22 @@ docker compose up -d --build     # or: podman compose up -d --build
       </ul>
     </div>
     <div class="road-col">
-      <p class="road-v"><span class="label" data-i18n="road.st.later">Later</span></p>
-      <h3 data-i18n="road.later.title">Native app and hardware</h3>
+      <p class="road-v"><span class="mono">v0.8.0</span><span class="label" data-i18n="road.st.planned">Planned</span></p>
+      <h3 data-i18n="road.v8.title">Teams and clubs</h3>
       <ul>
-        <li data-i18n="road.later.i1">Android and iOS apps with Tauri, GPS in the background</li>
+        <li data-i18n="road.v8.i1">A team or club account that runs several pit stands, one per group riding</li>
+        <li data-i18n="road.v8.i2">Riders, sessions and PDF reports of every stand in one place</li>
+      </ul>
+    </div>
+    <div class="road-col">
+      <p class="road-v"><span class="label" data-i18n="road.st.later">Later</span></p>
+      <h3 data-i18n="road.later.title">Store apps and hardware</h3>
+      <ul>
+        <li data-i18n="road.later.i1">Android and Apple apps in the stores (Tauri), GPS in the background</li>
         <li data-i18n="road.later.i2">Crash detection, with an alert to the pits</li>
         <li data-i18n="road.later.i3">Lean angle per corner, from the phone's sensors</li>
         <li data-i18n="road.later.i4">Bluetooth GPS loggers, 10 to 25 Hz</li>
-        <li data-i18n="road.later.i5">Official transponder times, onboard video synced with the data, coach and team mode</li>
+        <li data-i18n="road.later.i5">Official transponder times, onboard video synced with the data, coach mode</li>
       </ul>
     </div>
     </div>
