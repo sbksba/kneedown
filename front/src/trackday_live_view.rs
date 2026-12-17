@@ -725,18 +725,24 @@ pub(crate) fn LiveMap(
         let d = proj.d(&t.points);
         let w = format!("{:.1}", 6.0 * scale);
         let plinth = closed.then(|| proj.plinth(&t, scale));
-        let dot = move || {
+        // one circle whose cx/cy change, so CSS can glide it between fixes
+        let pos = move || {
             let (lon, lat) = status.get()?.position?;
-            let (x, y) = proj.pt(t.to_xy(lon, lat));
-            Some(
-                view! { <circle cx=format!("{x:.1}") cy=format!("{:.1}", -y) r=format!("{:.1}", 12.0 * scale) class="live-me"/> },
-            )
+            Some(proj.pt(t.to_xy(lon, lat)))
+        };
+        let pos2 = pos.clone();
+        let pos3 = pos.clone();
+        let dot = view! {
+            <circle class="live-me" class:hidden=move || pos().is_none()
+                cx=move || pos2().map(|(x, _)| format!("{x:.1}")).unwrap_or_default()
+                cy=move || pos3().map(|(_, y)| format!("{:.1}", -y)).unwrap_or_default()
+                r=format!("{:.1}", 12.0 * scale)/>
         };
         Some(view! {
             <svg class="map live-map" class:iso=proj.is_iso() viewBox=vb role="img">
                 {plinth}
                 <path d=d.clone() class="track-base" stroke-width=format!("{:.1}", 22.0 * scale)/>
-                <path d=d class="live-line" class:open=!closed stroke-width=w/>
+                <path d=d class="live-line" class:open=!closed class:draw-in=closed pathLength="1" stroke-width=w/>
                 {dot}
             </svg>
         })
