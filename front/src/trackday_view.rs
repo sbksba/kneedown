@@ -373,7 +373,7 @@ pub fn TrackDayPage(
             </section>
         })}
 
-        {move || session.get().map(|s| view! { <SessionView s=s all=sessions.get_untracked() map_view=map_view set_map_view=set_map_view on_delete=move |id| delete(id) on_logbook=move |(id, lb)| set_logbook(id, lb)/> })}
+        {move || session.get().map(|s| view! { <SessionView s=s all=sessions.get_untracked() friends=friends map_view=map_view set_map_view=set_map_view on_delete=move |id| delete(id) on_logbook=move |(id, lb)| set_logbook(id, lb)/> })}
     }
 }
 
@@ -382,6 +382,7 @@ fn SessionView(
     s: StoredSession,
     /// Every session on the device, for the circuit's records.
     all: Vec<StoredSession>,
+    friends: RwSignal<Vec<motogp_core::share::SharedSession>>,
     map_view: ReadSignal<MapView>,
     set_map_view: WriteSignal<MapView>,
     #[prop(into)] on_delete: Callback<String>,
@@ -449,6 +450,7 @@ fn SessionView(
 
         <Records pb=pb.clone() session_id=sid.clone() session_best=best/>
         {(progress.len() >= 2).then(|| view! { <Progress points=progress.clone() session_id=sid.clone()/> })}
+        <crate::share_view::FriendCompare session=s.clone() friends=friends/>
         <crate::share_view::ShareCard session=s.clone()/>
         <LogbookCard session=s.clone() all=all.clone() on_change={let sid = sid.clone(); move |lb| on_logbook.run((sid.clone(), lb))}/>
 

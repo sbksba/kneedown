@@ -202,6 +202,73 @@ pub fn circuit_progress(
     v
 }
 
+/// My session against a friend's, on the same circuit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Compare {
+    /// Best laps `(mine, theirs)`.
+    pub best: (u32, u32),
+    /// Sectors of those two best laps, when both sessions cut the lap at
+    /// the same places.
+    pub sectors: Option<[(u32, u32); 4]>,
+    /// Ideal laps (sum of each session's best sectors).
+    pub ideal: (Option<u32>, Option<u32>),
+    /// Timed laps side by side, 1st with 1st, 2nd with 2nd...
+    pub laps: Vec<(Option<u32>, Option<u32>)>,
+}
+
+/// Laps of the session's first rider (or `rider`): not slow, pit or cancelled.
+fn clean_laps(s: &StoredSession, rider: Option<u32>) -> Vec<&crate::Lap> {
+    let r = rider.or_else(|| s.laps.first().map(|l| l.rider_number));
+    s.laps
+        .iter()
+        .filter(|l| {
+            Some(l.rider_number) == r && !l.is_pit && !l.is_cancelled && l.lap_time_ms.is_some()
+        })
+        .collect()
+}
+
+fn ideal(laps: &[&crate::Lap]) -> Option<u32> {
+    (0..4)
+        .map(|k| laps.iter().filter_map(|l| l.sectors_ms[k]).min())
+        .sum()
+}
+
+/// `rider` in `mine` against the rider of `theirs`. `None` when one has no
+/// timed lap.
+pub fn compare(mine: &StoredSession, theirs: &StoredSession, rider: u32) -> Option<Compare> {
+    let (a, b) = (clean_laps(mine, Some(rider)), clean_laps(theirs, None));
+    let ba = *a.iter().min_by_key(|l| l.lap_time_ms)?;
+    let bb = *b.iter().min_by_key(|l| l.lap_time_ms)?;
+    let splits_match = match (mine.splits, theirs.splits) {
+        (Some(x), Some(y)) => x.iter().zip(y).all(|(p, q)| (p - q).abs() < 0.02),
+        (None, None) => true,
+        _ => false,
+    };
+    let sectors = (0..4)
+        .map(|k| Some((ba.sectors_ms[k]?, bb.sectors_ms[k]?)))
+        .collect::<Option<Vec<_>>>()
+        .filter(|_| splits_match)
+        .map(|v| [v[0], v[1], v[2], v[3]]);
+    let n = a.len().max(b.len());
+    Some(Compare {
+        best: (ba.lap_time_ms?, bb.lap_time_ms?),
+        sectors,
+        ideal: if splits_match {
+            (ideal(&a), ideal(&b))
+        } else {
+            (None, None)
+        },
+        laps: (0..n)
+            .map(|k| {
+                (
+                    a.get(k).and_then(|l| l.lap_time_ms),
+                    b.get(k).and_then(|l| l.lap_time_ms),
+                )
+            })
+            .collect(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -331,5 +398,38 @@ mod tests {
             ("a", 102_000, Some(0))
         );
         assert_eq!((p[1].best_ms, p[1].spread_ms), (99_000, Some(816)));
+    }
+
+    #[test]
+    fn compare_best_laps_sectors_and_lap_by_lap() {
+        let mine = session(
+            "a",
+            "Alès",
+            "2026-05-01",
+            &[
+                (100_000, [25_000, 25_000, 25_000, 25_000]),
+                (98_000, [24_000, 25_000, 24_500, 24_500]),
+            ],
+        );
+        let theirs = session(
+            "b",
+            "Alès",
+            "2026-05-02",
+            &[
+                (99_000, [24_500, 24_500, 25_000, 25_000]),
+                (101_000, [25_000; 4]),
+                (100_500, [25_000; 4]),
+            ],
+        );
+        let c = compare(&mine, &theirs, 1).unwrap();
+        assert_eq!(c.best, (98_000, 99_000));
+        assert_eq!(c.sectors.unwrap()[0], (24_000, 24_500));
+        assert_eq!(c.ideal, (Some(98_000), Some(99_000)));
+        assert_eq!(c.laps[2], (None, Some(100_500)));
+        // sectors cut at other places: only lap times compare
+        let mut moved = theirs.clone();
+        moved.splits = Some([0.3, 0.5, 0.75]);
+        let c = compare(&mine, &moved, 1).unwrap();
+        assert_eq!((c.sectors, c.ideal), (None, (None, None)));
     }
 }

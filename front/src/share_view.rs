@@ -263,3 +263,149 @@ pub fn FriendList(friends: RwSignal<Vec<SharedSession>>) -> impl IntoView {
         })}
     }
 }
+
+/// `-0.512` (I am faster) or `+0.512`.
+fn gap(mine: u32, theirs: u32) -> String {
+    let d = i64::from(mine) - i64::from(theirs);
+    let sign = if d < 0 { "−" } else { "+" };
+    format!("{sign}{:.3}", d.unsigned_abs() as f64 / 1000.0)
+}
+
+/// Friends compared at once with my session: 4 riders in all.
+const MAX_FRIENDS: usize = 3;
+
+/// Sectors as seconds, like the lap table; laps as 1'53.523.
+fn time(v: Option<u32>) -> String {
+    match v {
+        Some(ms) if ms < 60_000 => format!("{:.3}", f64::from(ms) / 1000.0),
+        v => fmt_lap(v),
+    }
+}
+
+/// My session against up to 3 friends' sessions of the same circuit.
+#[component]
+pub fn FriendCompare(
+    session: StoredSession,
+    friends: RwSignal<Vec<SharedSession>>,
+) -> impl IntoView {
+    let i = use_i18n();
+    let mine = session.clone();
+    let candidates = Memo::new(move |_| {
+        friends.with(|v| {
+            v.iter()
+                .filter_map(|sh| Some((sh.rider.clone(), friend_session(sh)?)))
+                .filter(|(_, f)| motogp_core::bests::same_circuit(&session, f))
+                .collect::<Vec<_>>()
+        })
+    });
+    let picked = RwSignal::new(vec![0usize]);
+    // one friend's cell: their time, and my gap to them under it
+    let cell = |m: Option<u32>, t: Option<u32>| {
+        let d = m.zip(t);
+        view! {
+            <td class="num">
+                {time(t)}
+                <small class="gap" class:ahead=d.is_some_and(|(m, t)| m < t) class:behind=d.is_some_and(|(m, t)| m > t)>
+                    {d.map(|(m, t)| gap(m, t)).unwrap_or_default()}
+                </small>
+            </td>
+        }
+    };
+    move || {
+        let list = candidates.get();
+        if list.is_empty() {
+            return None;
+        }
+        let comps: Vec<(String, motogp_core::bests::Compare)> = picked
+            .get()
+            .iter()
+            .filter_map(|&k| {
+                let (n, f) = list.get(k)?;
+                let label = format!(
+                    "{n}{}",
+                    f.date
+                        .as_deref()
+                        .and_then(|d| d.get(5..))
+                        .map(|d| format!(" · {d}"))
+                        .unwrap_or_default()
+                );
+                Some((
+                    label,
+                    motogp_core::bests::compare(&mine, f, crate::trackday_view::ME)?,
+                ))
+            })
+            .collect();
+        let my_best = comps.first().map(|c| c.1.best.0);
+        let my_sector = |k: usize| comps.iter().find_map(|c| c.1.sectors.map(|s| s[k].0));
+        let my_ideal = comps.iter().find_map(|c| c.1.ideal.0);
+        let any_sectors = comps.iter().any(|c| c.1.sectors.is_some());
+        let some_without = comps.iter().any(|c| c.1.sectors.is_none());
+        let n_laps = comps.iter().map(|c| c.1.laps.len()).max().unwrap_or(0);
+        let my_lap = |k: usize| comps.iter().find_map(|c| c.1.laps.get(k).and_then(|l| l.0));
+        let head = {
+            let names: Vec<String> = comps.iter().map(|c| c.0.clone()).collect();
+            move |first: String| {
+                view! {
+                    <thead><tr>
+                        <th>{first}</th>
+                        <th class="num">{i.t("cmp.me")}</th>
+                        {names.iter().map(|n| view! { <th class="num">{n.clone()}</th> }).collect_view()}
+                    </tr></thead>
+                }
+            }
+        };
+        Some(view! {
+            <section class="card compare">
+                <div class="card-head">
+                    <h2>{move || i.t("cmp.title")}</h2>
+                    <span class="label">{move || i.tf("cmp.pick", &[("n", MAX_FRIENDS.to_string())])}</span>
+                </div>
+                <div class="cmp-pick">
+                    {list.iter().enumerate().map(|(k, (n, f))| {
+                        let on = move || picked.with(|p| p.contains(&k));
+                        view! {
+                            <label class="label inline">
+                                <input type="checkbox" prop:checked=on
+                                    disabled=move || !on() && picked.with(|p| p.len() >= MAX_FRIENDS)
+                                    on:change=move |e| picked.update(|p| {
+                                        if event_target_checked(&e) { p.push(k) } else { p.retain(|x| *x != k) }
+                                    })/>
+                                {format!("{n}{}", f.date.as_deref().map(|d| format!(" · {d}")).unwrap_or_default())}
+                            </label>
+                        }
+                    }).collect_view()}
+                </div>
+                {(!comps.is_empty()).then(|| view! {
+                    <div class="cmp-scroll"><table class="laps-table">
+                        {head.clone()(String::new())}
+                        <tbody>
+                            <tr><td>{i.t("td.best")}</td><td class="num">{time(my_best)}</td>
+                                {comps.iter().map(|c| cell(my_best, Some(c.1.best.1))).collect_view()}</tr>
+                            {any_sectors.then(|| (0..4).map(|k| view! {
+                                <tr><td>{format!("S{}", k + 1)}</td><td class="num">{time(my_sector(k))}</td>
+                                    {comps.iter().map(|c| cell(my_sector(k), c.1.sectors.map(|s| s[k].1))).collect_view()}</tr>
+                            }).collect_view())}
+                            {my_ideal.is_some().then(|| view! {
+                                <tr><td>{i.t("pb.ideal")}</td><td class="num">{time(my_ideal)}</td>
+                                    {comps.iter().map(|c| cell(my_ideal, c.1.ideal.1)).collect_view()}</tr>
+                            })}
+                        </tbody>
+                    </table></div>
+                    <p class="hint small">{i.t("cmp.hint")}{some_without.then(|| format!(" {}", i.t("cmp.no_sectors")))}</p>
+                    <details>
+                        <summary class="label">{i.t("cmp.laps")}</summary>
+                        <div class="cmp-scroll"><table class="laps-table">
+                            {head.clone()(i.t("td.lap"))}
+                            <tbody>
+                                {(0..n_laps).map(|k| view! {
+                                    <tr><td>{k + 1}</td><td class="num">{time(my_lap(k))}</td>
+                                        {comps.iter().map(|c| cell(my_lap(k), c.1.laps.get(k).and_then(|l| l.1))).collect_view()}</tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table></div>
+                    </details>
+                })}
+            </section>
+        })
+    }
+}
