@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- **Signed releases**: the release workflow signs the container image with cosign keyless (Sigstore) and checks the signature before it ends. Tags and commits are signed with SSH. See [SECURITY.md](SECURITY.md#verify-a-release) to verify an image.
+- The release workflow accepts pre-release tags such as `v0.5.0-rc.1` when `Cargo.toml` says `0.5.0`.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
