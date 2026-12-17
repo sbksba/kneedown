@@ -5,6 +5,7 @@ use leptos::prelude::*;
 use motogp_core::{EventSummary, Lap, Stint, fmt_lap, short_compound};
 use serde::de::DeserializeOwned;
 
+mod follow_view;
 mod i18n;
 mod import_view;
 use i18n::{LangPicker, provide_i18n, use_i18n};
@@ -304,10 +305,15 @@ fn App() -> impl IntoView {
     let join = param("join");
     // A session sent by a friend: `?share=<id>`
     let share = param("share");
+    // Someone close to the rider following them: `?follow=<room>`
+    let follow = param("follow").filter(|r| !pit_view::parse_rooms(r).is_empty());
     // 0 analysis (MotoGP), 1 my track day (amateurs), 2 import (engineers),
-    // 3 following riders from the pits, 4 pit board, 5 joining a pit board
-    let first = if join.is_some() {
-        5u8
+    // 3 following riders from the pits, 4 pit board, 5 joining a pit board,
+    // 6 someone close following one rider
+    let first = if follow.is_some() {
+        6u8
+    } else if join.is_some() {
+        5
     } else if pit_room.is_some() {
         3
     } else if board.is_some() || new_board {
@@ -418,6 +424,7 @@ fn App() -> impl IntoView {
                 Some(b) => view! { <pit_view::BoardView board=b map_view=map_view set_map_view=set_map_view/> }.into_any(),
                 None => view! { <pit_view::BoardStart/> }.into_any(),
             })}
+            {let f = follow.clone(); move || (page.get() == 6).then(|| f.clone()).flatten().map(|room| view! { <follow_view::FollowView room=room map_view=map_view/> })}
             {let j = join.clone(); move || (page.get() == 5).then(|| j.clone()).flatten().map(|b| view! { <pit_view::JoinPage board=b map_view=map_view set_map_view=set_map_view/> })}
             {move || (page.get() == 2).then(|| view! {
                 <ImportPage on_imported=move |_| { seasons.refetch(); events.refetch(); data.refetch(); }/>

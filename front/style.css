@@ -299,6 +299,8 @@ tr.sel { background: var(--row-sel); }
 .cmp-scroll { overflow-x: auto; }
 .cmp-pick { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; }
 .compare details { margin-top: 8px; }
+.follow-state { font-size: 1rem; margin: 6px 0 4px; }
+.follow-state.riding { color: var(--good); }
 
 /* circuit map: neon */
 .replay { display: grid; grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr); gap: 18px; }

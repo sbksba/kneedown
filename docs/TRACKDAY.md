@@ -250,6 +250,29 @@ While timing live, **Share with the pits** opens a short-lived room on the Kneed
 - **Hosting.** This is the one part of My track day that needs a server: the app must be served by a Kneedown server (the container), reachable from the phones. A browser page cannot act as a server, and phone-to-phone WebRTC would still need a signalling server, plus a relay (TURN) on most mobile networks. `PIT_SHARE=off` turns it off ([DEPLOY.md](DEPLOY.md)).
 - **API.** `POST /api/pit` opens a room (`{room, key}`); `POST /api/pit/{room}` with header `x-pit-key` sends an update (`PitUpdate` in `crates/core/src/pit.rs`; the last one has `ended: true` and, when saved, `session`); `DELETE` the same URL closes it; `GET /api/pit/{room}` returns the latest update and `/stream` follows it.
 
+### A link for someone close
+
+While you share with the pits, press **Link for someone close**. The phone opens its share sheet (or copies the link). The link is `/?follow=<room>`: the same room as the pits, on a simple read-only page.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> OnTrack: first update
+    OnTrack --> Stopped: speed < 5 km/h for 10 s
+    Stopped --> OnTrack: moving again
+    OnTrack --> NoNews: no update for 30 s
+    Stopped --> NoNews: no update for 30 s
+    NoNews --> OnTrack: update
+    OnTrack --> Ended: rider saves
+    Stopped --> Ended: rider saves
+    Ended --> [*]
+```
+
+- The page shows one line (on track, stopped for N min, no news for N s, session over), the laps, the best lap and the position on the map.
+- It reads the room every 3 seconds. It works through tunnels that block Server-Sent Events.
+- **It is a help, not a safety system.** It cannot see a crash. The page says so. Crash detection needs the native app (planned later).
+- Anyone with the link can follow you until you stop sharing, like the pits' link.
+
 ### A pit board for a whole group (QR sign-up)
 
 ![The pit board on the laptop, two riders joined, synthetic data](screens/board-en.png)

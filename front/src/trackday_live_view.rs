@@ -44,6 +44,11 @@ pub(crate) fn pit_link(room: &str) -> String {
     format!("{}/?pit={room}", crate::server_origin())
 }
 
+/// The same room, as a simple page for someone close to the rider.
+pub(crate) fn follow_link(room: &str) -> String {
+    format!("{}/?follow={room}", crate::server_origin())
+}
+
 pub(crate) fn qr_svg(text: &str) -> String {
     use qrcode::render::svg;
     qrcode::QrCode::new(text.as_bytes())
@@ -181,6 +186,20 @@ pub(crate) fn GoalBar(
                 </div>
             </div>
         })
+    }
+}
+
+/// Sends the follow link with the phone's share sheet, else copies it.
+fn send_follow(link: String, i: crate::i18n::I18n) {
+    let Some(w) = web_sys::window() else { return };
+    let nav = w.navigator();
+    let data = web_sys::ShareData::new();
+    data.set_title(&i.t("follow.title"));
+    data.set_url(&link);
+    if js_sys::Reflect::has(&nav, &"share".into()).unwrap_or(false) {
+        let _ = nav.share_with_data(&data);
+    } else {
+        let _ = nav.clipboard().write_text(&link);
     }
 }
 
@@ -653,6 +672,7 @@ pub fn LiveTrackDay(
                             let link = pit_link(&room);
                             let qr = qr_svg(&link);
                             let copy = link.clone();
+                            let follow = follow_link(&room);
                             view! {
                                 <div class="pit-on">
                                     <div class="pit-qr" inner_html=qr></div>
@@ -665,6 +685,7 @@ pub fn LiveTrackDay(
                                                     let _ = w.navigator().clipboard().write_text(&copy);
                                                 }
                                             }>{move || i.t("pit.copy")}</button>
+                                            <button class="ghost" on:click=move |_| send_follow(follow.clone(), i)>{move || i.t("follow.send")}</button>
                                             <button class="ghost danger" on:click=move |_| stop_share(None)>{move || i.t("pit.stop")}</button>
                                         </div>
                                         <p class="hint small" class:warn=move || share_ok.get() == Some(false)>{move || match share_ok.get() {
