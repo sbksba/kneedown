@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 pub mod bests;
+pub mod goal;
 pub mod live;
 pub mod logbook;
 pub mod pit;

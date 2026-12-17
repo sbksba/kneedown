@@ -756,6 +756,7 @@ mod tests {
                 received_ms: 0,
                 ended: false,
                 session: None,
+                goal_ms: None,
             })
             .unwrap()
         };
@@ -820,6 +821,7 @@ mod tests {
             received_ms: 0,
             ended: true,
             session: Some(session),
+            goal_ms: None,
         })
         .unwrap();
         let uri = format!("/api/pit/{id}");
@@ -961,6 +963,7 @@ mod tests {
                 received_ms: 0,
                 ended: false,
                 session: None,
+                goal_ms: None,
             };
             let uri = format!("/api/pit/{rid}");
             assert_eq!(

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Today's goal**: set a lap time to beat before the live timing starts. A bar shows the progress on the phone and on the pit screen, from the best of the first 3 laps to the goal. See [docs/TRACKDAY.md](docs/TRACKDAY.md#todays-goal).
+
 ### Security
 
 - **Signed releases**: the release workflow signs the container image with cosign keyless (Sigstore) and checks the signature before it ends. Tags and commits are signed with SSH. See [SECURITY.md](SECURITY.md#verify-a-release) to verify an image.

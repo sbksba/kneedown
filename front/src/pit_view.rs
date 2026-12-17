@@ -14,7 +14,7 @@ use crate::{
     MapTools,
     i18n::use_i18n,
     track_view::MapView,
-    trackday_live_view::{LiveMap, LiveTrackDay, MapShape, fmt_delta, qr_svg},
+    trackday_live_view::{GoalBar, LiveMap, LiveTrackDay, MapShape, fmt_delta, qr_svg},
     trackday_view::{keep_session, load_all},
 };
 
@@ -853,6 +853,9 @@ pub fn PitView(
                         </div>
                     }).collect_view()}
                 </div>
+                <GoalBar
+                    laps=Signal::derive(move || update.with(|u| u.as_ref().map(|u| u.laps.clone()).unwrap_or_default()))
+                    goal=Signal::derive(move || update.with(|u| u.as_ref().and_then(|u| u.goal_ms)))/>
                 <div class="pit-map">
                     <div class="card-head">
                         <span class="label">{move || i.tf("tdl.laps_done", &[("n", update.get().map(|u| u.laps.len()).unwrap_or(0).to_string())])}</span>

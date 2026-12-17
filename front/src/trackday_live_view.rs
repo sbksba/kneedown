@@ -4,7 +4,8 @@
 
 use leptos::{prelude::*, task::spawn_local};
 use motogp_core::{
-    fmt_lap,
+    Lap, fmt_lap,
+    goal::goal_progress,
     pit::{PitRoom, PitUpdate},
     track::Track,
     trackday::{Fix, StoredSession, parse},
@@ -124,6 +125,65 @@ pub(crate) fn fmt_delta(ms: i32) -> String {
     format!("{sign}{:.2}", ms.unsigned_abs() as f64 / 1000.0)
 }
 
+const GOAL_KEY: &str = "kneedown.goal.v1";
+
+/// Today's goal, kept as `[date, ms]`: it is forgotten the next day.
+fn load_goal() -> Option<u32> {
+    let s = web_sys::window()?.local_storage().ok()??;
+    let (day, ms): (String, u32) = serde_json::from_str(&s.get_item(GOAL_KEY).ok()??).ok()?;
+    (day == today()).then_some(ms)
+}
+
+fn save_goal(ms: Option<u32>) {
+    if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = match ms {
+            Some(ms) => s.set_item(GOAL_KEY, &serde_json::json!([today(), ms]).to_string()),
+            None => s.remove_item(GOAL_KEY),
+        };
+    }
+}
+
+/// `1'45.000`, `1:45.0` or `1'45` -> ms.
+fn parse_goal(text: &str) -> Option<u32> {
+    let t = text.trim().replace(':', "'");
+    let t = if t.contains('.') { t } else { format!("{t}.0") };
+    motogp_core::parse_time_ms(&t).filter(|&ms| ms >= 10_000)
+}
+
+/// Bar from the first laps to today's goal (phone and pits).
+#[component]
+pub(crate) fn GoalBar(
+    #[prop(into)] laps: Signal<Vec<Lap>>,
+    #[prop(into)] goal: Signal<Option<u32>>,
+) -> impl IntoView {
+    let i = use_i18n();
+    move || {
+        let goal_ms = goal.get()?;
+        let p = laps.with(|l| goal_progress(l, goal_ms));
+        let pct = p.map_or(0.0, |p| p.pct * 100.0);
+        let text = match p {
+            None => i.t("goal.first_lap"),
+            Some(p) if p.left_ms == 0 => i.t("goal.reached"),
+            Some(p) => i.tf(
+                "goal.left",
+                &[("s", format!("{:.3}", f64::from(p.left_ms) / 1000.0))],
+            ),
+        };
+        Some(view! {
+            <div class="goal" class:reached=p.is_some_and(|p| p.left_ms == 0)>
+                <div class="goal-head">
+                    <span class="label">{i.t("goal.label")}" "{fmt_lap(Some(goal_ms))}</span>
+                    <b>{text}</b>
+                </div>
+                <div class="goal-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                    aria-valuenow=format!("{pct:.0}")>
+                    <div class="goal-fill" style=format!("width:{pct:.1}%")></div>
+                </div>
+            </div>
+        })
+    }
+}
+
 /// Puts this phone's pit room on a pit board.
 fn join_board(
     board: String,
@@ -187,6 +247,8 @@ pub fn LiveTrackDay(
     // Some(true) last update went through, Some(false) it did not
     let (share_ok, set_share_ok) = signal(None::<bool>);
     let (share_err, set_share_err) = signal(None::<String>);
+    let (goal, set_goal) = signal(load_goal());
+    let (goal_bad, set_goal_bad) = signal(false);
 
     // Sends the latest status to the pit room, at most once a second and
     // one request at a time: on a weak network updates are simply skipped.
@@ -222,6 +284,7 @@ pub fn LiveTrackDay(
             received_ms: 0,
             ended: force_end,
             session,
+            goal_ms: goal.get_untracked(),
         };
         let sent_layout = layout.as_ref().map(Vec::len);
         share.update_value(|sh| {
@@ -509,6 +572,18 @@ pub fn LiveTrackDay(
                         }/>
                 </div>
                 <p class="hint small">{move || i.t("tdl.accuracy")}</p>
+                <label class="label goal-input">{move || i.t("goal.label")}
+                    <input type="text" inputmode="decimal" placeholder=move || i.t("goal.placeholder")
+                        prop:value=move || goal.get_untracked().map(|ms| fmt_lap(Some(ms))).unwrap_or_default()
+                        on:change=move |e| {
+                            let v = event_target_value(&e);
+                            let ms = parse_goal(&v);
+                            set_goal_bad.set(ms.is_none() && !v.trim().is_empty());
+                            set_goal.set(ms);
+                            save_goal(ms);
+                        }/>
+                </label>
+                <p class="hint small" class:warn=goal_bad>{move || if goal_bad.get() { i.t("goal.bad") } else { i.t("goal.hint") }}</p>
             })}
             {move || error.get().map(|e| view! { <pre class="error">{e}</pre> })}
             {move || finished.get().filter(|_| running.get().is_none()).map(|f| {
@@ -559,6 +634,7 @@ pub fn LiveTrackDay(
                         </div>
                     }).collect_view()}
                 </div>
+                <GoalBar laps=laps goal=goal/>
                 <div class="card-head">
                     <span class="label">{move || i.tf("tdl.laps_done", &[("n", laps.get().len().to_string())])}</span>
                     <div class="map-tools"><MapTools map_view=map_view set_map_view=set_map_view/></div>

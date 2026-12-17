@@ -35,6 +35,9 @@ pub struct PitUpdate {
     /// the pits can keep it on their own device.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session: Option<StoredSession>,
+    /// Today's goal lap time set on the phone, for the bar in the pits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal_ms: Option<u32>,
 }
 
 /// Answer to opening a room: viewers need `room`, the rider also `key`.
