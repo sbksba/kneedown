@@ -1,6 +1,8 @@
-/* Themes. The default (:root) is "Neon paddock": dark, violet to red/orange glow, neon circuit.
-   [data-theme="carbon"] and [data-theme="swiss"] on <html> switch to Carbone and Suisse minimal.
-   Same theme ids, storage key (kneedown.theme) and palette as the showcase site (site/theme.css). */
+/* Themes: the Aurora family. Glass cards over three slow colour blobs.
+   :root holds Aurora, the default. [data-theme="<id>"] on <html> switches to a variant
+   (boreale, crepuscule, abysses, aube, graphite, volcan, paddock). Each variant sets only its
+   base colours; :root turns them into the app's variables.
+   Same theme ids and storage key (kneedown.theme) as the showcase site. */
 
 @font-face {
   font-family: "Space Grotesk";
@@ -14,186 +16,157 @@
 }
 
 :root {
-  color-scheme: dark;
-  --bg: #0b0612;
-  --bg-2: #150a1e;
-  --surface: rgba(255, 255, 255, .045);
-  --surface-2: rgba(255, 255, 255, .06);
-  --surface-solid: #1a1024;
-  --line: rgba(255, 255, 255, .10);
-  --line-2: rgba(255, 255, 255, .22);
-  --text: #f5f1fa;
-  --muted: #a99fb8;
-  --red: #ff2a3c;
-  --orange: #ff7a1a;
-  --violet: #8b5cf6;
   --soft: #ff2a3c;
   --medium: #ffc21a;
   --hard: #f2f2f2;
   --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --r: 14px;
-  --r-sm: 10px;
-
-  /* effects */
-  --blur: 12px;
   --glow-r: 10px;
-  --dots: .35;
-  --page-glow:
-    radial-gradient(1100px 700px at -10% -15%, rgba(139, 92, 246, .38), transparent 60%),
-    radial-gradient(900px 650px at 110% 105%, rgba(255, 90, 30, .30), transparent 60%),
-    radial-gradient(700px 500px at 85% 70%, rgba(255, 42, 60, .20), transparent 60%);
-  --on-accent: #fff;
-  --accent-glow: rgba(255, 42, 60, .7);
-  --grad-btn: linear-gradient(90deg, var(--red), #ff4a2a);
-  --hero-ink: linear-gradient(90deg, #fff, #ffd2c4);
-  --logo-1: #8b5cf6; --logo-2: #ff2a3c; --logo-3: #ff7a1a;
-  --row-hover: rgba(255, 255, 255, .04);
-  --row-sel: rgba(255, 42, 60, .10);
-  --field: rgba(20, 10, 30, .7);
-  --well: rgba(0, 0, 0, .25);
-  --drop: linear-gradient(135deg, rgba(139, 92, 246, .10), rgba(255, 42, 60, .08));
-  --drop-over: linear-gradient(135deg, rgba(139, 92, 246, .18), rgba(255, 42, 60, .16));
-  --good: #3ee08f;
-  --bad: #ff6b78;
-  --warn: #ffb020;
-  --best: #c9a7ff;
-  --best-glow: 0 0 8px rgba(155, 107, 255, .7);
-  --line-glow: drop-shadow(0 0 4px rgba(255, 255, 255, .15));
-
-  /* rider identity: fixed 8 hues (dark steps of the validated palette) */
-  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
-  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
 
   /* names used by the charts and maps */
-  --surface-0: var(--bg); --surface-1: var(--surface-solid); --grid: rgba(255, 255, 255, .08);
+  --surface-0: var(--bg); --surface-1: var(--surface-solid);
   --text-primary: var(--text); --text-secondary: var(--muted);
-  --track: #5a4580; --track-base: #1d1229;
-  --track-top: #2a1840; --plinth: #6d3fd1;
-  --halo: rgba(11, 6, 18, .85); --finish: #fff; --rider-ring: #0b0612;
-  --sector-filter: brightness(1.25) saturate(1.2);
-}
-
-/* Carbone: carbon weave, racing red as the only hot colour, brushed metal. */
-[data-theme="carbon"] {
-  --bg: #101112;
-  --bg-2: #17181a;
-  --surface: rgba(255, 255, 255, .035);
-  --surface-2: rgba(255, 255, 255, .07);
-  --surface-solid: #17181a;
-  --line: #2a2c30;
-  --line-2: #3a3d42;
-  --text: #e9eaec;
-  --muted: #8b8f96;
-  --red: #e10600;
-  --orange: #c9ccd1;
-  --violet: #a970ff;
-  --soft: #e10600;
-  --medium: #ffb81c;
-  --hard: #e9eaec;
-  --r: 12px;
-  --r-sm: 8px;
-  --blur: 8px;
-  --glow-r: 6px;
-  --dots: 0;
+  color-scheme: dark;
+  --ink: 255, 255, 255;
+  --text: #ffffff;
+  --actf: #1b1030;
+  --act: #ffffff;
+  --surface: var(--glass);
+  --surface-2: rgba(var(--ink), .07);
+  --line: rgba(var(--ink), .16);
+  --line-2: rgba(var(--ink), .32);
+  --muted: rgba(var(--ink), .64);
+  --red: var(--b2);
+  --orange: var(--b3);
+  --violet: var(--b1);
+  --r: 24px;
+  --r-sm: 14px;
+  --blur: 22px;
   --page-glow:
-    radial-gradient(60vw 50vw at 100% 0%, rgba(225, 6, 0, .16), transparent 60%),
-    repeating-linear-gradient(45deg, #141517 0 4px, #1b1c1f 4px 8px);
-  --accent-glow: rgba(225, 6, 0, .5);
-  --grad-btn: linear-gradient(90deg, #e10600, #ff2a1a);
-  --hero-ink: linear-gradient(90deg, #ffffff, #c9ccd1);
-  --logo-1: #e10600; --logo-2: #e10600; --logo-3: #e10600;
-  --row-sel: rgba(225, 6, 0, .12);
-  --field: #17181a;
-  --well: rgba(0, 0, 0, .3);
-  --drop: rgba(255, 255, 255, .025);
-  --drop-over: rgba(225, 6, 0, .08);
-  --good: #3ddc97;
-  --bad: #ff4d4d;
-  --warn: #ffb81c;
-  --best: #a970ff;
-  --best-glow: 0 0 6px rgba(169, 112, 255, .5);
-  --line-glow: none;
-  --grid: rgba(255, 255, 255, .06);
-  --track: #5d6168; --track-base: #000;
-  --track-top: #1d1e21; --plinth: #3a3d42;
-  --halo: rgba(16, 17, 18, .9); --rider-ring: #000;
-  --sector-filter: none;
-}
-
-/* Suisse minimal: light paper, hairlines, one red accent, Helvetica, no glow, square corners. */
-[data-theme="swiss"] {
-  color-scheme: light;
-  --bg: #fbfbf9;
-  --bg-2: #ffffff;
-  --surface: transparent;
-  --surface-2: #f1f1ee;
-  --surface-solid: #ffffff;
-  --line: #d6d6d6;
-  --line-2: #111111;
-  --text: #111111;
-  --muted: #6f6f6f;
-  --red: #e4002b;
-  --orange: #111111;
-  --violet: #e4002b;
-  --soft: #e4002b;
-  --medium: #f2b400;
-  --hard: #111111;
-  --display: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --mono: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --body: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --r: 0px;
-  --r-sm: 0px;
-  --blur: 0px;
-  --glow-r: 0px;
-  --dots: 0;
-  --page-glow: linear-gradient(transparent, transparent);
+    radial-gradient(42vw 42vw at 12% 18%, var(--b1), transparent 62%),
+    radial-gradient(38vw 38vw at 88% 30%, var(--b2), transparent 62%),
+    radial-gradient(46vw 46vw at 55% 95%, var(--b3), transparent 62%);
+  --on-accent: #ffffff;
   --accent-glow: transparent;
-  --grad-btn: linear-gradient(#e4002b, #e4002b);
-  --hero-ink: linear-gradient(#111111, #111111);
-  --logo-1: #111111; --logo-2: #111111; --logo-3: #111111;
-  --row-hover: #f1f1ee;
-  --row-sel: rgba(228, 0, 43, .07);
-  --field: #ffffff;
-  --well: #ffffff;
-  --drop: transparent;
-  --drop-over: rgba(228, 0, 43, .05);
-  --good: #1a7f37;
-  --bad: #c4001f;
-  --warn: #9a6700;
-  --best: #e4002b;
+  --grad-btn: linear-gradient(90deg, var(--b1), var(--b2));
+  --hero-ink: linear-gradient(90deg, var(--text), var(--s1));
+  --logo-1: var(--b1); --logo-2: var(--b2); --logo-3: var(--b3);
+  --row-hover: rgba(var(--ink), .05);
+  --row-sel: rgba(var(--ink), .10);
+  --field: rgba(var(--ink), .07);
+  --well: rgba(var(--ink), .06);
+  --drop: rgba(var(--ink), .05);
+  --drop-over: rgba(var(--ink), .12);
+  --good: var(--up);
+  --bad: var(--dn);
+  --warn: var(--s2);
+  --best: var(--s1);
   --best-glow: none;
   --line-glow: none;
-  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
-  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
-  --grid: #ececec;
-  --track: #111111; --track-base: #e6e6e2;
-  --track-top: #ecece8; --plinth: #c8c8c4;
-  --halo: rgba(251, 251, 249, .92); --finish: #111111; --rider-ring: #ffffff;
+  --series-1: var(--s1); --series-2: var(--s2); --series-3: var(--s3); --series-4: var(--s4);
+  --series-5: var(--b1); --series-6: var(--b2); --series-7: var(--b3); --series-8: var(--up);
+  --surface-solid: var(--bg-2);
+  --grid: rgba(var(--ink), .08);
+  --track: rgba(var(--ink), .38); --track-base: rgba(var(--ink), .08);
+  --track-top: rgba(var(--ink), .12); --plinth: var(--b1);
+  --halo: var(--bg); --finish: var(--text); --rider-ring: var(--bg);
   --sector-filter: none;
 }
-[data-theme="swiss"] .card { border-width: 0 0 0 0; border-top: 2px solid var(--line-2); padding-left: 0; padding-right: 0; }
-[data-theme="swiss"] .laps-table td.sector-best,
-[data-theme="swiss"] .live-sector.sector-best b { background: var(--red); color: #fff; padding-inline: 4px; }
-[data-theme="swiss"] h1, [data-theme="swiss"] h3, [data-theme="swiss"] .label, [data-theme="swiss"] th { letter-spacing: .06em; }
-[data-theme="swiss"] .stat .value, [data-theme="swiss"] .live-time { font-weight: 700; letter-spacing: -.03em; }
+/* Aurora: night violet, three colour blobs drift under glass cards. Default. */
+:root, [data-theme="aurora"] {
+  --bg-2: color-mix(in srgb, #120b24 88%, #ffffff);
+  --bg: #120b24;
+  --b1: #7b5cff; --b2: #ff5c8a; --b3: #2fd4c4;
+  --glass: rgba(22, 12, 44, .42);
+  --s1: #9d8bff; --s2: #ffd166; --s3: #ff7ac3; --s4: #5ce8f2;
+  --up: #5cf2b6; --dn: #ff6b7d;
+}
+/* Boréale: northern lights, green and blue. */
+[data-theme="boreale"] {
+  --bg-2: color-mix(in srgb, #06141c 88%, #ffffff);
+  --bg: #06141c;
+  --b1: #1fd18b; --b2: #2f7bff; --b3: #7df9ff;
+  --glass: rgba(8, 28, 36, .42);
+  --s1: #7df9ff; --s2: #c6ff5c; --s3: #5c9dff; --s4: #b98bff;
+  --up: #7dffb2; --dn: #ff7a7a;
+}
+/* Crépuscule: sunset orange and pink. */
+[data-theme="crepuscule"] {
+  --bg-2: color-mix(in srgb, #1f0a12 88%, #ffffff);
+  --bg: #1f0a12;
+  --b1: #ff7a3d; --b2: #ff3d7f; --b3: #ffc24d;
+  --glass: rgba(40, 10, 20, .42);
+  --s1: #ffd166; --s2: #ff9e7a; --s3: #ff5c8a; --s4: #c9a7ff;
+  --up: #6ff2c2; --dn: #ff5c5c;
+}
+/* Abysses: deep sea blue. */
+[data-theme="abysses"] {
+  --bg-2: color-mix(in srgb, #040b1f 88%, #ffffff);
+  --bg: #040b1f;
+  --b1: #1640ff; --b2: #00b3c7; --b3: #5a2cff;
+  --glass: rgba(6, 14, 40, .45);
+  --s1: #5ce8f2; --s2: #8fb8ff; --s3: #b28bff; --s4: #ffd166;
+  --up: #5cf2b6; --dn: #ff6b7d;
+}
+/* Aube: the light Aurora. */
+[data-theme="aube"] {
+  color-scheme: light;
+  --ink: 30, 20, 60;
+  --text: #1b1030;
+  --act: #1b1030;
+  --actf: #ffffff;
+  --on-accent: #ffffff;
+  --bg-2: #ffffff;
+  --red: #c2185b;
+  --grad-btn: linear-gradient(90deg, #6a4cff, #c2185b);
+  --logo-1: #6a4cff; --logo-2: #e0408f; --logo-3: #0a9fb0;
+  --series-5: #7b3fe4; --series-6: #c2185b; --series-7: #0e7c86; --series-8: #0e9f6e;
+  --track: rgba(30, 20, 60, .30);
+  --bg: #f3f0fa;
+  --b1: #b8a6ff; --b2: #ffb3c8; --b3: #9ff0e4;
+  --glass: rgba(255, 255, 255, .55);
+  --s1: #6a4cff; --s2: #d99a00; --s3: #e0408f; --s4: #0a9fb0;
+  --up: #0e9f6e; --dn: #d92f48;
+}
+/* Graphite: grey glass, the classic sector colours. */
+[data-theme="graphite"] {
+  --series-5: #ff7a1a; --series-6: #e24d8b; --series-7: #00a888; --series-8: #9887ef;
+  --grad-btn: linear-gradient(90deg, #3d7bff, #b26bff);
+  --bg-2: color-mix(in srgb, #0d0d0f 88%, #ffffff);
+  --bg: #0d0d0f;
+  --b1: #3a3a44; --b2: #5a5a66; --b3: #26262e;
+  --glass: rgba(20, 20, 24, .45);
+  --s1: #3d7bff; --s2: #ffd60a; --s3: #b26bff; --s4: #7fe7ff;
+  --up: #22c55e; --dn: #ff2a3c;
+}
+/* Volcan: lava red and orange. */
+[data-theme="volcan"] {
+  --bg-2: color-mix(in srgb, #140605 88%, #ffffff);
+  --bg: #140605;
+  --b1: #ff3b1f; --b2: #ff8a00; --b3: #7a0f2e;
+  --glass: rgba(30, 8, 6, .45);
+  --s1: #ffd166; --s2: #ff8a5c; --s3: #ff4d6d; --s4: #9be7ff;
+  --up: #5cf2b6; --dn: #ff4d4d;
+}
+/* Paddock: racing green and gold. */
+[data-theme="paddock"] {
+  --bg-2: color-mix(in srgb, #04140e 88%, #ffffff);
+  --bg: #04140e;
+  --b1: #0f7a4f; --b2: #d6b26a; --b3: #1b4d8c;
+  --glass: rgba(4, 24, 16, .45);
+  --s1: #d6b26a; --s2: #7fe7c4; --s3: #9db7ff; --s4: #ff9e7a;
+  --up: #7dffb2; --dn: #ff7a7a;
+}
+@keyframes aurora-drift { to { transform: translate3d(4%, -3%, 0) scale(1.08) rotate(4deg); } }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; color: var(--text); font-family: var(--body); -webkit-font-smoothing: antialiased; background: var(--bg); }
 /* glow backdrop, fixed to the viewport */
 body::after {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    var(--page-glow),
-    linear-gradient(180deg, var(--bg-2), var(--bg) 60%);
-}
-/* faint dot texture, as on the references */
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: var(--dots);
-  background-image: radial-gradient(rgba(255, 255, 255, .09) 1px, transparent 1px);
-  background-size: 4px 4px;
-  mask-image: linear-gradient(180deg, #000, transparent 70%);
+  content: ""; position: fixed; inset: -12%; z-index: -1; pointer-events: none;
+  background: var(--page-glow), var(--bg); filter: blur(80px) saturate(1.1); opacity: .55;
+  animation: aurora-drift 16s ease-in-out infinite alternate;
 }
 
 .viz-root { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 20px 18px 40px; }
@@ -221,15 +194,15 @@ select, input[type=text], input[type=password] {
 }
 select:focus, input:focus { outline: 2px solid var(--red); outline-offset: 1px; }
 option { background: var(--surface-solid); }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; background: var(--well); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--well); }
 .seg button {
   border: 0; background: transparent; color: var(--muted); padding: 7px 14px; cursor: pointer;
   font-family: var(--mono); font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
 }
 .seg button:hover { color: var(--text); }
-.seg button.on { background: var(--red); color: var(--on-accent); box-shadow: 0 0 18px -2px var(--accent-glow); }
+.seg button.on { background: var(--act); color: var(--actf); border-radius: 999px; }
 button.primary, .controls button, .import .primary {
-  display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: var(--r-sm); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; cursor: pointer;
   background: var(--grad-btn); color: var(--on-accent); padding: 9px 18px;
   font-family: var(--mono); font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
   box-shadow: 0 8px 26px -10px var(--accent-glow);
@@ -238,7 +211,8 @@ button.primary:disabled { opacity: .6; cursor: wait; }
 
 /* cards */
 .card {
-  position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  position: relative; background: var(--surface); border: 1px solid rgba(var(--ink), .22); border-radius: var(--r);
+  box-shadow: 0 10px 40px -18px rgba(0, 0, 0, .45);
   padding: 18px; margin-top: 16px; backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
 }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
@@ -354,7 +328,7 @@ tr.sel { background: var(--row-sel); }
 .import summary { cursor: pointer; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
-.map .sector-glow { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.map .sector-glow { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .4; }
 .map .sector { filter: var(--sector-filter); }
 input[type=file] { color: var(--muted); font-size: .85rem; }
 input[type=file]::file-selector-button {
@@ -459,8 +433,6 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .hint.warn, .label.warn { color: var(--warn); }
 .live-board.stale { opacity: .55; }
 .pit-view .laps-table { margin-top: 14px; }
-[data-theme="swiss"] .map .sector-glow { display: none; }
-[data-theme="carbon"] .map .sector-glow { opacity: .35; }
 /* the pits: several riders on one screen */
 .pit-wall.multi { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 16px; }
 .pit-wall.multi .pit-view { margin-top: 16px; }

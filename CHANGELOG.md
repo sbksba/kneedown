@@ -4,9 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-19
+
+Not released: this version groups the Aurora redesign.
+
 ### Added
 
+- **Aurora themes** in the app: Aurora, the new default, and seven variants: Boréale, Crépuscule, Abysses, Aube (light), Graphite, Volcan and Paddock. Glass cards over three slow colour blobs. The blobs stop when the system asks for reduced motion. Same theme ids as the showcase site.
 - **Online demo** on the showcase site (`/demo/`, button **Try the demo** in the first screen): the real web-app, read-only, on synthetic data only. MotoGP tab: the synthetic demo Grand Prix, saved as static `.json` answers of the API. My track day: the 3 synthetic Barcelona sessions of `examples/import/trackday`. Data stays in the tab (`sessionStorage`); pit board and import are hidden. Built by `scripts/build-demo.sh`, published by the Pages workflow.
+
+### Removed
+
+- **Neon paddock, Carbone and Suisse minimal** themes. Aurora replaces them as the new look of the app. A saved old theme opens in Aurora.
 
 ## [0.5.0] - 2026-12-17
 
@@ -107,7 +116,8 @@ First public version.
 - **Showcase site** in `site/`, published to GitHub Pages.
 - Documentation: deployment, import formats, live protocol, track day.
 
-[Unreleased]: ../../compare/v0.5.0...HEAD
+[Unreleased]: ../../compare/v0.5.1...HEAD
+[0.5.1]: ../../compare/v0.5.0...v0.5.1
 [0.5.0]: ../../compare/v0.4.0...v0.5.0
 [0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0

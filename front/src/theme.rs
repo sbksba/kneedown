@@ -1,8 +1,10 @@
-//! Colour themes: Neon paddock (default), Carbone and Suisse minimal.
+//! Colour themes: the Aurora family. Aurora is the default, plus seven
+//! variants. An unknown saved id (such as the old neon, carbon or swiss)
+//! falls back to Aurora.
 //!
 //! A theme is only a set of CSS variables in `style.css`, switched by
 //! `data-theme` on `<html>`. The choice is read from `?theme=`, then
-//! localStorage (`kneedown.theme`, shared with the showcase site), else Neon.
+//! localStorage (`kneedown.theme`, shared with the showcase site), else Aurora.
 //! `index.html` applies the stored theme before the app loads, so the page
 //! does not flash the default colours.
 
@@ -12,9 +14,14 @@ use crate::i18n::use_i18n;
 
 /// `(id, translation key)`. The ids are the `data-theme` values.
 pub const THEMES: &[(&str, &str)] = &[
-    ("neon", "theme.neon"),
-    ("carbon", "theme.carbon"),
-    ("swiss", "theme.swiss"),
+    ("aurora", "theme.aurora"),
+    ("boreale", "theme.boreale"),
+    ("crepuscule", "theme.crepuscule"),
+    ("abysses", "theme.abysses"),
+    ("aube", "theme.aube"),
+    ("graphite", "theme.graphite"),
+    ("volcan", "theme.volcan"),
+    ("paddock", "theme.paddock"),
 ];
 const STORE_KEY: &str = "kneedown.theme";
 
@@ -39,7 +46,7 @@ fn initial() -> &'static str {
             .and_then(|s| s.get_item(STORE_KEY).ok().flatten())
             .and_then(|t| supported(&t))
     };
-    from_url.or_else(from_store).unwrap_or("neon")
+    from_url.or_else(from_store).unwrap_or(THEMES[0].0)
 }
 
 fn apply(id: &str) {
