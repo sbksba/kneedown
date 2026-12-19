@@ -110,7 +110,7 @@ fn board_key_store(board: &str) -> String {
 }
 
 fn storage() -> Option<web_sys::Storage> {
-    web_sys::window()?.local_storage().ok().flatten()
+    crate::store()
 }
 
 /// Runs `f` now and every `ms` while the component lives.

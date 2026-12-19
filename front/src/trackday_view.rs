@@ -25,11 +25,11 @@ use crate::{
     trackday_live_view::LiveTrackDay,
 };
 
-const STORE_KEY: &str = "kneedown.sessions.v1";
+pub(crate) const STORE_KEY: &str = "kneedown.sessions.v1";
 pub(crate) const ME: u32 = 1;
 
 fn storage() -> Option<web_sys::Storage> {
-    web_sys::window()?.local_storage().ok().flatten()
+    crate::store()
 }
 
 pub(crate) fn load_all() -> Vec<StoredSession> {

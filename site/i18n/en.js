@@ -39,6 +39,7 @@
  "hero.eyebrow": "<span class=\"dot-live\"></span> Open source · Rust end to end · Self-hosted",
  "hero.title": "Where did the tenth go?",
  "hero.lede": "Every MotoGP session, lap by lap: front and rear tyres, drop-off per lap, and four sectors painted in the fastest rider's colour. Then the same tools for your own track days.",
+ "hero.try": "Try the demo <span class=\"chev\" aria-hidden=\"true\">›</span>",
  "hero.cta": "Get started <span class=\"chev\" aria-hidden=\"true\">›</span>",
  "pw.length": "Track length",
  "pw.sectors": "Sectors",

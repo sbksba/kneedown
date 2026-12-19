@@ -36,6 +36,7 @@
  "day.progress": "Mayor progreso del día",
  "day.rider": "Piloto",
  "day.title": "Clasificación del día",
+ "demo.note": "Demo: datos sintéticos, solo lectura. Lo que hagas aquí se olvida al cerrar la pestaña. El box, compartir y el directo necesitan un servidor Kneedown.",
  "error.api": "Error de la API: ",
  "follow.ended": "Sesión terminada: el piloto paró y guardó.",
  "follow.gone": "El piloto dejó de compartir.",

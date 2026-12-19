@@ -39,6 +39,7 @@
  "hero.eyebrow": "<span class=\"dot-live\"></span> Open source · Rust de bout en bout · Auto-hébergé",
  "hero.title": "Où est passé le dixième&nbsp;?",
  "hero.lede": "Chaque séance MotoGP, tour par tour : pneus avant et arrière, dégradation par tour, et quatre secteurs à la couleur du pilote le plus rapide. Puis les mêmes outils pour vos propres journées circuit.",
+ "hero.try": "Essayer la démo <span class=\"chev\" aria-hidden=\"true\">›</span>",
  "hero.cta": "Commencer <span class=\"chev\" aria-hidden=\"true\">›</span>",
  "pw.length": "Longueur",
  "pw.sectors": "Secteurs",

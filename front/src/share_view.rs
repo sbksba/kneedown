@@ -17,7 +17,7 @@ use crate::{
 const FRIENDS_KEY: &str = "kneedown.friends.v1";
 
 fn storage() -> Option<web_sys::Storage> {
-    web_sys::window()?.local_storage().ok().flatten()
+    crate::store()
 }
 
 /// Friends' sessions as received (signature kept), newest last.

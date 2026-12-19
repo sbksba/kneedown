@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Online demo** on the showcase site (`/demo/`, button **Try the demo** in the first screen): the real web-app, read-only, on synthetic data only. MotoGP tab: the synthetic demo Grand Prix, saved as static `.json` answers of the API. My track day: the 3 synthetic Barcelona sessions of `examples/import/trackday`. Data stays in the tab (`sessionStorage`); pit board and import are hidden. Built by `scripts/build-demo.sh`, published by the Pages workflow.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

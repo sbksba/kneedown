@@ -77,9 +77,33 @@ pub(crate) fn server() -> String {
         .unwrap_or_default()
 }
 
-/// Full URL of an API path on [`server`].
+/// The online demo on the showcase site: its page carries
+/// `<meta name="kneedown-demo">` (added by scripts/build-demo.sh).
+pub(crate) fn demo() -> bool {
+    web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.query_selector("meta[name=kneedown-demo]").ok().flatten())
+        .is_some()
+}
+
+/// Full URL of an API path on [`server`]. The demo has no server: it reads
+/// the answers saved next to its page (`api/seasons.json`, ...).
 pub(crate) fn api(path: &str) -> String {
+    if demo() {
+        return format!(".{path}.json");
+    }
     format!("{}{path}", server())
+}
+
+/// Where the rider's data stays: the browser, or in the demo only this tab,
+/// so a visitor leaves nothing behind.
+pub(crate) fn store() -> Option<web_sys::Storage> {
+    let w = web_sys::window()?;
+    if demo() {
+        w.session_storage().ok().flatten()
+    } else {
+        w.local_storage().ok().flatten()
+    }
 }
 
 /// Address others use to reach the server, for links and QR codes.
@@ -432,8 +456,8 @@ fn App() -> impl IntoView {
                     <nav class="seg">
                         <button class:on=move || page.get() == 0 on:click=move |_| set_page.set(0)>{move || i.t("nav.motogp")}</button>
                         <button class:on=move || page.get() == 1 on:click=move |_| set_page.set(1)>{move || i.t("nav.trackday")}</button>
-                        <button class:on=move || page.get() == 4 on:click=move |_| set_page.set(4)>{move || i.t("nav.pits")}</button>
-                        <button class:on=move || page.get() == 2 on:click=move |_| set_page.set(2)>{move || i.t("nav.import")}</button>
+                        <button class:hidden=demo class:on=move || page.get() == 4 on:click=move |_| set_page.set(4)>{move || i.t("nav.pits")}</button>
+                        <button class:hidden=demo class:on=move || page.get() == 2 on:click=move |_| set_page.set(2)>{move || i.t("nav.import")}</button>
                     </nav>
                 </div>
                 <div class="header-right">
@@ -463,6 +487,7 @@ fn App() -> impl IntoView {
                 <LangPicker/>
                 </div>
             </header>
+            {demo().then(|| view! { <p class="demo-note">{move || i.t("demo.note")}</p> })}
             {move || (page.get() == 1).then(|| view! { <TrackDayPage map_view=map_view set_map_view=set_map_view share=share.clone()/> })}
             {let rooms = pit_room.clone(); move || (page.get() == 3).then(|| rooms.clone()).flatten().map(|rooms| view! { <pit_view::PitWall rooms=rooms map_view=map_view set_map_view=set_map_view/> })}
             {let b = board.clone(); move || (page.get() == 4).then(|| match b.clone() {
@@ -767,9 +792,37 @@ fn register_service_worker() {
     }
 }
 
+/// Fills the demo's "My track day" with the synthetic sessions saved next
+/// to its page, the first time in this tab.
+async fn seed_demo() {
+    let Some(s) = store() else { return };
+    if s.get_item(trackday_view::STORE_KEY)
+        .ok()
+        .flatten()
+        .is_some()
+    {
+        return;
+    }
+    let Ok(res) = gloo_net::http::Request::get("./sessions.json").send().await else {
+        return;
+    };
+    if let Ok(json) = res.text().await
+        && res.ok()
+    {
+        let _ = s.set_item(trackday_view::STORE_KEY, &json);
+    }
+}
+
 fn main() {
     console_error_panic_hook::set_once();
 
+    if demo() {
+        wasm_bindgen_futures::spawn_local(async {
+            seed_demo().await;
+            leptos::mount::mount_to_body(App);
+        });
+        return;
+    }
     leptos::mount::mount_to_body(App);
     register_service_worker();
 }

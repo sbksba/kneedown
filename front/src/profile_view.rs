@@ -30,7 +30,7 @@ fn set_weather_auto(on: bool) {
 }
 
 fn storage() -> Option<web_sys::Storage> {
-    web_sys::window()?.local_storage().ok().flatten()
+    crate::store()
 }
 
 pub(crate) fn load_profile() -> RiderProfile {

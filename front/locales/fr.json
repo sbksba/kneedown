@@ -36,6 +36,7 @@
  "day.progress": "Meilleure progression du jour",
  "day.rider": "Pilote",
  "day.title": "Classement du jour",
+ "demo.note": "Démo : données synthétiques, en lecture seule. Ce que vous faites ici est oublié à la fermeture de l'onglet. Le stand, le partage et le direct demandent un serveur Kneedown.",
  "error.api": "Erreur de l'API : ",
  "follow.ended": "Séance terminée : le pilote a arrêté et enregistré.",
  "follow.gone": "Le pilote a arrêté le partage.",

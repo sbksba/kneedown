@@ -134,13 +134,13 @@ const GOAL_KEY: &str = "kneedown.goal.v1";
 
 /// Today's goal, kept as `[date, ms]`: it is forgotten the next day.
 fn load_goal() -> Option<u32> {
-    let s = web_sys::window()?.local_storage().ok()??;
+    let s = crate::store()?;
     let (day, ms): (String, u32) = serde_json::from_str(&s.get_item(GOAL_KEY).ok()??).ok()?;
     (day == today()).then_some(ms)
 }
 
 fn save_goal(ms: Option<u32>) {
-    if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+    if let Some(s) = crate::store() {
         let _ = match ms {
             Some(ms) => s.set_item(GOAL_KEY, &serde_json::json!([today(), ms]).to_string()),
             None => s.remove_item(GOAL_KEY),

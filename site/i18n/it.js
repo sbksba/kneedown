@@ -38,6 +38,7 @@
  "hero.eyebrow": "<span class=\"dot-live\"></span> Open source · Rust da cima a fondo · Self-hosted",
  "hero.title": "Dov'è finito il decimo?",
  "hero.lede": "Ogni sessione MotoGP, giro per giro: gomme anteriore e posteriore, degrado per giro e quattro settori nel colore del pilota più veloce. Poi gli stessi strumenti per i tuoi track day.",
+ "hero.try": "Prova la demo <span class=\"chev\" aria-hidden=\"true\">›</span>",
  "hero.cta": "Inizia <span class=\"chev\" aria-hidden=\"true\">›</span>",
  "pw.length": "Lunghezza",
  "pw.sectors": "Settori",

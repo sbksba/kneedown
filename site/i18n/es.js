@@ -38,6 +38,7 @@
  "hero.eyebrow": "<span class=\"dot-live\"></span> Código abierto · Rust de principio a fin · Autoalojado",
  "hero.title": "¿Dónde se fue la décima?",
  "hero.lede": "Cada sesión de MotoGP, vuelta a vuelta: neumáticos delantero y trasero, degradación por vuelta y cuatro sectores en el color del piloto más rápido. Y luego las mismas herramientas para tus propias tandas.",
+ "hero.try": "Probar la demo <span class=\"chev\" aria-hidden=\"true\">›</span>",
  "hero.cta": "Empezar <span class=\"chev\" aria-hidden=\"true\">›</span>",
  "pw.length": "Longitud",
  "pw.sectors": "Sectores",
