@@ -313,7 +313,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.
 .td-private { display: flex; gap: 12px; align-items: baseline; color: var(--muted); margin: 8px 4px 0; font-size: .95rem; }
 .td-private .dot-live { flex: none; background: var(--green); box-shadow: none; animation: none; transform: translateY(-1px); }
 .td-shot { --rx: 0deg; }
-.td-shot img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 1020; object-fit: cover; object-position: 50% 100%; }
+.td-shot img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 920; object-fit: cover; object-position: 50% 0; }
 
 /* flow */
 .flow { border-radius: var(--r-lg); padding: clamp(8px, 2vw, 24px); }
@@ -441,12 +441,11 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.
 .td-live .kicker { margin: 0; }
 .td-live-title { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); letter-spacing: -.02em; }
 .td-live-lede { margin: 0 0 4px; color: var(--muted); }
-.td-live-shot img { aspect-ratio: 1144 / 926; object-fit: contain; }
 /* track day: share with the pits */
 .td-pit { margin-top: 28px; align-items: center; }
 .td-pit .kicker { margin: 0; }
-.td-pit-share { display: block; width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid var(--line); margin: 4px 0; }
-.td-pit-shot img { aspect-ratio: 1280 / 1210; object-fit: contain; }
+.td-pit-share { display: block; width: min(320px, 100%); height: auto; aspect-ratio: 420 / 440; object-fit: cover; object-position: 50% 82%; border-radius: var(--r-lg); border: 1px solid var(--line); margin: 4px 0; }
+.td-pit-shot img { aspect-ratio: 1400 / 1000; object-fit: contain; }
 /* track map: coming soon circuits */
 .tracks-next { margin-top: 20px; padding: 24px 26px; border-radius: var(--r-lg); display: grid; gap: 16px; }
 .tn-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -539,6 +538,11 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.025em; }
 .feat-wide p + p { margin-top: 10px; }
 @media (max-width: 820px) { .feat-duo { grid-template-columns: 1fr; } }
 [data-theme="aube"] .feat-visual { background: #1b1030; }
+/* phone captures (420 px wide) */
+.phone-shot { justify-self: center; width: min(340px, 100%); border-radius: 32px; overflow: hidden; border: 1px solid var(--line-2); }
+.phone-shot img { display: block; width: 100%; height: auto; }
+.tdn-phone img { object-position: 50% 12%; }
+.th-shot { margin: 8px 0 0; }
 @media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
 
 /* hero */
@@ -555,7 +559,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.025em; }
 .call { position: absolute; display: flex; align-items: center; gap: 8px; font: 500 .8rem var(--mono); pointer-events: none; }
 .call > span { background: var(--grad-btn); color: var(--btn-fg); padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
 .call i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--magenta); box-shadow: 0 0 0 4px var(--line-2); }
-.c1 { left: 31%; top: 41%; } .c2 { right: 30.6%; top: 29.6%; flex-direction: row-reverse; } .c3 { left: 80%; top: 43%; }
+.c1 { left: 45.2%; top: 44%; } .c2 { right: 73%; top: 17.4%; flex-direction: row-reverse; } .c3 { left: 33.6%; top: 85.6%; }
 @media (max-width: 760px) { .call { display: none; } }
 .spec { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); display: grid; grid-template-columns: repeat(4, 1fr); }
 .spec > div { border-top: 1px solid var(--line); padding: 22px 20px 0 0; }

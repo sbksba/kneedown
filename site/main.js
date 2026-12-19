@@ -430,13 +430,18 @@
   })();
 
   /* ---------- site theme: Aurora and 7 variants. Shared with the app in localStorage "kneedown.theme".
-     Unknown values (also the app-only neon, carbon, swiss) show as Aurora. Write the key only on a pick. ---------- */
+     Unknown or old values show as Aurora. Write the key only on a pick. ---------- */
   (() => {
     const THEMES = ["aurora", "boreale", "crepuscule", "abysses", "aube", "graphite", "volcan", "paddock"];
     const root = document.documentElement, meta = $('meta[name="theme-color"]');
     const apply = (id) => {
       if (id === "aurora") delete root.dataset.theme; else root.dataset.theme = id;
       $$("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === id)));
+      $$(".th-shot img").forEach((img) => {
+        img.dataset.screen = "theme-" + id;
+        img.onerror = () => { img.onerror = null; img.src = "assets/screens/theme-" + id + "-en.png"; };
+        img.src = "assets/screens/theme-" + id + "-" + LANG + ".png";
+      });
       if (meta) meta.content = getComputedStyle(root).getPropertyValue("--bg").trim();
     };
     let cur = "aurora";
