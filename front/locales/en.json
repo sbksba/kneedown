@@ -36,6 +36,7 @@
  "day.progress": "Most improved today",
  "day.rider": "Rider",
  "day.title": "Today's leaderboard",
+ "demo.note": "Demo: synthetic data, read-only. What you do here is forgotten when you close the tab. The pit board, sharing and live timing need a Kneedown server.",
  "error.api": "API error: ",
  "follow.ended": "Session over: the rider stopped and saved.",
  "follow.gone": "The rider stopped sharing.",

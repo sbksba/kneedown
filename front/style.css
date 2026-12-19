@@ -492,6 +492,9 @@ button.ghost.danger.armed { border-color: var(--red); color: var(--on-accent); b
 .tribute .label { margin: 0; color: var(--red); }
 .board-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
+/* online demo (scripts/build-demo.sh): what it shows and what it keeps */
+.demo-note { margin: 4px 0 0; padding: 10px 14px; border-left: 3px solid var(--orange); background: var(--surface); color: var(--text); font-size: .9rem; }
+
 /* Installed app (PWA) on a phone with a notch: keep clear of the system bars */
 @media (display-mode: standalone) {
   body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

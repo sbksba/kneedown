@@ -1,5 +1,7 @@
 target/
 front/dist/
+# online demo, built by scripts/build-demo.sh
+site/demo/
 *.db
 *.db-*
 *.pdf

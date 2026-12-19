@@ -167,6 +167,22 @@ The tests cover stint analysis, replay, the live estimate, pushed events, the PD
 
 `site/` holds the static showcase site (no build step): `index.html` presents the product to riders and teams, and `engineers.html` ("Under the hood") covers the features, data protocol, stack and how to run it. It is published to GitHub Pages by `.github/workflows/pages.yml`. In the repository settings, set Pages > Source to "GitHub Actions".
 
+The site also carries an **online demo** of the web-app in `site/demo/` (not committed). The Pages workflow builds it with `scripts/build-demo.sh`:
+
+```mermaid
+flowchart LR
+    I[motogp-ingest demo] --> A[motogp-api, once]
+    A -->|saved answers| J[demo/api/*.json]
+    F[trunk build] --> D[demo/]
+    E[examples/import/trackday] -->|3 sessions| S[demo/sessions.json]
+    J --> D
+    S --> D
+```
+
+- The demo has no server. In demo mode the app reads the saved `.json` answers and keeps data only in the tab.
+- All data is synthetic. No Dorna data.
+- To try it locally, run `scripts/build-demo.sh`, then serve `site/` (for example `python3 -m http.server -d site`) and open `/demo/`.
+
 ## License
 
 Kneedown is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified version as a network service, you must offer its source code to its users.
