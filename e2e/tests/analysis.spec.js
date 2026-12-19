@@ -69,7 +69,7 @@ async function expectLaps(row, range) {
   await expect(lapsCell(row)).toHaveText(count);
   await expect(lapsCell(row)).toHaveAttribute('title', title);
 }
-const chartDots = (page) => page.locator('svg.chart circle.dot');
+const chartDots = (page) => page.locator('svg.chart .dot');
 
 test('lap chart and stints follow the replay clock', async ({ page }) => {
   await open(page);

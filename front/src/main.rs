@@ -199,6 +199,41 @@ fn session_label(kind: &str) -> String {
     }
 }
 
+/// Line dashes of the 3 riders picked for the chart, in pick order. Two
+/// riders can have the same colour: the line and the point shape tell them
+/// apart (solid + circle, dashes + square, dots + diamond).
+const CHART_DASH: [&str; 3] = ["", "9 6", "2 5"];
+
+/// The point of a chart line for pick `slot`, centred on (x, y).
+fn chart_mark(slot: usize, x: f64, y: f64, r: f64, colour: &'static str) -> AnyView {
+    match slot % 3 {
+        0 => view! { <circle cx=x cy=y r=r fill=colour class="dot"/> }.into_any(),
+        1 => view! { <rect x=x - r y=y - r width=2.0 * r height=2.0 * r fill=colour class="dot"/> }
+            .into_any(),
+        _ => {
+            let r = r * 1.3;
+            let d = format!(
+                "M{x:.1},{:.1}L{:.1},{y:.1}L{x:.1},{:.1}L{:.1},{y:.1}Z",
+                y - r,
+                x + r,
+                y + r,
+                x - r
+            );
+            view! { <path d=d fill=colour class="dot"/> }.into_any()
+        }
+    }
+}
+
+/// A small sample of the line and point of pick `slot`, for the legend.
+pub(crate) fn chart_key(slot: usize, colour: &'static str) -> impl IntoView {
+    view! {
+        <svg class="chart-key" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true">
+            <line x1="1" x2="29" y1="6" y2="6" stroke=colour stroke-width="2" stroke-dasharray=CHART_DASH[slot % 3]/>
+            {chart_mark(slot, 15.0, 6.0, 3.5, colour)}
+        </svg>
+    }
+}
+
 /// (colour slot, rider number, label, (lap, time ms) points)
 type Series = (usize, u32, String, Vec<(u32, u32)>);
 
@@ -209,7 +244,7 @@ pub(crate) fn LapChart(laps: Vec<Lap>, selected: Vec<u32>) -> impl IntoView {
     const PAD_L: f64 = 56.0;
     const PAD_B: f64 = 28.0;
     const PAD_T: f64 = 10.0;
-    const PAD_R: f64 = 16.0;
+    const PAD_R: f64 = 40.0;
 
     // Lap 1 (standing start) and cancelled laps are left out.
     let series: Vec<Series> = selected
@@ -274,16 +309,22 @@ pub(crate) fn LapChart(laps: Vec<Lap>, selected: Vec<u32>) -> impl IntoView {
                 <text x=x(l) y=H - 8.0 class="tick" text-anchor="middle">{l}</text>
             }).collect_view()}
             <line x1=PAD_L x2=W - PAD_R y1=H - PAD_B y2=H - PAD_B class="axis"/>
-            {series.into_iter().map(|(_, n, name, pts)| {
+            {series.into_iter().map(|(slot, n, name, pts)| {
                 let d = pts.iter().map(|(l, t)| format!("{:.1},{:.1}", x(*l), y(*t))).collect::<Vec<_>>().join(" ");
+                // the rider's number after the last point
+                let end = pts.last().map(|(l, t)| (x(*l), y(*t)));
                 view! {
                     <g>
-                        <polyline points=d fill="none" stroke=rider_colour(n) stroke-width="2"/>
+                        <polyline points=d fill="none" stroke=rider_colour(n) stroke-width="2" stroke-dasharray=CHART_DASH[slot % 3]/>
                         {pts.into_iter().map(|(l, t)| view! {
-                            <circle cx=x(l) cy=y(t) r="4" fill=rider_colour(n) class="dot">
+                            <g>
+                                {chart_mark(slot, x(l), y(t), 4.0, rider_colour(n))}
                                 <title>{format!("#{n} {name} · lap {l} · {}", fmt_lap(Some(t)))}</title>
-                            </circle>
+                            </g>
                         }).collect_view()}
+                        {end.map(|(ex, ey)| view! {
+                            <text x=ex + 8.0 y=ey - 8.0 class="end-label" fill=rider_colour(n)>{format!("#{n}")}</text>
+                        })}
                     </g>
                 }
             }).collect_view()}
@@ -609,9 +650,9 @@ fn App() -> impl IntoView {
                     <div class="legend">
                         {move || {
                             let st = stints();
-                            selected.get().into_iter().map(|n| {
+                            selected.get().into_iter().enumerate().map(|(slot, n)| {
                                 let name = st.iter().find(|s| s.rider_number == n).map(|s| s.rider_name.clone()).unwrap_or_default();
-                                view! { <span style=format!("color:{}", rider_colour(n))><i class="swatch"></i>{format!("#{n} {name}")}</span> }
+                                view! { <span style=format!("color:{}", rider_colour(n))>{chart_key(slot, rider_colour(n))}{format!("#{n} {name}")}</span> }
                             }).collect_view()
                         }}
                         <span class="muted">{move || i.t("chart.pick_up_to")}</span>

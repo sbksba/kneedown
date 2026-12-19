@@ -781,3 +781,7 @@ button.primary:active, button.ghost:active { transform: scale(.98); }
 .day-board .seg.wide button { font-size: 12px; padding: 6px 8px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .chip.warn { color: var(--s2); background: color-mix(in srgb, var(--s2) 15%, transparent); }
 .tile-foot { gap: 6px; } .tile-foot .hint { font-size: 12px; flex: 1; }
+/* lap chart: line style tells apart riders of the same colour */
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-key { flex: none; overflow: visible; }
+.chart .end-label { font: 700 12px/1 var(--body); paint-order: stroke; stroke: var(--surface-solid); stroke-width: 3px; }
