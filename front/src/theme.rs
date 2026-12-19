@@ -58,10 +58,13 @@ fn apply(id: &str) {
     }
 }
 
+/// The theme menu of the header: a pill with the current theme ("Aurora ▾")
+/// opens the 8 themes, each with its colour dot.
 #[component]
 pub fn ThemePicker() -> impl IntoView {
     let i = use_i18n();
     let (theme, set_theme) = signal(initial());
+    let (open, set_open) = signal(false);
     apply(theme.get_untracked());
     let choose = move |id: &str| {
         if let Some(id) = supported(id) {
@@ -71,14 +74,37 @@ pub fn ThemePicker() -> impl IntoView {
                 let _ = s.set_item(STORE_KEY, id);
             }
         }
+        set_open.set(false);
+    };
+    let name = move |id: &str| {
+        THEMES
+            .iter()
+            .find(|(t, _)| *t == id)
+            .map(|(_, k)| i.t(k))
+            .unwrap_or_default()
     };
     view! {
-        <select class="theme-pick" aria-label=move || i.t("theme.label") title=move || i.t("theme.label")
-            on:change=move |ev| choose(&event_target_value(&ev))>
-            {THEMES.iter().map(|(id, key)| {
-                let id: &'static str = id;
-                view! { <option value=id selected=move || theme.get() == id>{move || i.t(key)}</option> }
-            }).collect_view()}
-        </select>
+        <div class="theme-menu">
+            <button class="theme-pick" aria-haspopup="true" aria-expanded=move || open.get().to_string()
+                aria-label=move || i.t("theme.label") title=move || i.t("theme.label")
+                on:click=move |_| set_open.update(|o| *o = !*o)>
+                <i class="theme-dot" data-t=move || theme.get()></i>
+                {move || name(theme.get())}<span class="caret">"▾"</span>
+            </button>
+            {move || open.get().then(|| view! {
+                <div class="menu-veil" on:click=move |_| set_open.set(false)></div>
+                <div class="theme-list" role="menu">
+                    {THEMES.iter().map(|(id, key)| {
+                        let id: &'static str = id;
+                        view! {
+                            <button role="menuitemradio" aria-checked=move || (theme.get() == id).to_string()
+                                class:on=move || theme.get() == id on:click=move |_| choose(id)>
+                                <i class="theme-dot" data-t=id></i>{move || i.t(key)}
+                            </button>
+                        }
+                    }).collect_view()}
+                </div>
+            })}
+        </div>
     }
 }

@@ -1,21 +1,25 @@
 // MotoGP analysis on the demo data: page, languages, circuit map.
 const { test, expect } = require('@playwright/test');
-const { open } = require('./helpers');
+const { open, tab } = require('./helpers');
 
 test('opens on the demo Grand Prix', async ({ page }) => {
   const errors = await open(page);
-  await expect(page.locator('select').nth(1)).toContainText('Demo Grand Prix');
-  await expect(page.getByText("1'53.525").first()).toBeVisible();
+  await expect(page.locator('.subbar')).toContainText('Demo Grand Prix');
+  await expect(page.getByText('1:53.525').first()).toBeVisible();
   await expect(page.locator('svg.map .track-base')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('keeps the chosen language after a reload', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'FR', exact: true }).click();
-  await expect(page.getByRole('button', { name: /ma journée/i })).toBeVisible();
+  // On a phone the language buttons are on the profile page.
+  if (!(await page.locator('.header-right .seg.lang').isVisible())) {
+    await page.locator('button.avatar').click();
+  }
+  await page.getByRole('button', { name: 'FR', exact: true }).first().click();
+  await expect(tab(page, /ma journée/i)).toBeVisible();
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /ma journée/i })).toBeVisible();
+  await expect(tab(page, /ma journée/i)).toBeVisible();
 });
 
 test('turns and tilts the map smoothly', async ({ page }) => {
@@ -56,25 +60,31 @@ test('turns and tilts the map smoothly', async ({ page }) => {
 });
 
 // The lap chart and the stints show the race as far as the map has gone.
-const stintRows = (page) => page.locator('section.card', { hasText: 'Stints' }).locator('tbody tr');
-// the Laps column of a stint row
-const lapsCell = (row) => row.locator('td').nth(4);
+const stintRows = (page) => page.locator('.stints-card tbody tr');
+// the Laps column of a stint row: the count, with the lap range as its title
+const lapsCell = (row) => row.locator('td').nth(3);
+const laps = (range) => ({ title: range, count: String(range.split('–').reduce((a, b) => b - a + 1)) });
+async function expectLaps(row, range) {
+  const { title, count } = laps(range);
+  await expect(lapsCell(row)).toHaveText(count);
+  await expect(lapsCell(row)).toHaveAttribute('title', title);
+}
 const chartDots = (page) => page.locator('svg.chart circle.dot');
 
 test('lap chart and stints follow the replay clock', async ({ page }) => {
   await open(page);
   // The replay opens at the end: the whole race.
-  await expect(lapsCell(stintRows(page).first())).toHaveText('1–22');
+  await expectLaps(stintRows(page).first(), '1–22');
   const allDots = await chartDots(page).count();
   expect(allDots).toBeGreaterThan(20);
 
   // Back to 4 min 30 s: about two laps done.
-  await page.locator('.replay input[type=range]').fill('270000');
-  await expect(lapsCell(stintRows(page).first())).toHaveText('1–2');
+  await page.locator('.analysis .controls input[type=range]').fill('270000');
+  await expectLaps(stintRows(page).first(), '1–2');
   await expect.poll(() => chartDots(page).count()).toBeLessThan(allDots / 5);
 
   // Back to the start: nothing done yet.
-  await page.locator('.replay input[type=range]').fill('0');
+  await page.locator('.analysis .controls input[type=range]').fill('0');
   await expect(stintRows(page)).toHaveCount(0);
   await expect(chartDots(page)).toHaveCount(0);
 });
@@ -102,11 +112,11 @@ test('in Live, the lap chart and stints show the live session', async ({ page, r
   await page.getByRole('button', { name: 'Live', exact: true }).click();
   await expect(stintRows(page)).toHaveCount(1);
   await expect(stintRows(page).first()).toContainText('#77 Live Rider');
-  await expect(lapsCell(stintRows(page).first())).toHaveText('1–2');
+  await expectLaps(stintRows(page).first(), '1–2');
   // the live rider is picked for the chart: lap 1 is left out, so one dot
   await expect(chartDots(page)).toHaveCount(1);
 
   // Back to the replay: the whole race again.
   await page.getByRole('button', { name: 'Replay', exact: true }).click();
-  await expect(lapsCell(stintRows(page).first())).toHaveText('1–22');
+  await expectLaps(stintRows(page).first(), '1–22');
 });

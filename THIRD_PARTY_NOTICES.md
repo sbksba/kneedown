@@ -6,9 +6,10 @@ Kneedown is licensed under the AGPL-3.0-or-later (see [LICENSE](LICENSE)). The m
 |---|---|---|---|
 | Circuit layouts (`*.geojson`) | `circuits/` | [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © 2019-2025 Tomislav Bacinger | MIT, full text in [circuits/LICENSE-f1-circuits.md](circuits/LICENSE-f1-circuits.md) |
 | Valencia circuit layout (Circuit Ricardo Tormo) | Not shipped: `motogp-ingest tribute` downloads it into the user's database | [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/); the replay shows the attribution under the map |
-| Space Grotesk font | `front/fonts/`, `site/fonts/` | Space Grotesk Project Authors | SIL Open Font License 1.1, [front/fonts/OFL-SpaceGrotesk.txt](front/fonts/OFL-SpaceGrotesk.txt) |
+| Plus Jakarta Sans font | `front/fonts/`, `site/fonts/` | The Plus Jakarta Sans Project Authors | SIL Open Font License 1.1, [front/fonts/OFL-PlusJakartaSans.txt](front/fonts/OFL-PlusJakartaSans.txt) |
+| Space Grotesk font | `site/fonts/` | Space Grotesk Project Authors | SIL Open Font License 1.1, [site/fonts/OFL-space-grotesk.txt](site/fonts/OFL-space-grotesk.txt) |
 | IBM Plex Sans and IBM Plex Mono fonts | `site/fonts/` | IBM Corp. | SIL Open Font License 1.1, [site/fonts/OFL-ibm-plex.txt](site/fonts/OFL-ibm-plex.txt) |
-| JetBrains Mono font | `front/fonts/`, `site/fonts/` | JetBrains Mono Project Authors | SIL Open Font License 1.1, [front/fonts/OFL-JetBrainsMono.txt](front/fonts/OFL-JetBrainsMono.txt) |
+| JetBrains Mono font | `site/fonts/` | JetBrains Mono Project Authors | SIL Open Font License 1.1, [site/fonts/OFL-jetbrains-mono.txt](site/fonts/OFL-jetbrains-mono.txt) |
 | Analysis PDF line formats | `crates/ingest/src/pdf.rs` | Approach ported from [PyMotoGP](https://github.com/tejred213/PyMotoGP), © Tejas Redkar | MIT |
 
 Rust dependencies are fetched by Cargo and keep their own licenses, listed in each crate's metadata (`cargo metadata` or [cargo-about](https://github.com/EmbarkStudios/cargo-about) produce a full report).

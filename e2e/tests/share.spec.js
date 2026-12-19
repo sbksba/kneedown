@@ -1,6 +1,6 @@
 // Send a session to a friend by link, keep it, compare with it.
 const { test, expect } = require('@playwright/test');
-const { open, importSession } = require('./helpers');
+const { open, importSession, backToList } = require('./helpers');
 
 test('a friend opens the link, keeps the session and compares', async ({ page, browser }) => {
   await open(page);
@@ -21,6 +21,8 @@ test('a friend opens the link, keeps the session and compares', async ({ page, b
   await expect(incoming).toBeVisible();
   await incoming.getByRole('button').first().click();
   await expect(other.locator('.friend-list li')).toHaveCount(1);
+  // the friend compare is on the page of a session
+  await other.locator('.session-list button.session-chip').first().click();
 
   await expect(other.locator('.cmp-pick')).toBeVisible();
   await other.locator('.cmp-pick input[type=checkbox]').first().check();
@@ -39,6 +41,7 @@ test('a changed share file is refused', async ({ page, request }) => {
   // One digit more on a lap time: the signature no longer matches.
   const bad = text.replace(/(lap_time_ms\\":)(\d)/, (_, k, d) => k + ((+d + 1) % 10));
   expect(bad).not.toBe(text);
+  await backToList(page);
 
   await page.locator('.trackday-intro input[type=file]').setInputFiles({
     name: 'changed.kneedown-share.json',

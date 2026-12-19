@@ -15,11 +15,26 @@ async function open(page, url = '/') {
   return errors;
 }
 
+/**
+ * The page tab whose text matches `name`. The header tabs show on a
+ * computer, the bottom tab bar on a phone: take the one on screen.
+ */
+function tab(page, name) {
+  return page.locator('nav.tabs button:visible, nav.tabbar button:visible', { hasText: name });
+}
+
 /** Go to "My track day" and import one example file. */
 async function importSession(page, file) {
-  await page.getByRole('button', { name: /my track day/i }).click();
+  await tab(page, /my track day/i).click();
   await page.locator('.trackday-intro input[type=file]').setInputFiles(path.join(examples, file));
+  // the new session opens at once
+  await expect(page.locator('.session-head')).toBeVisible();
+}
+
+/** Go back from a session to the list of sessions. */
+async function backToList(page) {
+  await page.locator('.session-head button.back').click();
   await expect(page.locator('.session-list')).toBeVisible();
 }
 
-module.exports = { open, importSession, examples };
+module.exports = { open, importSession, backToList, tab, examples };

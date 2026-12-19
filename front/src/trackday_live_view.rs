@@ -2,9 +2,10 @@
 //! from a file replayed as if it were live (to try it at home). Everything
 //! runs in the browser; the session is saved on this device at the end.
 
+use crate::fmt_lap;
 use leptos::{prelude::*, task::spawn_local};
 use motogp_core::{
-    Lap, fmt_lap,
+    Lap,
     goal::goal_progress,
     pit::{PitRoom, PitUpdate},
     track::Track,
@@ -133,7 +134,7 @@ pub(crate) fn fmt_delta(ms: i32) -> String {
 const GOAL_KEY: &str = "kneedown.goal.v1";
 
 /// Today's goal, kept as `[date, ms]`: it is forgotten the next day.
-fn load_goal() -> Option<u32> {
+pub(crate) fn load_goal() -> Option<u32> {
     let s = crate::store()?;
     let (day, ms): (String, u32) = serde_json::from_str(&s.get_item(GOAL_KEY).ok()??).ok()?;
     (day == today()).then_some(ms)
@@ -186,6 +187,68 @@ pub(crate) fn GoalBar(
                 </div>
             </div>
         })
+    }
+}
+
+/// Today's goal as a ring: full when reached (session screen and phone).
+#[component]
+pub(crate) fn GoalRing(
+    #[prop(into)] laps: Signal<Vec<Lap>>,
+    #[prop(into)] goal: Signal<Option<u32>>,
+    /// The phone: the goal time inside the ring, nothing beside it.
+    #[prop(optional)]
+    inside: bool,
+) -> impl IntoView {
+    let i = use_i18n();
+    const C: f64 = 2.0 * std::f64::consts::PI * 44.0;
+    move || {
+        let Some(goal_ms) = goal.get() else {
+            return view! {
+                <div class="goal-ring">
+                    <div class="ring-text"><span class="label">{i.t("goal.label")}</span><b>"–"</b><small>{i.t("goal.none")}</small></div>
+                </div>
+            }
+            .into_any();
+        };
+        let p = laps.with(|l| goal_progress(l, goal_ms));
+        let reached = p.is_some_and(|p| p.left_ms == 0);
+        let pct = p.map_or(0.0, |p| p.pct.clamp(0.0, 1.0));
+        let at = laps.with(|l| {
+            l.iter()
+                .filter(|l| !l.is_pit && !l.is_cancelled)
+                .find(|l| l.lap_time_ms.is_some_and(|t| t <= goal_ms))
+                .map(|l| l.lap_number)
+        });
+        let text = match (p, at) {
+            (None, _) => i.t("goal.first_lap"),
+            (Some(_), Some(n)) if reached => i.tf("goal.reached_at", &[("n", n.to_string())]),
+            (Some(_), _) if reached => i.t("goal.reached"),
+            (Some(p), _) => i.tf(
+                "goal.left",
+                &[("s", format!("{:.3}", f64::from(p.left_ms) / 1000.0))],
+            ),
+        };
+        let centre = if inside {
+            view! { <b>{fmt_lap(Some(goal_ms))}</b><small>{text.clone()}</small> }.into_any()
+        } else if reached {
+            view! { <span class="good-text">{i.t("goal.reached_short")}</span> }.into_any()
+        } else {
+            view! { <span>{format!("{:.0} %", pct * 100.0)}</span> }.into_any()
+        };
+        view! {
+            <div class="goal-ring" class:reached=reached class:inside=inside>
+                <svg viewBox="0 0 100 100" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow=format!("{:.0}", pct * 100.0)>
+                    <circle cx="50" cy="50" r="44" class="ring-bg"/>
+                    <circle cx="50" cy="50" r="44" class="ring-fill" transform="rotate(-90 50 50)"
+                        stroke-dasharray=format!("{:.1} {C:.1}", pct * C)/>
+                </svg>
+                <div class="ring-centre">{centre}</div>
+                {(!inside).then(|| view! {
+                    <div class="ring-text"><span class="label">{i.t("goal.label")}</span><b>{fmt_lap(Some(goal_ms))}</b><small>{text}</small></div>
+                })}
+            </div>
+        }
+        .into_any()
     }
 }
 
@@ -566,43 +629,85 @@ pub fn LiveTrackDay(
 
     let best_sectors = move || status.get().map(|s| s.best_sectors_ms).unwrap_or_default();
 
+    let (share_at_start, set_share_at_start) = signal(false);
+    Effect::new(move |_| {
+        // the "share with the pits" switch of the start screen
+        if running.get().is_some()
+            && share_at_start.get_untracked()
+            && sharing.get_untracked().is_none()
+        {
+            start_share();
+        }
+    });
+    let lap_line = move || {
+        let c = circuit.get();
+        let c = if c.trim().is_empty() {
+            i.t("tdl.session_name")
+        } else {
+            c
+        };
+        let lap = status.get().map(|s| {
+            if s.lap == 0 {
+                i.t("tdl.out_lap")
+            } else {
+                i.tf("tdl.lap_n", &[("n", s.lap.to_string())])
+                    .to_lowercase()
+            }
+        });
+        format!("{c}{}", lap.map(|l| format!(" · {l}")).unwrap_or_default())
+    };
+    let timing = move || {
+        status
+            .get()
+            .is_some_and(|s| matches!(s.state, LiveState::Timing))
+    };
+
     view! {
         <section class="card live-td">
-            <div class="card-head">
-                <h2>{move || i.t("tdl.title")}</h2>
-                {move || running.get().map(|_| view! { <span class="label live-on">{move || i.t("tdl.on")}</span> })}
-            </div>
             {move || running.get().is_none().then(|| view! {
-                <p class="hint">{move || i.t("tdl.intro")}</p>
-                <div class="live-actions">
-                    <button class="primary" on:click=start_phone>{move || i.t("tdl.start_phone")}</button>
-                    <button class="ghost" on:click=move |_| { if let Some(input) = replay_ref.get() { input.click(); } }>{move || i.t("tdl.start_replay")}</button>
-                    <label class="label inline">{move || i.t("tdl.speed")}
-                        <select on:change=move |e| set_speed.set(event_target_value(&e).parse().unwrap_or(10.0))>
-                            <option value="1">"×1"</option>
-                            <option value="10" selected>"×10"</option>
-                            <option value="30">"×30"</option>
-                        </select>
+                <div class="phone-screen setup">
+                    <h2>{move || i.t("tdl.card_title")}</h2>
+                    <p class="hint">{move || i.t("tdl.intro_short")}</p>
+                    <label class="field">{move || i.t("goal.label")}
+                        <input type="text" inputmode="decimal" placeholder=move || i.t("goal.placeholder")
+                            prop:value=move || goal.get_untracked().map(|ms| fmt_lap(Some(ms))).unwrap_or_default()
+                            on:change=move |e| {
+                                let v = event_target_value(&e);
+                                let ms = parse_goal(&v);
+                                set_goal_bad.set(ms.is_none() && !v.trim().is_empty());
+                                set_goal.set(ms);
+                                save_goal(ms);
+                            }/>
                     </label>
-                    <input type="file" class="hidden" node_ref=replay_ref
-                        on:change=move |_| {
-                            if let Some(f) = replay_ref.get().and_then(|input| input.files()).and_then(|l| l.get(0)) { start_replay(f); }
-                            if let Some(input) = replay_ref.get() { input.set_value(""); }
-                        }/>
+                    <p class="hint small" class:warn=goal_bad>{move || if goal_bad.get() { i.t("goal.bad") } else { i.t("goal.hint") }}</p>
+                    {board.with_value(Option::is_none).then(|| view! {
+                        <div class="toggle-box">
+                            <label class="toggle">
+                                <input type="checkbox" role="switch" prop:checked=share_at_start on:change=move |e| set_share_at_start.set(event_target_checked(&e))/>
+                                <span class="knob"></span>{move || i.t("pit.share")}
+                            </label>
+                            <p class="hint small">{move || i.t("pit.share_short")}</p>
+                        </div>
+                    })}
+                    <button class="primary wide" on:click=start_phone>{move || i.t("tdl.start")}</button>
+                    <p class="hint small">{move || i.t("tdl.accuracy_short")}</p>
+                    <details class="more">
+                        <summary>{move || i.t("tdl.start_replay")}</summary>
+                        <div class="live-actions">
+                            <button class="ghost" on:click=move |_| { if let Some(input) = replay_ref.get() { input.click(); } }>{move || i.t("tdl.start_replay")}</button>
+                            <select class="chip" aria-label=move || i.t("tdl.speed") on:change=move |e| set_speed.set(event_target_value(&e).parse().unwrap_or(10.0))>
+                                <option value="1">"×1"</option>
+                                <option value="10" selected>"×10"</option>
+                                <option value="30">"×30"</option>
+                            </select>
+                        </div>
+                        <input type="file" class="hidden" node_ref=replay_ref
+                            on:change=move |_| {
+                                if let Some(f) = replay_ref.get().and_then(|input| input.files()).and_then(|l| l.get(0)) { start_replay(f); }
+                                if let Some(input) = replay_ref.get() { input.set_value(""); }
+                            }/>
+                    </details>
                 </div>
-                <p class="hint small">{move || i.t("tdl.accuracy")}</p>
-                <label class="label goal-input">{move || i.t("goal.label")}
-                    <input type="text" inputmode="decimal" placeholder=move || i.t("goal.placeholder")
-                        prop:value=move || goal.get_untracked().map(|ms| fmt_lap(Some(ms))).unwrap_or_default()
-                        on:change=move |e| {
-                            let v = event_target_value(&e);
-                            let ms = parse_goal(&v);
-                            set_goal_bad.set(ms.is_none() && !v.trim().is_empty());
-                            set_goal.set(ms);
-                            save_goal(ms);
-                        }/>
-                </label>
-                <p class="hint small" class:warn=goal_bad>{move || if goal_bad.get() { i.t("goal.bad") } else { i.t("goal.hint") }}</p>
             })}
             {move || error.get().map(|e| view! { <pre class="error">{e}</pre> })}
             {move || finished.get().filter(|_| running.get().is_none()).map(|f| {
@@ -621,39 +726,47 @@ pub fn LiveTrackDay(
                 }
             })}
             {move || running.get().map(|src| view! {
-                <div class="live-state label">{move || status.get().map(|s| match s.state {
-                    LiveState::WaitingForGps => i.t("tdl.waiting"),
-                    LiveState::FindingLine => i.t("tdl.finding"),
-                    LiveState::Timing if s.line_from_saved => i.t("tdl.line_saved"),
-                    LiveState::Timing => i.t("tdl.line_found"),
-                })}{(src == Source::Replay).then_some(move || format!(" · {}", i.t("tdl.replaying")))}</div>
-                <div class="live-board">
-                    <div class="live-main">
-                        <div class="label">{move || status.get().map(|s| if s.lap == 0 { i.t("tdl.out_lap") } else { i.tf("tdl.lap_n", &[("n", s.lap.to_string())]) })}</div>
-                        <div class="live-time">{move || fmt_lap(status.get().and_then(|s| s.lap_ms))}</div>
-                        <div class="live-delta"
-                            class:ahead=move || status.get().and_then(|s| s.delta_ms).is_some_and(|d| d < 0)
-                            class:behind=move || status.get().and_then(|s| s.delta_ms).is_some_and(|d| d >= 0)>
-                            {move || status.get().and_then(|s| s.delta_ms).map(fmt_delta).unwrap_or_else(|| "–".into())}
-                        </div>
-                    </div>
-                    <div class="live-side">
-                        <div><span class="label">{move || i.t("tdl.last")}</span><b>{move || fmt_lap(status.get().and_then(|s| s.last_ms))}</b></div>
-                        <div><span class="label">{move || i.t("td.best")}</span><b>{move || fmt_lap(status.get().and_then(|s| s.best_ms))}</b></div>
-                        <div><span class="label">{move || i.t("tdl.speed_now")}</span><b>{move || status.get().and_then(|s| s.speed_kmh).map(|v| format!("{v:.0} km/h")).unwrap_or("–".into())}</b></div>
-                    </div>
+                <div class="phone-screen running">
+                <div class="run-top">
+                    <span class="label">{lap_line}</span>
+                    <span class="chip">{move || if sharing.get().is_some() { i.t("tdl.chip_pit") } else { i.t("tdl.on") }}{(src == Source::Replay).then_some(move || format!(" · {}", i.t("tdl.replaying")))}</span>
                 </div>
-                <div class="live-sectors">
-                    {(0..4).map(|k| view! {
-                        <div class="live-sector"
-                            class:now=move || status.get().is_some_and(|s| s.lap > 0 && s.sector == k)
-                            class:sector-best=move || { let s = status.get(); let v = s.as_ref().and_then(|s| s.sectors_ms[k]); v.is_some() && v == best_sectors()[k] }>
-                            <span class="label">{format!("S{}", k + 1)}</span>
-                            <b>{move || status.get().and_then(|s| s.sectors_ms[k]).map(|x| format!("{:.2}", x as f64 / 1000.0)).unwrap_or("–".into())}</b>
-                        </div>
-                    }).collect_view()}
+                {move || (!timing()).then(|| view! {
+                    <div class="searching">
+                        <div class="radar" aria-hidden="true"><i></i><i></i><b></b></div>
+                        <h2>{move || status.get().map(|s| if matches!(s.state, LiveState::WaitingForGps) { i.t("tdl.waiting") } else { i.t("tdl.finding_title") })}</h2>
+                        <p class="hint">{move || i.t("tdl.finding")}</p>
+                        <span class="chip">{move || i.tf("tdl.laps_done", &[("n", laps.get().len().to_string())])}</span>
+                    </div>
+                })}
+                <div class:hidden=move || !timing()>
+                    <div class="live-time">{move || { let t = fmt_lap(status.get().and_then(|s| s.lap_ms)); if t.len() > 2 && t.contains('.') { t[..t.len() - 2].to_string() } else { t } }}</div>
+                    <div class="live-pills">
+                        {move || status.get().and_then(|s| s.delta_ms).map(|d| view! {
+                            <span class="pill" class:good={d < 0} class:bad={d >= 0}>{fmt_delta(d)}</span>
+                        })}
+                        <span class="chip">{move || i.t("tdl.last_short")}" "{move || fmt_lap(status.get().and_then(|s| s.last_ms))}</span>
+                    </div>
+                    <div class="live-sectors">
+                        {(0..4).map(|k| view! {
+                            <div class="live-sector"
+                                class:now=move || status.get().is_some_and(|s| s.lap > 0 && s.sector == k)
+                                class:sector-best=move || { let s = status.get(); let v = s.as_ref().and_then(|s| s.sectors_ms[k]); v.is_some() && v == best_sectors()[k] }>
+                                <i class=format!("sdot s{}", k + 1)></i>
+                                <b>{move || status.get().and_then(|s| s.sectors_ms[k]).map(|x| format!("{:.2}", x as f64 / 1000.0)).unwrap_or("…".into())}</b>
+                                {move || {
+                                    let v = status.get().and_then(|s| s.sectors_ms[k])?;
+                                    let b = best_sectors()[k]?;
+                                    let d = v as i64 - b as i64;
+                                    Some(view! { <small class:good-text={d < 0} class:bad-text={d > 0}>{format!("{}{:.2}", if d < 0 { "−" } else { "+" }, d.unsigned_abs() as f64 / 1000.0)}</small> })
+                                }}
+                            </div>
+                        }).collect_view()}
+                    </div>
+                    <GoalRing laps=laps goal=goal inside=true/>
                 </div>
-                <GoalBar laps=laps goal=goal/>
+                <details class="more">
+                    <summary>{move || i.t("tdl.map_share")}</summary>
                 <div class="card-head">
                     <span class="label">{move || i.tf("tdl.laps_done", &[("n", laps.get().len().to_string())])}</span>
                     <div class="map-tools"><MapTools map_view=map_view set_map_view=set_map_view/></div>
@@ -698,9 +811,11 @@ pub fn LiveTrackDay(
                         }
                     }}
                 </div>
-                <div class="live-actions">
-                    <button class="primary" on:click=move |_| stop(true)>{move || i.t("tdl.stop_save")}</button>
+                </details>
+                <div class="run-actions">
                     <button class="ghost" on:click=move |_| stop(false)>{move || i.t("tdl.cancel")}</button>
+                    <button class="primary" class:hidden=move || !timing() on:click=move |_| stop(true)>{move || i.t("tdl.stop_save")}</button>
+                </div>
                 </div>
             })}
         </section>

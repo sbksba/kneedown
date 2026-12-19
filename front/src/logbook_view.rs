@@ -235,21 +235,52 @@ pub fn LogbookCard(
         };
     }
 
+    let (editing, set_editing) = signal(false);
+    let n = |v: Option<String>| v.unwrap_or_else(|| "–".into());
+    let feel_bars = move || {
+        let f = lb.with(|l| l.feeling).unwrap_or(0);
+        (1..=5u8)
+            .map(|k| view! { <i class:on={k <= f}></i> })
+            .collect_view()
+    };
     view! {
         <section class="card logbook">
             <div class="card-head">
                 <h2>{move || i.t("lb.title")}</h2>
                 <div class="map-tools">
                     {has_last.then(|| view! {
-                        <button class="ghost" title=move || i.t("lb.copy_hint")
+                        <button class="ghost" class:hidden=move || !editing.get() title=move || i.t("lb.copy_hint")
                             on:click={let last = last.clone(); move |_| { if let Some(l) = last.clone() { lb.set(l); on_change.run(lb.get_untracked()); set_copied.set(true); } }}>
                             {move || if copied.get() { i.t("lb.copied") } else { i.t("lb.copy") }}
                         </button>
                     })}
+                    <button class=move || if editing.get() { "primary" } else { "ghost" } on:click=move |_| set_editing.update(|e| *e = !*e)>
+                        {move || if editing.get() { i.t("lb.save") } else { i.t("lb.edit") }}
+                    </button>
                 </div>
             </div>
-
-            <h3 class="label">{move || i.t("wx.title")}</h3>
+            <div class="lb-summary" class:hidden=move || editing.get()>
+                <div>
+                    <span class="label">{move || i.t("lb.tyres")}</span>
+                    <p>{move || lb.with(|l| i.tf("lb.sum_tyres", &[
+                        ("fc", n(l.tyres.front_cold_bar.map(|v| v.to_string()))), ("fh", n(l.tyres.front_hot_bar.map(|v| v.to_string()))),
+                        ("rc", n(l.tyres.rear_cold_bar.map(|v| v.to_string()))), ("rh", n(l.tyres.rear_hot_bar.map(|v| v.to_string()))),
+                    ]))}<br/><span class="muted">{move || lb.with(|l| l.tyres.set.clone())}" "{set_info.clone()}</span></p>
+                    <span class="label">{move || i.t("wx.title")}</span>
+                    <p>{move || lb.with(|l| l.weather.as_ref().map(|w| weather_line(i, w))).unwrap_or_else(|| why_not.map(|k| i.t(k)).unwrap_or_else(|| i.t("wx.none")))}
+                        <br/><a class="muted" href="https://open-meteo.com/" target="_blank" rel="noopener">{move || i.t("wx.credit")}</a></p>
+                </div>
+                <div>
+                    <span class="label">{move || i.t("lb.setup")}</span>
+                    <p>{move || lb.with(|l| i.tf("lb.sum_fork", &[("r", n(l.setup.fork_rebound.map(|v| v.to_string()))), ("c", n(l.setup.fork_compression.map(|v| v.to_string())))]))}
+                        <br/>{move || lb.with(|l| i.tf("lb.sum_shock", &[("r", n(l.setup.shock_rebound.map(|v| v.to_string()))), ("c", n(l.setup.shock_compression.map(|v| v.to_string())))]))}</p>
+                    <span class="label">{move || i.t("lb.feeling")}</span>
+                    <p><span class="feel-bars">{feel_bars}</span>" "{move || lb.with(|l| l.feeling).map(|n| i.t(&format!("lb.feel{n}"))).unwrap_or_default()}
+                        <br/><span class="muted">{move || lb.with(|l| (!l.notes.is_empty()).then(|| format!("« {} »", l.notes))).unwrap_or_default()}</span></p>
+                </div>
+            </div>
+            <div class="lb-edit" class:hidden=move || !editing.get()>
+            <h3>{move || i.t("wx.title")}</h3>
             <div class="weather-line">
                 <span>{move || lb.with(|l| l.weather.as_ref().map(|w| weather_line(i, w))).unwrap_or_else(|| why_not.map(|k| i.t(k)).unwrap_or_else(|| i.t("wx.none")))}</span>
                 {has_url.then(|| view! {
@@ -265,13 +296,13 @@ pub fn LogbookCard(
                 <a href="https://open-meteo.com/" target="_blank" rel="noopener">{move || i.t("wx.credit")}</a>
             </p>
 
-            <h3 class="label">{move || i.t("lb.tyres")}</h3>
-            <div class="grid-2">
+            <h3>{move || i.t("lb.tyres")}</h3>
+            <div class="grid-4">
                 {field!("lb.set", "lb.set_ph", "text", |l: &Logbook| l.tyres.set.clone(), |l: &mut Logbook, v: &str| l.tyres.set = v.trim().to_string())}
                 {field!("lb.life", "lb.life_ph", "numeric", |l: &Logbook| show(l.tyres.life_sessions), |l: &mut Logbook, v: &str| l.tyres.life_sessions = num(v))}
             </div>
             <p class="hint small">{set_info}</p>
-            <div class="grid-2">
+            <div class="grid-4">
                 {field!("lb.front_cold", "lb.front_cold_ph", "decimal", |l: &Logbook| show(l.tyres.front_cold_bar), |l: &mut Logbook, v: &str| l.tyres.front_cold_bar = num(v))}
                 {field!("lb.front_hot", "lb.front_hot_ph", "decimal", |l: &Logbook| show(l.tyres.front_hot_bar), |l: &mut Logbook, v: &str| l.tyres.front_hot_bar = num(v))}
                 {field!("lb.rear_cold", "lb.rear_cold_ph", "decimal", |l: &Logbook| show(l.tyres.rear_cold_bar), |l: &mut Logbook, v: &str| l.tyres.rear_cold_bar = num(v))}
@@ -286,9 +317,9 @@ pub fn LogbookCard(
                 {move || lb.with(|l| l.tyres.warmers).then(|| field!("lb.warmer_c", "lb.warmer_c_ph", "decimal", |l: &Logbook| show(l.tyres.warmer_c), |l: &mut Logbook, v: &str| l.tyres.warmer_c = num(v)))}
             </div>
 
-            <h3 class="label">{move || i.t("lb.setup")}</h3>
+            <h3>{move || i.t("lb.setup")}</h3>
             <p class="hint small">{move || i.t("lb.clicks_hint")}</p>
-            <div class="grid-2 setup-grid">
+            <div class="grid-4 setup-grid">
                 {field!("lb.fork_preload", "lb.fork_preload_ph", "decimal", |l: &Logbook| show(l.setup.fork_preload), |l: &mut Logbook, v: &str| l.setup.fork_preload = num(v))}
                 {field!("lb.fork_comp", "lb.fork_comp_ph", "numeric", |l: &Logbook| show(l.setup.fork_compression), |l: &mut Logbook, v: &str| l.setup.fork_compression = num(v))}
                 {field!("lb.fork_reb", "lb.fork_reb_ph", "numeric", |l: &Logbook| show(l.setup.fork_rebound), |l: &mut Logbook, v: &str| l.setup.fork_rebound = num(v))}
@@ -299,21 +330,20 @@ pub fn LogbookCard(
                 {field!("lb.final_drive", "lb.final_drive_ph", "text", |l: &Logbook| l.setup.final_drive.clone(), |l: &mut Logbook, v: &str| l.setup.final_drive = v.trim().to_string())}
             </div>
 
-            <h3 class="label">{move || i.t("lb.feeling")}</h3>
-            <div class="feeling" role="radiogroup" aria-label=move || i.t("lb.feeling")>
+            <h3>{move || i.t("lb.feeling")}</h3>
+            <div class="seg feeling" role="radiogroup" aria-label=move || i.t("lb.feeling")>
                 {(1..=5u8).map(|n| view! {
-                    <button class="ghost" class:on=move || lb.with(|l| l.feeling == Some(n)) role="radio"
+                    <button type="button" class:on=move || lb.with(|l| l.feeling == Some(n)) role="radio"
                         aria-checked=move || lb.with(|l| l.feeling == Some(n)).to_string()
-                        title=move || i.t(&format!("lb.feel{n}"))
-                        on:click=move |_| save(&|l| l.feeling = if l.feeling == Some(n) { None } else { Some(n) })>{n}</button>
+                        on:click=move |_| save(&|l| l.feeling = if l.feeling == Some(n) { None } else { Some(n) })>{move || i.t(&format!("lb.feel{n}"))}</button>
                 }).collect_view()}
-                <span class="label">{move || lb.with(|l| l.feeling).map(|n| i.t(&format!("lb.feel{n}"))).unwrap_or_default()}</span>
             </div>
             <label class="field">{move || i.t("lb.notes")}
                 <textarea rows="3" placeholder=move || i.t("lb.notes_ph") prop:value=move || lb.with(|l| l.notes.clone())
                     on:change=move |e| { let v = event_target_value(&e); save(&|l| l.notes = v.clone()); }></textarea>
             </label>
             <p class="hint small">{move || i.t("lb.saved_hint")}</p>
+            </div>
         </section>
     }
 }

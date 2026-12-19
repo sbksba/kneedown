@@ -92,7 +92,7 @@ Pour les équipes qui auto-hébergent le conteneur (`import_view.rs`) : envoi de
 
 ### Thèmes
 
-Huit thèmes au choix, dans un menu en haut à droite à côté de la langue. Tous suivent le style Aurora : cartes en verre dépoli (flou 22 px, coins de 24 px) au-dessus de trois taches de couleur qui dérivent lentement (16 s, arrêtées si le système demande moins d'animations), boutons en pilule, Space Grotesk et JetBrains Mono.
+Huit thèmes au choix, dans un menu en haut à droite à côté de la langue. Tous suivent le style Aurora : cartes en verre dépoli (flou 22 px, coins de 24 px) au-dessus de trois taches de couleur qui dérivent lentement (16 s, arrêtées si le système demande moins d'animations), boutons en pilule, police Plus Jakarta Sans. Sur ordinateur, les pages sont des onglets en haut, avec le menu des thèmes (« Aurora ▾ ») et l'avatar du profil à droite. Sur téléphone, une barre d'onglets en bas remplace les onglets du haut ; la langue et le thème sont dans la page Mon profil.
 
 - **Aurora** (par défaut) : nuit violette `#120b24`, taches violet, rose et turquoise.
 - **Boréale** : vert et bleu d'aurore boréale.
@@ -218,7 +218,7 @@ Leptos en rendu client (CSR), compilé par trunk. État réactif avec `signal`, 
 | `import_view.rs` | Page Import |
 | `i18n.rs` | Traductions, sélecteur de langue |
 
-Le style (`front/style.css`) partage ses jetons de design avec le site vitrine (`site/theme.css`) : Space Grotesk et JetBrains Mono auto-hébergées, thèmes de la famille Aurora (`front/src/theme.rs` pour le menu et la mémorisation).
+Le style (`front/style.css`) partage ses jetons de design avec le site vitrine (`site/theme.css`) : Plus Jakarta Sans auto-hébergée, thèmes de la famille Aurora (`front/src/theme.rs` pour le menu et la mémorisation).
 
 ### site : le site vitrine
 
