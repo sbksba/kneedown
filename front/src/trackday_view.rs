@@ -640,8 +640,8 @@ fn Records(pb: CircuitBests, session_id: String, session_best: Option<u32>) -> i
         fmt_lap(record.as_ref().map(|r| r.ms)),
         rec_where,
     )];
-    for k in 0..4 {
-        let e = pb.sectors[k].first();
+    for (k, best) in pb.sectors.iter().enumerate() {
+        let e = best.first();
         rows.push((
             format!("s{}", k + 1),
             format!("S{}", k + 1),
