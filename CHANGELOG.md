@@ -4,9 +4,26 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-19
+
+Not released: this version groups the Aurora redesign.
+
 ### Added
 
+- **Aurora themes** in the app: Aurora, the new default, and seven variants: Boréale, Crépuscule, Abysses, Aube (light), Graphite, Volcan and Paddock. Glass cards over three slow colour blobs. The blobs stop when the system asks for reduced motion. Same theme ids as the showcase site.
+- **New interface**, the same on every page (see the README screens):
+  - Header with the page tabs, a theme menu (**Aurora ▾**) and the profile avatar. On a phone, a tab bar at the bottom; language and theme are on the profile page.
+  - MotoGP: the map, the headline numbers, the best sectors, the lap chart, the stints and a new **Laps** card (sectors of each lap, best of each column marked). In **Live**: the followed rider's time, sectors, the live order and the feed state.
+  - My track day: a home page (drop zone, sessions, start the timer, friends), and a page for each session (best, ideal lap, top speed, today's goal ring, laps as table or chart, replay, records, logbook, share).
+  - Phone timer: big time, delta pill, sectors and a goal ring. The map and the pit share are under **more**.
+  - Pit board, leaderboard of the day, live follow, import and a full **My profile** page in the same cards.
+  - Lap times are written `1:53.525` (was `1'53.525`).
+  - Plus Jakarta Sans (self-hosted, SIL OFL 1.1) replaces Space Grotesk and JetBrains Mono in the app.
 - **Online demo** on the showcase site (`/demo/`, button **Try the demo** in the first screen): the real web-app, read-only, on synthetic data only. MotoGP tab: the synthetic demo Grand Prix, saved as static `.json` answers of the API. My track day: the 3 synthetic Barcelona sessions of `examples/import/trackday`. Data stays in the tab (`sessionStorage`); pit board and import are hidden. Built by `scripts/build-demo.sh`, published by the Pages workflow.
+
+### Removed
+
+- **Neon paddock, Carbone and Suisse minimal** themes. Aurora replaces them as the new look of the app. A saved old theme opens in Aurora.
 
 ## [0.5.0] - 2026-12-17
 
@@ -107,7 +124,8 @@ First public version.
 - **Showcase site** in `site/`, published to GitHub Pages.
 - Documentation: deployment, import formats, live protocol, track day.
 
-[Unreleased]: ../../compare/v0.5.0...HEAD
+[Unreleased]: ../../compare/v0.5.1...HEAD
+[0.5.1]: ../../compare/v0.5.0...v0.5.1
 [0.5.0]: ../../compare/v0.4.0...v0.5.0
 [0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0

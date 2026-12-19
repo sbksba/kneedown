@@ -143,9 +143,11 @@ pub fn ImportPage(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
         }
     };
 
+    let (file_name, set_file_name) = signal(None::<String>);
     view! {
+        <div class="page-head"><h1>{move || i.t("imp.title")}</h1></div>
+        <div class="import-grid">
         <section class="card import">
-            <h2>{move || i.t("imp.title")}</h2>
             {move || match config.get() {
                 Some(Ok(c)) if !c.imports_enabled => view! {
                     <p class="hint">{move || i.t("imp.disabled")}
@@ -163,10 +165,10 @@ pub fn ImportPage(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                             {move || match kind.get() {
                                 Kind::Csv => view! {
                                     {field("imp.year", year, "2026")}
-                                    {field("imp.event_name", event_name, "Jerez")}
                                     {field("imp.short_circuit", event_short, "JER")}
-                                    {field("imp.date", event_date, "2026-02-10")}
+                                    {field("imp.event_name", event_name, "Jerez")}
                                     {field("imp.session", session, "RAC, SPR, Q2, FP1, TEST…")}
+                                    {field("imp.date", event_date, "2026-02-10")}
                                 }.into_any(),
                                 Kind::Json => view! {
                                     <p class="hint">{move || i.t("imp.json_hint")}</p>
@@ -178,24 +180,39 @@ pub fn ImportPage(#[prop(into)] on_imported: Callback<()>) -> impl IntoView {
                                     <label class="check"><input type="checkbox" bind:checked=reverse/>{move || i.t("imp.reverse")}</label>
                                 }.into_any(),
                             }}
-                            <label>{move || i.t("imp.file")}<input type="file" node_ref=file_ref
-                                accept=move || match kind.get() { Kind::Csv => ".csv,text/csv", Kind::Json => ".json", Kind::Circuit => ".geojson,.json" }/></label>
                         </div>
-                        <button type="submit" class="primary" disabled=move || busy.get()>{move || if busy.get() { i.t("imp.busy") } else { i.t("imp.go") }}</button>
+                        <label class="file-box">
+                            <span class="drop-icon small" aria-hidden="true">"↓"</span>
+                            <span class="file-text"><b>{move || file_name.get().unwrap_or_else(|| i.t("imp.file"))}</b>
+                                <small class="hint">{move || match kind.get() { Kind::Csv => ".csv", Kind::Json => ".json", Kind::Circuit => ".geojson" }}</small></span>
+                            <span class="button ghost">{move || if file_name.get().is_some() { i.t("imp.change") } else { i.t("td.choose") }}</span>
+                            <input type="file" class="hidden" node_ref=file_ref
+                                on:change=move |_| set_file_name.set(file_ref.get().and_then(|f| f.files()).and_then(|l| l.get(0)).map(|f| f.name()))
+                                accept=move || match kind.get() { Kind::Csv => ".csv,text/csv", Kind::Json => ".json", Kind::Circuit => ".geojson,.json" }/>
+                        </label>
+                        <div class="live-actions">
+                            <button type="submit" class="primary" disabled=move || busy.get()>{move || if busy.get() { i.t("imp.busy") } else { i.t("imp.go") }}</button>
+                            {move || matches!(result.get(), Some(Ok(_))).then(|| view! { <span class="pill good">{move || i.t("imp.ok")}</span> })}
+                        </div>
                     </form>
                     {move || result.get().map(|r| match r {
-                        Ok(t) => view! { <div class="ok"><strong>{move || i.t("imp.ok")}</strong><pre>{t}</pre></div> }.into_any(),
+                        Ok(t) => view! { <div class="ok"><pre>{t}</pre></div> }.into_any(),
                         Err(e) => view! { <div class="error"><strong>{move || i.t("imp.failed")}</strong><pre>{e}</pre></div> }.into_any(),
-                    })}
-                    {move || (kind.get() == Kind::Csv).then(|| view! {
-                        <details>
-                            <summary>{move || i.t("imp.template")}</summary>
-                            <p class="hint">{move || i.t("imp.template_hint")}</p>
-                            <pre>{CSV_TEMPLATE}</pre>
-                        </details>
                     })}
                 }.into_any(),
             }}
         </section>
+        <div class="side">
+            <section class="card">
+                <div class="card-head">
+                    <h2>{move || i.t("imp.template")}</h2>
+                    <button class="ghost small" on:click=move |_| crate::pdf::download_bytes("kneedown-laps.csv", "text/csv", CSV_TEMPLATE.as_bytes())>{move || i.t("imp.download")}</button>
+                </div>
+                <pre class="code">{CSV_TEMPLATE}</pre>
+                <p class="hint">{move || i.t("imp.template_hint")}</p>
+            </section>
+            <section class="card"><p class="hint">{move || i.t("imp.note")}</p></section>
+        </div>
+        </div>
     }
 }

@@ -2,7 +2,7 @@
 //! formatting as the API through `motogp-core`.
 
 use leptos::prelude::*;
-use motogp_core::{EventSummary, Lap, Stint, fmt_lap, short_compound};
+use motogp_core::{EventSummary, Lap, Stint, short_compound};
 use serde::de::DeserializeOwned;
 
 mod follow_view;
@@ -51,6 +51,69 @@ const PALETTE: [&str; 8] = [
 /// colour: the map and the labels always show the number as well.
 pub(crate) fn rider_colour(n: u32) -> &'static str {
     PALETTE[(n as usize) % PALETTE.len()]
+}
+
+/// Moves to another page of the app (0 MotoGP, 1 my track day, 2 import,
+/// 4 pit board, 7 profile).
+#[derive(Clone, Copy)]
+pub(crate) struct Nav(pub WriteSignal<u8>);
+
+/// "14" and "juin" for a date `YYYY-MM-DD`, in the app's language.
+pub(crate) fn day_month(date: &str) -> Option<(String, String)> {
+    let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_str(date.get(..10)?));
+    if d.get_time().is_nan() {
+        return None;
+    }
+    let opts = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&opts, &"month".into(), &"short".into());
+    let _ = js_sys::Reflect::set(&opts, &"timeZone".into(), &"UTC".into());
+    let month: String = d
+        .to_locale_date_string(use_i18n().lang.get_untracked(), &opts)
+        .into();
+    Some((d.get_utc_date().to_string(), month))
+}
+
+/// A lap time as the screens show it: `1:53.525` (the PDF report keeps
+/// `1'53.525`).
+pub(crate) fn fmt_lap(ms: Option<u32>) -> String {
+    motogp_core::fmt_lap(ms).replacen('\'', ":", 1)
+}
+
+/// A sector or a time under a minute: `27.846`.
+pub(crate) fn fmt_sector(ms: u32) -> String {
+    let t = fmt_lap(Some(ms));
+    t.strip_prefix("0:").map(str::to_string).unwrap_or(t)
+}
+
+/// The rider's number in a dot of their colour.
+pub(crate) fn rider_dot(n: u32) -> impl IntoView {
+    view! { <span class="rdot" style=format!("background:{}", rider_colour(n))>{n}</span> }
+}
+
+/// A tyre compound, translated ("Tendre"), or the raw name.
+pub(crate) fn tyre_name(compound: Option<&str>) -> String {
+    let Some(c) = compound.map(short_compound) else {
+        return "–".into();
+    };
+    let key = format!("tyre.{c}");
+    let t = use_i18n().t(&key);
+    if t == key { c.to_string() } else { t }
+}
+
+/// A tyre as a ring with its first letter, coloured by compound.
+pub(crate) fn tyre_dot(compound: Option<String>) -> impl IntoView {
+    compound.is_some().then(|| tyre_ring(compound))
+}
+
+fn tyre_ring(compound: Option<String>) -> impl IntoView {
+    let label = compound
+        .as_deref()
+        .map(short_compound)
+        .unwrap_or("?")
+        .to_lowercase();
+    let name = tyre_name(compound.as_deref());
+    let letter = name.chars().next().unwrap_or('?').to_string();
+    view! { <span class=format!("tdot tyre-{label}") title=name>{letter}</span> }
 }
 
 /// The Kneedown server the app talks to. Empty means this page's own origin
@@ -136,17 +199,39 @@ fn session_label(kind: &str) -> String {
     }
 }
 
-#[component]
-fn Tyre(compound: Option<String>) -> impl IntoView {
-    let label = compound
-        .as_deref()
-        .map(short_compound)
-        .unwrap_or("?")
-        .to_string();
-    let class = format!("tyre tyre-{}", label.to_lowercase());
-    let i = use_i18n();
-    let key = format!("tyre.{label}");
-    view! { <span class=class>{move || { let t = i.t(&key); if t == key { label.clone() } else { t } }}</span> }
+/// Line dashes of the 3 riders picked for the chart, in pick order. Two
+/// riders can have the same colour: the line and the point shape tell them
+/// apart (solid + circle, dashes + square, dots + diamond).
+const CHART_DASH: [&str; 3] = ["", "9 6", "2 5"];
+
+/// The point of a chart line for pick `slot`, centred on (x, y).
+fn chart_mark(slot: usize, x: f64, y: f64, r: f64, colour: &'static str) -> AnyView {
+    match slot % 3 {
+        0 => view! { <circle cx=x cy=y r=r fill=colour class="dot"/> }.into_any(),
+        1 => view! { <rect x=x - r y=y - r width=2.0 * r height=2.0 * r fill=colour class="dot"/> }
+            .into_any(),
+        _ => {
+            let r = r * 1.3;
+            let d = format!(
+                "M{x:.1},{:.1}L{:.1},{y:.1}L{x:.1},{:.1}L{:.1},{y:.1}Z",
+                y - r,
+                x + r,
+                y + r,
+                x - r
+            );
+            view! { <path d=d fill=colour class="dot"/> }.into_any()
+        }
+    }
+}
+
+/// A small sample of the line and point of pick `slot`, for the legend.
+pub(crate) fn chart_key(slot: usize, colour: &'static str) -> impl IntoView {
+    view! {
+        <svg class="chart-key" viewBox="0 0 30 12" width="30" height="12" aria-hidden="true">
+            <line x1="1" x2="29" y1="6" y2="6" stroke=colour stroke-width="2" stroke-dasharray=CHART_DASH[slot % 3]/>
+            {chart_mark(slot, 15.0, 6.0, 3.5, colour)}
+        </svg>
+    }
 }
 
 /// (colour slot, rider number, label, (lap, time ms) points)
@@ -159,7 +244,7 @@ pub(crate) fn LapChart(laps: Vec<Lap>, selected: Vec<u32>) -> impl IntoView {
     const PAD_L: f64 = 56.0;
     const PAD_B: f64 = 28.0;
     const PAD_T: f64 = 10.0;
-    const PAD_R: f64 = 16.0;
+    const PAD_R: f64 = 40.0;
 
     // Lap 1 (standing start) and cancelled laps are left out.
     let series: Vec<Series> = selected
@@ -224,16 +309,22 @@ pub(crate) fn LapChart(laps: Vec<Lap>, selected: Vec<u32>) -> impl IntoView {
                 <text x=x(l) y=H - 8.0 class="tick" text-anchor="middle">{l}</text>
             }).collect_view()}
             <line x1=PAD_L x2=W - PAD_R y1=H - PAD_B y2=H - PAD_B class="axis"/>
-            {series.into_iter().map(|(_, n, name, pts)| {
+            {series.into_iter().map(|(slot, n, name, pts)| {
                 let d = pts.iter().map(|(l, t)| format!("{:.1},{:.1}", x(*l), y(*t))).collect::<Vec<_>>().join(" ");
+                // the rider's number after the last point
+                let end = pts.last().map(|(l, t)| (x(*l), y(*t)));
                 view! {
                     <g>
-                        <polyline points=d fill="none" stroke=rider_colour(n) stroke-width="2"/>
+                        <polyline points=d fill="none" stroke=rider_colour(n) stroke-width="2" stroke-dasharray=CHART_DASH[slot % 3]/>
                         {pts.into_iter().map(|(l, t)| view! {
-                            <circle cx=x(l) cy=y(t) r="4" fill=rider_colour(n) class="dot">
+                            <g>
+                                {chart_mark(slot, x(l), y(t), 4.0, rider_colour(n))}
                                 <title>{format!("#{n} {name} · lap {l} · {}", fmt_lap(Some(t)))}</title>
-                            </circle>
+                            </g>
                         }).collect_view()}
+                        {end.map(|(ex, ey)| view! {
+                            <text x=ex + 8.0 y=ey - 8.0 class="end-label" fill=rider_colour(n)>{format!("#{n}")}</text>
+                        })}
                     </g>
                 }
             }).collect_view()}
@@ -348,6 +439,7 @@ fn App() -> impl IntoView {
         0
     };
     let (page, set_page) = signal(first);
+    provide_context(Nav(set_page));
     let importing = Memo::new(move |_| page.get() != 0);
     // The lap chart and the stints follow the map: the laps done at the
     // replay clock, or the laps of the live session.
@@ -445,28 +537,60 @@ fn App() -> impl IntoView {
         }
     });
 
+    // the avatar shows the rider's number, else their initial
+    let avatar = move || {
+        page.get();
+        let p = profile_view::load_profile();
+        p.number
+            .map(|n| n.to_string())
+            .or_else(|| p.name.chars().next().map(|c| c.to_uppercase().to_string()))
+            .unwrap_or_else(|| "?".into())
+    };
+    let tab = move |n: u8, key: &'static str, short: &'static str, hide: bool| {
+        view! {
+            <button class:hidden=hide class:on=move || page.get() == n aria-current=move || (page.get() == n).then_some("page")
+                on:click=move |_| set_page.set(n)>
+                <span class="long">{move || i.t(key)}</span><span class="short">{move || i.t(short)}</span>
+            </button>
+        }
+    };
+    let pick = move |label: &'static str, sel: AnyView| {
+        view! {
+            <span class="pick" title=move || i.t(label)>{sel}</span>
+        }
+    };
+
     view! {
         <main class="viz-root">
             <header>
-                <div class="brand">
-                    <div class="logo" title=move || i.t("tagline")>
-                        <Logo/>
-                        <h1>{APP_NAME}</h1>
-                    </div>
-                    <nav class="seg">
-                        <button class:on=move || page.get() == 0 on:click=move |_| set_page.set(0)>{move || i.t("nav.motogp")}</button>
-                        <button class:on=move || page.get() == 1 on:click=move |_| set_page.set(1)>{move || i.t("nav.trackday")}</button>
-                        <button class:hidden=demo class:on=move || page.get() == 4 on:click=move |_| set_page.set(4)>{move || i.t("nav.pits")}</button>
-                        <button class:hidden=demo class:on=move || page.get() == 2 on:click=move |_| set_page.set(2)>{move || i.t("nav.import")}</button>
-                    </nav>
+                <div class="logo" title=move || i.t("tagline")>
+                    <Logo/>
+                    <h1>{APP_NAME}</h1>
                 </div>
+                <nav class="seg tabs" aria-label=move || i.t("nav.label")>
+                    {tab(0, "nav.motogp", "nav.motogp", false)}
+                    {tab(1, "nav.trackday", "nav.trackday_short", false)}
+                    {tab(4, "nav.pits", "nav.pits", demo())}
+                    {tab(2, "nav.import", "nav.import", demo())}
+                </nav>
                 <div class="header-right">
-                <div class="filters" class:hidden=move || importing.get()>
+                    <LangPicker/>
+                    <theme::ThemePicker/>
+                    <button class="avatar" class:on=move || page.get() == 7 title=move || i.t("profile.open")
+                        aria-label=move || i.t("profile.open") on:click=move |_| set_page.set(7)>{avatar}</button>
+                </div>
+            </header>
+            {demo().then(|| view! { <p class="demo-note">{move || i.t("demo.note")}</p> })}
+            <div class="subbar" class:hidden=move || importing.get()>
+                <div class="filters">
+                    {pick("filter.year", view! {
                     <select on:change=move |ev| set_year.set(event_target_value(&ev).parse().ok())>
                         {move || seasons.get().and_then(|r| r.as_ref().ok().cloned()).unwrap_or_default().into_iter().map(|y| {
                             view! { <option value=y selected=move || year.get() == Some(y)>{y}</option> }
                         }).collect_view()}
                     </select>
+                    }.into_any())}
+                    {pick("filter.event", view! {
                     <select on:change=move |ev| set_event_id.set(Some(event_target_value(&ev)))>
                         {move || {
                             let current = event().map(|e| e.id);
@@ -476,18 +600,21 @@ fn App() -> impl IntoView {
                             }).collect_view()
                         }}
                     </select>
+                    }.into_any())}
+                    {pick("filter.session", view! {
                     <select on:change=move |ev| set_session_id.set(Some(event_target_value(&ev)))>
                         {move || event().map(|e| e.sessions).unwrap_or_default().into_iter().map(|s| {
                             let sel = session_id.get().as_ref() == Some(&s.id);
                             view! { <option value=s.id.clone() selected=sel>{session_label(&s.kind)}</option> }
                         }).collect_view()}
                     </select>
+                    }.into_any())}
                 </div>
-                <theme::ThemePicker/>
-                <LangPicker/>
+                <div class="seg mode" role="group" aria-label=move || i.t("map.mode")>
+                    <button class:on=move || !live.get() on:click=move |_| set_live.set(false)>{move || i.t("map.replay")}</button>
+                    <button class:on=move || live.get() on:click=move |_| set_live.set(true)>{move || i.t("map.live")}</button>
                 </div>
-            </header>
-            {demo().then(|| view! { <p class="demo-note">{move || i.t("demo.note")}</p> })}
+            </div>
             {move || (page.get() == 1).then(|| view! { <TrackDayPage map_view=map_view set_map_view=set_map_view share=share.clone()/> })}
             {let rooms = pit_room.clone(); move || (page.get() == 3).then(|| rooms.clone()).flatten().map(|rooms| view! { <pit_view::PitWall rooms=rooms map_view=map_view set_map_view=set_map_view/> })}
             {let b = board.clone(); move || (page.get() == 4).then(|| match b.clone() {
@@ -499,93 +626,105 @@ fn App() -> impl IntoView {
             {move || (page.get() == 2).then(|| view! {
                 <ImportPage on_imported=move |_| { seasons.refetch(); events.refetch(); data.refetch(); }/>
             })}
-            <div class:hidden=move || importing.get()>
-            {move || event().filter(|e| e.year == TRIBUTE.0 && e.short_name.as_deref() == Some(TRIBUTE.1)).map(|_| view! {
+            {move || (page.get() == 7).then(|| view! { <profile_view::ProfilePage/> })}
+            {move || event().filter(|e| !importing.get() && e.year == TRIBUTE.0 && e.short_name.as_deref() == Some(TRIBUTE.1)).map(|_| view! {
                 <p class="tribute"><span class="label">{move || i.t("tribute.label")}</span>{move || i.t("tribute.text")}</p>
             })}
-            {move || error().map(|e| view! { <p class="error">{move || i.t("error.api")} {e}</p> })}
-            {move || stats().map(|s| view! { <StatStrip s=s/> })}
+            {move || error().filter(|_| !importing.get()).map(|e| view! { <p class="error">{move || i.t("error.api")} {e}</p> })}
+            <div class="analysis" class:live=move || live.get() class:hidden=move || importing.get()>
+            {move || (!live.get()).then(stats).flatten().map(|s| view! { <StatStrip s=s/> })}
+            {move || live.get().then(|| view! { <LiveMap selected=selected map_view=map_view set_map_view=set_map_view on_toggle=move |n| toggle(n) live_laps=live_laps/> })}
+            {move || (!live.get()).then(|| {
+                let laps = data.get().and_then(|d| d.as_ref().ok().map(|d| d.1.clone())).unwrap_or_default();
+                match track.get().flatten() {
+                    Some(t) if !laps.is_empty() => view! {
+                        <TrackReplay data=t laps=laps selected=selected map_view=map_view set_map_view=set_map_view on_toggle=move |n| toggle(n) set_shown=set_replay_laps/>
+                    }.into_any(),
+                    _ => view! { <section class="card map-card"><p class="hint">{move || i.t("map.no_layout")}</p></section> }.into_any(),
+                }
+            })}
 
-            <section class="card">
+            <section class="card chart-card">
                 <div class="card-head">
-                    <h2>{move || if live.get() { i.t("map.live") } else { i.t("map.replay_title") }}</h2>
-                    <div class="map-tools">
-                        <MapTools map_view=map_view set_map_view=set_map_view/>
-                        <div class="seg">
-                            <button class:on=move || !live.get() on:click=move |_| set_live.set(false)>{move || i.t("map.replay")}</button>
-                            <button class:on=move || live.get() on:click=move |_| set_live.set(true)>{move || i.t("map.live")}</button>
-                        </div>
+                    <h2>{move || i.t("chart.title")}</h2>
+                    <div class="legend">
+                        {move || {
+                            let st = stints();
+                            selected.get().into_iter().enumerate().map(|(slot, n)| {
+                                let name = st.iter().find(|s| s.rider_number == n).map(|s| s.rider_name.clone()).unwrap_or_default();
+                                view! { <span style=format!("color:{}", rider_colour(n))>{chart_key(slot, rider_colour(n))}{format!("#{n} {name}")}</span> }
+                            }).collect_view()
+                        }}
+                        <span class="muted">{move || i.t("chart.pick_up_to")}</span>
                     </div>
-                </div>
-                {move || live.get().then(|| view! { <LiveMap selected=selected map_view=map_view on_toggle=move |n| toggle(n) live_laps=live_laps/> })}
-                {move || (!live.get()).then(|| {
-                    let laps = data.get().and_then(|d| d.as_ref().ok().map(|d| d.1.clone())).unwrap_or_default();
-                    match track.get().flatten() {
-                        Some(t) if !laps.is_empty() => view! {
-                            <TrackReplay data=t laps=laps selected=selected map_view=map_view on_toggle=move |n| toggle(n) set_shown=set_replay_laps/>
-                        }.into_any(),
-                        _ => view! { <p class="hint">{move || i.t("map.no_layout")}</p> }.into_any(),
-                    }
-                })}
-            </section>
-
-            <section class="card">
-                <h2>{move || i.t("chart.title")}</h2>
-                <p class="hint">{move || i.t("chart.hint")}</p>
-                <div class="legend">
-                    {move || {
-                        let st = stints();
-                        selected.get().into_iter().map(|n| {
-                            let name = st.iter().find(|s| s.rider_number == n).map(|s| s.rider_name.clone()).unwrap_or_default();
-                            view! { <span><i class="swatch" style=format!("background:{}", rider_colour(n))></i>{format!("#{n} {name}")}</span> }
-                        }).collect_view()
-                    }}
                 </div>
                 {move || {
                     let laps = shown_laps.get().unwrap_or_else(all_laps);
                     view! { <LapChart laps=laps selected=selected.get()/> }
                 }}
+                <p class="hint">{move || i.t("chart.hint")}</p>
             </section>
 
-            <section class="card">
-                <h2>{move || i.t("stints.title")}</h2>
+            <section class="card stints-card">
+                <div class="card-head">
+                    <h2>{move || i.t("stints.title")}</h2>
+                    <span class="label">{move || i.t("stints.drop_hint")}</span>
+                </div>
+                <div class="table-scroll">
                 <table>
                     <thead><tr>
-                        <th></th><th>{move || i.t("stints.rider")}</th><th>{move || i.t("stints.front")}</th><th>{move || i.t("stints.rear")}</th><th>{move || i.t("stints.laps")}</th>
-                        <th>{move || i.t("stints.median")}</th><th>{move || i.t("stints.best")}</th><th>{move || i.t("stints.drop")}</th>
+                        <th>{move || i.t("stints.rider")}</th><th class="num">{move || i.t("stints.front")}</th><th class="num">{move || i.t("stints.rear")}</th><th class="num">{move || i.t("stints.laps")}</th>
+                        <th class="num">{move || i.t("stints.best")}</th><th class="num">{move || i.t("stints.median")}</th><th class="num">{move || i.t("stints.drop")}</th>
                     </tr></thead>
                     <tbody>
                         {move || stints().into_iter().map(|s| {
                             let n = s.rider_number;
                             let slot = move || selected.get().iter().position(|x| *x == n);
-                            let drop = s.drop_off_ms_per_lap.map(|d| format!("{:+.3} s", d / 1000.0)).unwrap_or("–".into());
+                            let drop = s.drop_off_ms_per_lap.map(|d| format!("{:+.3}", d / 1000.0));
+                            let lost = s.drop_off_ms_per_lap.is_some_and(|d| d > 0.0);
                             view! {
                                 <tr on:click=move |_| toggle(n) class:sel=move || slot().is_some()>
-                                    <td><i class="swatch" style=move || format!("background:{}", rider_colour(n))></i></td>
                                     <td>{format!("#{n} {}", s.rider_name)}</td>
-                                    <td><Tyre compound=s.front_tyre.clone()/></td>
-                                    <td><Tyre compound=s.rear_tyre.clone()/></td>
-                                    <td>{format!("{}–{}", s.start_lap, s.end_lap)}</td>
-                                    <td>{fmt_lap(s.median_ms)}</td>
-                                    <td>{fmt_lap(s.best_ms)}</td>
-                                    <td>{drop}</td>
+                                    <td class="num">{tyre_name(s.front_tyre.as_deref())}</td>
+                                    <td class="num">{tyre_name(s.rear_tyre.as_deref())}</td>
+                                    <td class="num" title=format!("{}–{}", s.start_lap, s.end_lap)>{s.end_lap + 1 - s.start_lap.min(s.end_lap)}</td>
+                                    <td class="num">{fmt_lap(s.best_ms)}</td>
+                                    <td class="num">{fmt_lap(s.median_ms)}</td>
+                                    <td class="num">{match drop {
+                                        Some(d) => view! { <span class="pill" class:bad=lost class:good={!lost}>{d}</span> }.into_any(),
+                                        None => view! { "–" }.into_any(),
+                                    }}</td>
                                 </tr>
                             }
                         }).collect_view()}
                     </tbody>
                 </table>
+                </div>
             </section>
+            {move || {
+                let laps = shown_laps.get().unwrap_or_else(all_laps);
+                view! { <LapsCard laps=laps selected=selected/> }
+            }}
             </div>
-            <footer>{move || format!("{APP_NAME} {APP_VERSION} · {}", i.t("footer"))}</footer>
+            <nav class="tabbar" aria-label=move || i.t("nav.label")>
+                {tab(0, "nav.motogp", "nav.motogp", false)}
+                {tab(1, "nav.trackday", "nav.trackday_short", false)}
+                {tab(4, "nav.pits", "nav.pits", demo())}
+                {tab(2, "nav.import", "nav.import", demo())}
+            </nav>
+            <footer>{move || format!("{} · v{APP_VERSION}", i.t("footer"))}</footer>
         </main>
     }
 }
 
+/// The best lap: (time, rider, name, lap, front tyre, rear tyre).
+type BestLap = (u32, u32, String, u32, Option<String>, Option<String>);
+
 /// Headline numbers for the selected session.
 #[derive(Clone)]
 struct SessionStats {
-    best: Option<(u32, u32, String)>,
-    top_speed: Option<(f32, u32)>,
+    best: Option<BestLap>,
+    top_speed: Option<(f32, u32, String)>,
     riders: usize,
     laps: u32,
     length_m: Option<f64>,
@@ -599,11 +738,20 @@ impl SessionStats {
         let best = laps
             .iter()
             .filter(|l| !l.is_cancelled)
-            .filter_map(|l| Some((l.lap_time_ms?, l.rider_number, l.rider_name.clone())))
+            .filter_map(|l| {
+                Some((
+                    l.lap_time_ms?,
+                    l.rider_number,
+                    l.rider_name.clone(),
+                    l.lap_number,
+                    l.front_tyre.clone(),
+                    l.rear_tyre.clone(),
+                ))
+            })
             .min_by_key(|b| b.0);
         let top_speed = laps
             .iter()
-            .filter_map(|l| Some((l.top_speed_kmh?, l.rider_number)))
+            .filter_map(|l| Some((l.top_speed_kmh?, l.rider_number, l.rider_name.clone())))
             .max_by(|a, b| a.0.total_cmp(&b.0));
         let mut riders: Vec<u32> = laps.iter().map(|l| l.rider_number).collect();
         riders.sort_unstable();
@@ -621,43 +769,109 @@ impl SessionStats {
 #[component]
 fn StatStrip(s: SessionStats) -> impl IntoView {
     let i = use_i18n();
-    // 1'53.458 -> 1'53 + .458, the thousandths drawn lighter
-    let best = s.best.clone().map(|(ms, n, name)| {
-        let t = fmt_lap(Some(ms));
-        let (main, frac) = t.split_at(t.find('.').unwrap_or(t.len()));
-        (main.to_string(), frac.to_string(), n, name)
-    });
+    let short = |c: &Option<String>| {
+        tyre_name(c.as_deref())
+            .chars()
+            .next()
+            .unwrap_or('?')
+            .to_string()
+    };
     view! {
-        <section class="stats" aria-label=move || i.t("stats.aria")>
-            <div class="stat hero">
+        <div class="stats" aria-label=move || i.t("stats.aria")>
+            <div class="card stat hero">
                 <div class="label">{move || i.t("stats.fastest")}</div>
-                {match best {
-                    Some((main, frac, n, name)) => view! {
-                        <div class="value">{main}<span class="ms">{frac}</span></div>
-                        <div class="who"><i class="swatch" style=format!("background:{};color:{}", rider_colour(n), rider_colour(n))></i>{format!(" #{n} {name}")}</div>
+                {match s.best.clone() {
+                    Some((ms, n, name, lap, f, r)) => view! {
+                        <div class="value">{fmt_lap(Some(ms))}</div>
+                        <div class="who">
+                            <span class="pill rider" style=format!("color:{}", rider_colour(n))>{format!("#{n} {name}")}</span>
+                            <span>{i.tf("stats.best_detail", &[("lap", lap.to_string()), ("f", short(&f)), ("r", short(&r))])}</span>
+                        </div>
                     }.into_any(),
                     None => view! { <div class="value">"–"</div> }.into_any(),
                 }}
             </div>
-            <div class="stat">
+            <div class="card stat">
                 <div class="label">{move || i.t("stats.top_speed")}</div>
-                {match s.top_speed {
-                    Some((v, n)) => view! {
-                        <div class="value">{format!("{v:.1}")}<small>"km/h"</small></div>
-                        <div class="who">{format!("#{n}")}</div>
+                {match s.top_speed.clone() {
+                    Some((v, n, name)) => view! {
+                        <div class="value">{format!("{v:.0}")}</div>
+                        <div class="who">{format!("km/h · #{n} {name}")}</div>
                     }.into_any(),
                     None => view! { <div class="value">"–"</div> }.into_any(),
                 }}
             </div>
-            <div class="stat">
-                <div class="label">{move || i.t("stats.length")}</div>
-                <div class="value">{s.length_m.map(|m| format!("{:.2}", m / 1000.0)).unwrap_or("–".into())}<small>"km"</small></div>
+            <div class="card stat">
+                <div class="label">{move || i.t("stats.circuit")}</div>
+                <div class="value">{s.length_m.map(|m| format!("{:.2}", m / 1000.0)).unwrap_or("–".into())}</div>
+                <div class="who">{i.tf("stats.circuit_detail", &[("laps", s.laps.to_string()), ("riders", s.riders.to_string())])}</div>
             </div>
-            <div class="stat">
-                <div class="label">{move || i.t("stats.laps_riders")}</div>
-                <div class="value">{format!("{} · {}", s.laps, s.riders)}</div>
-            </div>
-        </section>
+        </div>
+    }
+}
+
+/// Every lap of one rider, with the four sectors: the best of each column
+/// stands out and the best lap's row is lit. One of the riders on the chart.
+#[component]
+fn LapsCard(laps: Vec<Lap>, selected: ReadSignal<Vec<u32>>) -> impl IntoView {
+    let i = use_i18n();
+    let (pick, set_pick) = signal(None::<u32>);
+    let rider = move || {
+        let sel = selected.get();
+        pick.get()
+            .filter(|p| sel.contains(p))
+            .or(sel.first().copied())
+    };
+    view! {
+        {move || rider().map(|n| {
+            let mine: Vec<Lap> = laps.iter().filter(|l| l.rider_number == n).cloned().collect();
+            let name = mine.first().map(|l| l.rider_name.clone()).unwrap_or_default();
+            let timed = |l: &&Lap| !l.is_cancelled && !l.is_pit && l.lap_number > 1;
+            let best_s: Vec<Option<u32>> = (0..4).map(|k| mine.iter().filter(timed).filter_map(|l| l.sectors_ms[k]).min()).collect();
+            let best_lap = mine.iter().filter(timed).filter_map(|l| l.lap_time_ms).min();
+            let cell = |v: Option<u32>, best: Option<u32>, f: fn(u32) -> String| {
+                let txt = v.map(f).unwrap_or("–".into());
+                if v.is_some() && v == best {
+                    view! { <td class="num"><span class="best">{txt}</span></td> }.into_any()
+                } else {
+                    view! { <td class="num">{txt}</td> }.into_any()
+                }
+            };
+            view! {
+                <section class="card laps-card">
+                    <div class="card-head">
+                        <h2>{move || i.t("laps.title")}" · "{format!("#{n} {name}")}</h2>
+                        <div class="seg" role="group">
+                            {selected.get().into_iter().map(|m| view! {
+                                <button class:on=move || rider() == Some(m) on:click=move |_| set_pick.set(Some(m))>{format!("#{m}")}</button>
+                            }).collect_view()}
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                    <table class="laps-table">
+                        <thead><tr>
+                            <th>{move || i.t("td.lap")}</th>
+                            <th class="num">"S1"</th><th class="num">"S2"</th><th class="num">"S3"</th><th class="num">"S4"</th>
+                            <th class="num">{move || i.t("td.time")}</th><th class="num">{move || i.t("laps.top_speed")}</th>
+                        </tr></thead>
+                        <tbody>
+                            {mine.iter().map(|l| {
+                                let lit = l.lap_time_ms.is_some() && l.lap_time_ms == best_lap;
+                                view! {
+                                    <tr class:best=lit class:pit=l.is_pit || l.is_cancelled>
+                                        <td>{l.lap_number}</td>
+                                        {(0..4).map(|k| cell(l.sectors_ms[k], best_s[k], fmt_sector)).collect_view()}
+                                        {cell(l.lap_time_ms, best_lap, |ms| fmt_lap(Some(ms)))}
+                                        <td class="num">{l.top_speed_kmh.map(|v| format!("{v:.0}")).unwrap_or("–".into())}</td>
+                                    </tr>
+                                }
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                    </div>
+                </section>
+            }
+        })}
     }
 }
 

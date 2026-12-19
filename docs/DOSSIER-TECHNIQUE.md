@@ -92,13 +92,18 @@ Pour les équipes qui auto-hébergent le conteneur (`import_view.rs`) : envoi de
 
 ### Thèmes
 
-Trois thèmes au choix, dans un menu en haut à droite à côté de la langue :
+Huit thèmes au choix, dans un menu en haut à droite à côté de la langue. Tous suivent le style Aurora : cartes en verre dépoli (flou 22 px, coins de 24 px) au-dessus de trois taches de couleur qui dérivent lentement (16 s, arrêtées si le système demande moins d'animations), boutons en pilule, police Plus Jakarta Sans. Sur ordinateur, les pages sont des onglets en haut, avec le menu des thèmes (« Aurora ▾ ») et l'avatar du profil à droite. Sur téléphone, une barre d'onglets en bas remplace les onglets du haut ; la langue et le thème sont dans la page Mon profil.
 
-- **Néon paddock** (par défaut) : nuit violette, lueurs rouge et orange, tracés néon, Space Grotesk et JetBrains Mono.
-- **Carbone** : tissage carbone, rouge course `#e10600` comme seule couleur chaude, gris métal brossé, meilleur secteur en violet `#a970ff`, coins moins arrondis.
-- **Suisse minimal** : thème clair. Papier `#fbfbf9`, filets fins gris et filets épais noirs, un seul accent rouge `#e4002b` (qui marque aussi le meilleur secteur, en pastille pleine), Helvetica partout, aucun effet lumineux, coins carrés. Les couleurs des pilotes passent sur les teintes claires de la palette validée.
+- **Aurora** (par défaut) : nuit violette `#120b24`, taches violet, rose et turquoise.
+- **Boréale** : vert et bleu d'aurore boréale.
+- **Crépuscule** : orange et rose de coucher de soleil.
+- **Abysses** : bleu profond.
+- **Aube** : la version claire d'Aurora.
+- **Graphite** : verre gris, couleurs de secteur classiques.
+- **Volcan** : rouge lave et orange.
+- **Paddock** : vert course et or.
 
-Un thème n'est qu'un jeu de variables CSS dans `front/style.css`, activé par `data-theme` sur `<html>` (`carbon`, `swiss` ; le néon est le `:root`). Les couleurs qui étaient écrites en dur (lueurs, socle iso, ligne d'arrivée, meilleur secteur, logo) lisent désormais des variables, donc cartes 2D/ISO et graphiques suivent. Le choix vient de `?theme=`, puis de `localStorage` (`kneedown.theme`, partagé avec le site vitrine), sinon néon. Un petit script dans `index.html` l'applique avant le chargement du WebAssembly pour éviter un flash. Le site utilise les mêmes ids et les mêmes valeurs (`site/theme.css`). Captures : `docs/screens/theme-<id>-<langue>.png`.
+Un thème n'est qu'un jeu de variables CSS dans `front/style.css`. Chaque variante ne donne que ses couleurs de base (fond, 3 taches, teinte du verre, 4 couleurs de secteur, gain, perte) ; `:root` (Aurora) les transforme en variables de l'app. Le thème est activé par `data-theme` sur `<html>`. Le choix vient de `?theme=`, puis de `localStorage` (`kneedown.theme`, partagé avec le site vitrine), sinon Aurora. Un id inconnu (comme les anciens `neon`, `carbon`, `swiss`, retirés en 0.5.1) donne Aurora. Un petit script dans `index.html` l'applique avant le chargement du WebAssembly pour éviter un flash. Captures : `docs/screens/theme-<id>-<langue>.png`.
 
 ### Langues
 
@@ -213,7 +218,7 @@ Leptos en rendu client (CSR), compilé par trunk. État réactif avec `signal`, 
 | `import_view.rs` | Page Import |
 | `i18n.rs` | Traductions, sélecteur de langue |
 
-Le style (`front/style.css`) partage ses jetons de design avec le site vitrine (`site/theme.css`) : Space Grotesk et JetBrains Mono auto-hébergées, dégradés violet → rouge → orange pour le thème néon, plus les thèmes Carbone et Suisse minimal (`front/src/theme.rs` pour le menu et la mémorisation).
+Le style (`front/style.css`) partage ses jetons de design avec le site vitrine (`site/theme.css`) : Plus Jakarta Sans auto-hébergée, thèmes de la famille Aurora (`front/src/theme.rs` pour le menu et la mémorisation).
 
 ### site : le site vitrine
 
@@ -410,7 +415,7 @@ Les tests d'API utilisent une base SQLite en mémoire et appellent le routeur Ax
 - [x] Chrono live avec le GPS du téléphone
 - [x] Partage avec le stand (lien ou QR code)
 - [x] Français, anglais, italien et espagnol
-- [x] Trois thèmes : Néon paddock, Carbone, Suisse minimal
+- [x] Huit thèmes Aurora (0.5.1), à la place de Néon paddock, Carbone et Suisse minimal
 
 ### Ce qui reste à vérifier ou construire
 

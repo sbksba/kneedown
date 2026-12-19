@@ -30,7 +30,7 @@ It ships as one container, and teams can **plug in their own data** (CSV, JSON, 
 | **My track day** | GPX, NMEA, VBO (RaceBox, VBOX), GPS CSV (RaceChrono, AiM, RaceBox) and transponder lap lists. The finish line and sectors are found from the trace. Runs in the browser as WebAssembly, with no account. **Live timing** with the phone's GPS: lap time, sectors and delta to your best lap while you ride, and an opt-in link or QR code so friends in the pits can follow. |
 | **Self-hosted** | One container image for Docker or Podman: API, web-app and ingest CLI. Imports and live ingest are protected by a token. |
 | **English, French, Italian and Spanish** | Language picker at the top right. Adding a language is one JSON file and one line of code. |
-| **Three themes** | Neon paddock, Carbon and Swiss minimal (light). A theme is a set of CSS variables, so maps and charts follow it. |
+| **Aurora themes** | Aurora (default) and seven variants: Boréale, Crépuscule, Abysses, Aube (light), Graphite, Volcan, Paddock. Glass cards over slow colour blobs. A theme is a set of CSS variables, so maps and charts follow it. |
 
 <table>
 <tr>

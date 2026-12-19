@@ -2,9 +2,9 @@
 //! keeping the sessions friends sent. Friends' sessions are kept apart from
 //! the rider's own (`kneedown.friends.v1`): they never count in records.
 
+use crate::fmt_lap;
 use leptos::{prelude::*, task::spawn_local};
 use motogp_core::{
-    fmt_lap,
     share::{ShareError, SharedSession},
     trackday::StoredSession,
 };
@@ -207,10 +207,15 @@ pub fn IncomingShare(
         {move || incoming.get().map(|r| match r.and_then(|t| SharedSession::parse(&t).map(|p| (t, p)).map_err(|e| share_error(i, e))) {
             Ok((text, (sh, s))) => {
                 let line = card(i, &sh, &s);
+                let best = s.laps.iter().filter(|l| !l.is_pit && !l.is_cancelled).filter_map(|l| l.lap_time_ms).min();
                 view! {
                     <section class="card share-in">
-                        <div class="card-head"><h2>{move || i.t("share.received")}</h2></div>
-                        <p>{line}</p>
+                        <h2>{move || i.t("share.received")}</h2>
+                        <div class="inner-box">
+                            <p>{line}</p>
+                            <div class="big-time">{crate::fmt_lap(best)}</div>
+                        </div>
+                        <p class="hint small">{move || i.t("share.apart")}</p>
                         {move || match kept.get() {
                             None => { let text = text.clone(); view! {
                                 <button class="primary" on:click=move |_| {

@@ -3,8 +3,9 @@
 //! can be followed on one screen (`/?pit=<room>,<room>`), and a session the
 //! rider saved can be kept on this device at the end.
 
+use crate::fmt_lap;
 use leptos::prelude::*;
-use motogp_core::{fmt_lap, pit::PitUpdate, trackday_live::LiveState};
+use motogp_core::{pit::PitUpdate, trackday_live::LiveState};
 use wasm_bindgen::{JsCast, closure::Closure};
 use wasm_bindgen_futures::spawn_local;
 
@@ -172,25 +173,54 @@ pub fn BoardStart() -> impl IntoView {
             }
         });
     };
+    let (link, set_link) = signal(String::new());
+    let (link_bad, set_link_bad) = signal(false);
+    let follow = move || {
+        let rooms = parse_rooms(&link.get_untracked());
+        if rooms.is_empty() {
+            return set_link_bad.set(true);
+        }
+        if let Some(w) = web_sys::window() {
+            let _ = w.location().set_href(&format!("/?pit={}", rooms.join(",")));
+        }
+    };
+    let local = is_local(&origin());
     view! {
-        <section class="card">
-            <div class="card-head"><h2>{move || i.t("board.title")}</h2></div>
-            <p class="hint">{move || i.t("board.intro")}</p>
-            <p class="hint small">{move || i.t("board.groups_hint")}</p>
-            <form class="pit-add" on:submit=move |ev| { ev.prevent_default(); create(); }>
-                <label class="field">
-                    <span>{move || i.t("board.name")}</span>
-                    <input type="text" maxlength="80" prop:value=name on:input=move |ev| set_name.set(event_target_value(&ev))
-                        placeholder=move || i.t("board.name_ph")/>
-                </label>
-                <label class="field">
-                    <span>{move || i.t("board.groups")}</span>
-                    <input type="text" maxlength="160" placeholder=move || i.t("board.groups_default") prop:value=groups on:input=move |ev| set_groups.set(event_target_value(&ev))/>
-                </label>
-                <button class="primary" type="submit">{move || i.t("board.create")}</button>
-            </form>
-            {move || err.get().map(|e| view! { <p class="error">{e}</p> })}
-        </section>
+        <div class="page-head"><h1>{move || i.t("nav.pits")}</h1></div>
+        <div class="grid-2 wide-left">
+            <section class="card">
+                <h2>{move || i.t("board.title")}</h2>
+                <p class="hint">{move || i.t("board.intro")}</p>
+                <form class="stack" on:submit=move |ev| { ev.prevent_default(); create(); }>
+                    <label class="field">
+                        <span>{move || i.t("board.name")}</span>
+                        <input type="text" maxlength="80" prop:value=name on:input=move |ev| set_name.set(event_target_value(&ev))
+                            placeholder=move || i.t("board.name_ph")/>
+                    </label>
+                    <label class="field">
+                        <span>{move || i.t("board.groups")}</span>
+                        <input type="text" maxlength="160" placeholder=move || i.t("board.groups_default") prop:value=groups on:input=move |ev| set_groups.set(event_target_value(&ev))/>
+                    </label>
+                    <p class="hint small">{move || i.t("board.groups_hint")}</p>
+                    <div><button class="primary" type="submit">{move || i.t("board.create")}</button></div>
+                </form>
+                {move || err.get().map(|e| view! { <p class="error">{e}</p> })}
+            </section>
+            <section class="card">
+                <h2>{move || i.t("pit.follow_title")}</h2>
+                <p class="hint">{move || i.t("pit.follow_intro")}</p>
+                <form class="pit-add" on:submit=move |ev| { ev.prevent_default(); follow(); }>
+                    <label class="field">
+                        <span>{move || i.t("pit.link")}</span>
+                        <input type="text" prop:value=link on:input=move |ev| { set_link_bad.set(false); set_link.set(event_target_value(&ev)) }
+                            placeholder=move || i.t("pit.add_ph")/>
+                    </label>
+                    <button class="primary" type="submit">{move || i.t("pit.add_go")}</button>
+                </form>
+                {move || link_bad.get().then(|| view! { <p class="hint warn">{move || i.t("pit.add_bad")}</p> })}
+                {local.then(|| view! { <p class="warn-box">{move || i.t("board.local")}</p> })}
+            </section>
+        </div>
     }
 }
 
@@ -289,52 +319,56 @@ pub fn BoardView(
             });
         }
     };
+    let code = board.to_uppercase();
     view! {
-        <section class="card board-head">
-            <div class="pit-on">
-                <div class="pit-qr" inner_html=move || qr_svg(&join.get())></div>
-                <div class="pit-text">
-                    <h2>{move || info.get().map(|b| b.name).filter(|n| !n.is_empty()).unwrap_or_else(|| i.t("board.title"))}</h2>
+        <div class="page-head">
+            <h1>{move || info.get().map(|b| b.name).filter(|n| !n.is_empty()).unwrap_or_else(|| i.t("board.title"))}</h1>
+            <span class="chip accent">{move || i.tf("board.count", &[("n", rooms.with(Vec::len).to_string())])}</span>
+        </div>
+        <div class="stand-grid">
+            <div class="main-col">
+                {move || rooms.with(Vec::is_empty).then(|| view! { <section class="card"><p class="hint">{move || i.t("board.empty")}</p></section> })}
+                <PitGrid rooms=rooms on_remove=Callback::new(remove) removable=Signal::derive(move || owner)
+                    map_view=map_view set_map_view=set_map_view/>
+            </div>
+            <div class="side">
+                <section class="card board-head">
+                    <div class="pit-qr" inner_html=move || qr_svg(&join.get())></div>
+                    {(code.len() <= 8).then(|| view! { <div class="board-code">{code.clone()}</div> })}
                     <p class="hint">{move || i.t("board.scan")}</p>
-                    <p class="pit-link">{move || join.get()}</p>
+                    <a class="pit-link" href=move || join.get() target="_blank" rel="noopener">{move || join.get()}</a>
                     {move || unreachable.get().then(|| view! { <p class="hint warn">{move || i.t("board.local")}</p> })}
-                    <p class="label">{move || i.tf("board.count", &[("n", rooms.with(Vec::len).to_string())])}</p>
                     {move || missing.get().then(|| view! { <p class="hint warn">{move || i.t("board.missing")}</p> })}
-                    <div class="board-actions">
-                        {owner.then(|| {
-                            let close = close.clone();
-                            view! {
-                                <button class="ghost danger" class:armed=armed
-                                    on:click=move |_| if armed.get_untracked() { close() } else { set_armed.set(true) }>
-                                    {move || if armed.get() { i.t("board.close_confirm") } else { i.t("board.close") }}
-                                </button>
-                            }
-                        })}
-                        {move || missing.get().then(|| view! {
-                            <button class="primary" on:click=move |_| {
-                                if let Some(w) = web_sys::window() { let _ = w.location().set_href("/?board=new"); }
-                            }>{move || i.t("board.new")}</button>
-                        })}
-                    </div>
+                    {move || info.get().filter(|b| !b.riders.is_empty()).map(|b| view! {
+                        <ul class="board-riders">
+                            {b.riders.into_iter().map(|r| view! {
+                                <li>{r.number.map(|n| format!("#{n} ")).unwrap_or_default()}{r.name}{r.group.map(|g| view! { <span class="muted">{format!(" · {g}")}</span> })}</li>
+                            }).collect_view()}
+                        </ul>
+                    })}
+                </section>
+                <DayLeaderboard board=board.clone()/>
+                <div class="board-actions">
+                    {move || missing.get().then(|| view! {
+                        <button class="ghost" on:click=move |_| {
+                            if let Some(w) = web_sys::window() { let _ = w.location().set_href("/?board=new"); }
+                        }>{move || i.t("board.new")}</button>
+                    })}
+                    {owner.then(|| {
+                        let close = close.clone();
+                        view! {
+                            <button class="ghost danger" class:armed=armed
+                                on:click=move |_| if armed.get_untracked() { close() } else { set_armed.set(true) }>
+                                {move || if armed.get() { i.t("board.close_confirm") } else { i.t("board.close") }}
+                            </button>
+                        }
+                    })}
                 </div>
             </div>
-            {move || info.get().filter(|b| !b.riders.is_empty()).map(|b| view! {
-                <ul class="board-riders">
-                    {b.riders.into_iter().map(|r| view! {
-                        <li>{r.number.map(|n| format!("#{n} ")).unwrap_or_default()}{r.name}{r.group.map(|g| view! { <span class="muted">{format!(" · {g}")}</span> })}</li>
-                    }).collect_view()}
-                </ul>
-            })}
-        </section>
-        <DayLeaderboard board=board.clone()/>
-        {move || rooms.with(Vec::is_empty).then(|| view! { <p class="hint">{move || i.t("board.empty")}</p> })}
-        <PitGrid rooms=rooms on_remove=Callback::new(remove) removable=Signal::derive(move || owner)
-            map_view=map_view set_map_view=set_map_view/>
+        </div>
     }
 }
 
-/// The day's leaderboard on the pits' screen, per level group, with the
-/// best progressions, so beginners get a podium too.
 #[component]
 fn DayLeaderboard(board: String) -> impl IntoView {
     let i = use_i18n();
@@ -390,11 +424,14 @@ fn DayLeaderboard(board: String) -> impl IntoView {
             </table>
         }
     };
+    // the group shown: None = every rider
+    let (group, set_group) = signal(None::<Option<String>>);
+    let _ = table;
     view! {
         <section class="card day-board" node_ref=node>
             <div class="card-head">
                 <h2>{move || i.t("day.title")}</h2>
-                <button class="ghost" on:click=move |_| full()>{move || i.t("day.fullscreen")}</button>
+                <button class="ghost small" on:click=move |_| full()>{move || i.t("day.fullscreen")}</button>
             </div>
             {move || {
                 let Some(d) = day.get() else { return view! { <p class="hint">{move || i.t("day.loading")}</p> }.into_any() };
@@ -403,36 +440,44 @@ fn DayLeaderboard(board: String) -> impl IntoView {
                 }
                 // the board's groups in order, then riders without one
                 let mut groups: Vec<Option<String>> = d.groups.iter().cloned().map(Some).collect();
-                if d.rows.iter().any(|r| r.group.is_none()) {
+                if d.rows.iter().any(|r| r.group.is_none()) && !groups.is_empty() {
                     groups.push(None);
                 }
+                let shown = group.get();
+                let rows: Vec<LeaderRow> = match &shown {
+                    None => d.rows.clone(),
+                    Some(g) => group_rows(&d.rows, g.as_deref()).into_iter().cloned().collect(),
+                };
+                let refs: Vec<&LeaderRow> = rows.iter().collect();
+                let top = by_progress(&refs).into_iter().next().map(|r| (r.name.clone(), r.progress_ms.unwrap_or(0)));
+                let best = rows.first().map(|r| r.best_ms).unwrap_or(0);
                 view! {
-                    <div class="day-groups">
-                        {groups.into_iter().filter_map(|g| {
-                            let rows: Vec<LeaderRow> = group_rows(&d.rows, g.as_deref()).into_iter().cloned().collect();
-                            if rows.is_empty() {
-                                return None;
-                            }
-                            let refs: Vec<&LeaderRow> = rows.iter().collect();
-                            let prog: Vec<(String, u32)> = by_progress(&refs).into_iter().take(3)
-                                .map(|r| (r.name.clone(), r.progress_ms.unwrap_or(0))).collect();
-                            let title = g.clone();
-                            Some(view! {
-                                <div class="day-group">
-                                    <h3 class="label">{move || title.clone().unwrap_or_else(|| i.t("day.no_group"))}</h3>
-                                    {table(rows)}
-                                    {(!prog.is_empty()).then(|| view! {
-                                        <p class="label day-prog-title">{move || i.t("day.progress")}</p>
-                                        <ol class="day-prog">
-                                            {prog.into_iter().map(|(n, p)| view! {
-                                                <li>{n}" "<b>{format!("−{:.3} s", p as f64 / 1000.0)}</b></li>
-                                            }).collect_view()}
-                                        </ol>
-                                    })}
-                                </div>
-                            })
+                    {(!groups.is_empty()).then(|| view! {
+                        <div class="seg wide" role="group">
+                            <button class:on=shown.is_none() on:click=move |_| set_group.set(None)>{move || i.t("day.all")}</button>
+                            {groups.into_iter().map(|g| {
+                                let on = shown.as_ref() == Some(&g);
+                                let label = g.clone();
+                                view! { <button class:on=on on:click=move |_| set_group.set(Some(g.clone()))>{move || label.clone().unwrap_or_else(|| i.t("day.no_group"))}</button> }
+                            }).collect_view()}
+                        </div>
+                    })}
+                    <ol class="rank">
+                        {rows.into_iter().enumerate().map(|(k, r)| view! {
+                            <li>
+                                <span class=format!("medal m{}", k + 1)>{k + 1}</span>
+                                <span class="name">{r.name.clone()}{r.number.map(|n| view! { <span class="muted">{format!(" #{n}")}</span> })}</span>
+                                <span class="muted small">{if k == 0 { String::new() } else { gap(r.best_ms, best) }}</span>
+                                <b>{fmt_lap(Some(r.best_ms))}</b>
+                            </li>
                         }).collect_view()}
-                    </div>
+                    </ol>
+                    {top.map(|(n, p)| view! {
+                        <div class="day-prog">
+                            <span class="label">{move || i.t("day.progress")}</span>
+                            <div><b>{n}</b><span class="pill good">{format!("−{:.3} s", p as f64 / 1000.0)}</span></div>
+                        </div>
+                    })}
                 }.into_any()
             }}
             <p class="hint small">{move || i.t("day.note")}</p>
@@ -804,108 +849,112 @@ pub fn PitView(
     // only when a rider appears: rebuilding the screen on every update
     // would restart its animations each second
     let has_update = Memo::new(move |_| update.with(Option::is_some));
+    let goal_ms = move || update.with(|u| u.as_ref().and_then(|u| u.goal_ms));
     view! {
         <section class="card live-td pit-view">
-            <div class="card-head">
-                <h2>{move || update.get().map(|u| {
-                    let c = if u.circuit.trim().is_empty() { String::new() } else { format!(" · {}", u.circuit) };
-                    format!("{}{c}", u.rider)
-                }).unwrap_or_else(|| i.t("pit.title"))}</h2>
+            <div class="tile-head">
+                <div>
+                    <h2>{move || update.get().map(|u| u.rider).unwrap_or_else(|| i.t("pit.title"))}</h2>
+                    <div class="hint small">{move || {
+                        let lap = st().map(|s| if s.lap == 0 { i.t("tdl.out_lap") } else { i.tf("tdl.lap_n", &[("n", s.lap.to_string())]) });
+                        let c = update.get().map(|u| u.circuit).filter(|c| !c.trim().is_empty());
+                        [lap, c].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+                    }}</div>
+                </div>
                 {move || if gone.get() {
-                    view! { <span class="label">{move || i.t("pit.ended")}</span> }.into_any()
+                    view! { <span class="chip">{move || i.t("pit.ended")}</span> }.into_any()
+                } else if stale() && st().and_then(|s| s.speed_kmh).is_some_and(|v| v < 10.0) {
+                    view! { <span class="chip">{move || i.t("pit.idle")}</span> }.into_any()
                 } else if stale() {
-                    view! { <span class="label warn">{move || i.tf("pit.stale", &[("s", format!("{:.0}", age() / 1000.0))])}</span> }.into_any()
+                    view! { <span class="chip warn">{move || i.tf("pit.stale", &[("s", format!("{:.0}", age() / 1000.0))])}</span> }.into_any()
                 } else if connected.get() {
-                    view! { <span class="label live-on">{move || i.t("tdl.on")}</span> }.into_any()
+                    view! { <span class="chip good">{move || i.t("pit.on_track")}</span> }.into_any()
                 } else {
-                    view! { <span class="label">{move || i.t("pit.connecting")}</span> }.into_any()
+                    view! { <span class="chip">{move || i.t("pit.connecting")}</span> }.into_any()
                 }}
             </div>
             {move || (!has_update.get()).then(|| view! {
                 <p class="hint">{move || if gone.get() { i.t("pit.not_found") } else { i.t("pit.waiting") }}</p>
             })}
             {move || has_update.get().then(|| view! {
-                <div class="live-state label">{move || st().map(|s| match s.state {
+                <div class="live-state hint small">{move || st().map(|s| match s.state {
                     LiveState::WaitingForGps => i.t("tdl.waiting"),
                     LiveState::FindingLine => i.t("tdl.finding"),
                     LiveState::Timing => String::new(),
                 })}</div>
                 <div class="live-board" class:stale=stale>
-                    <div class="live-main">
-                        <div class="label">{move || st().map(|s| if s.lap == 0 { i.t("tdl.out_lap") } else { i.tf("tdl.lap_n", &[("n", s.lap.to_string())]) })}</div>
-                        <div class="live-time">{move || fmt_lap(lap_ms())}</div>
-                        <div class="live-delta"
-                            class:ahead=move || st().and_then(|s| s.delta_ms).is_some_and(|d| d < 0)
-                            class:behind=move || st().and_then(|s| s.delta_ms).is_some_and(|d| d >= 0)>
-                            {move || st().and_then(|s| s.delta_ms).map(fmt_delta).unwrap_or_else(|| "–".into())}
-                        </div>
-                    </div>
-                    <div class="live-side">
-                        <div><span class="label">{move || i.t("tdl.last")}</span><b>{move || fmt_lap(st().and_then(|s| s.last_ms))}</b></div>
-                        <div><span class="label">{move || i.t("td.best")}</span><b>{move || fmt_lap(st().and_then(|s| s.best_ms))}</b></div>
-                        <div><span class="label">{move || i.t("tdl.speed_now")}</span><b>{move || st().and_then(|s| s.speed_kmh).map(|v| format!("{v:.0} km/h")).unwrap_or("–".into())}</b></div>
-                    </div>
+                    <div class="live-time">{move || if stale() { "—".to_string() } else { fmt_lap(lap_ms()) }}</div>
+                    {move || st().and_then(|s| s.delta_ms).filter(|_| !stale()).map(|d| view! {
+                        <span class="pill" class:good={d < 0} class:bad={d >= 0}>{fmt_delta(d)}</span>
+                    })}
                 </div>
-                <div class="live-sectors">
+                <div class="sector-bars" aria-hidden="true">
                     {(0..4).map(|k| view! {
-                        <div class="live-sector"
-                            class:now=move || st().is_some_and(|s| s.lap > 0 && s.sector == k)
-                            class:sector-best=move || st().is_some_and(|s| s.sectors_ms[k].is_some() && s.sectors_ms[k] == s.best_sectors_ms[k])>
-                            <span class="label">{format!("S{}", k + 1)}</span>
-                            <b>{move || st().and_then(|s| s.sectors_ms[k]).map(|x| format!("{:.2}", x as f64 / 1000.0)).unwrap_or("–".into())}</b>
-                        </div>
+                        <i class=format!("s{}", k + 1)
+                            class:done=move || st().is_some_and(|s| s.lap > 0 && k < s.sector)
+                            class:sector-best=move || st().is_some_and(|s| s.sectors_ms[k].is_some() && s.sectors_ms[k] == s.best_sectors_ms[k])
+                            title=move || st().and_then(|s| s.sectors_ms[k]).map(crate::fmt_sector).unwrap_or_default()></i>
                     }).collect_view()}
                 </div>
                 <GoalBar
                     laps=Signal::derive(move || update.with(|u| u.as_ref().map(|u| u.laps.clone()).unwrap_or_default()))
-                    goal=Signal::derive(move || update.with(|u| u.as_ref().and_then(|u| u.goal_ms)))/>
-                <div class="pit-map">
+                    goal=Signal::derive(goal_ms)/>
+                <div class="tile-foot">
+                    <span class="hint small">{move || goal_ms().map(|g| format!("{} {}", i.t("goal.short"), fmt_lap(Some(g)))).unwrap_or_else(|| i.tf("tdl.laps_done", &[("n", update.get().map(|u| u.laps.len()).unwrap_or(0).to_string())]))}</span>
+                    <label class="check small" title=move || i.t("pdf.auto_hint")>
+                        <input type="checkbox" prop:checked=auto_pdf
+                            on:change=move |e| { let on = event_target_checked(&e); set_auto_pdf.set(on); set_auto_pdf_on(on); }/>
+                        {move || i.t("pdf.auto")}
+                    </label>
+                    <button class="chip" title=move || i.t("pdf.rider_hint")
+                        disabled=move || update.with(|u| u.as_ref().is_none_or(|u| u.laps.is_empty()))
+                        on:click=move |_| rider_pdf(i, update.get_untracked(), map.get_untracked())>{move || i.t("pdf.button")}</button>
+                </div>
+                {move || auto_note.get().map(|n| view! { <p class="hint small">{move || i.tf("pdf.auto_saved", &[("n", n.to_string())])}</p> })}
+                <details class="more pit-map">
+                    <summary>{move || i.t("pit.details")}</summary>
                     <div class="card-head">
                         <span class="label">{move || i.tf("tdl.laps_done", &[("n", update.get().map(|u| u.laps.len()).unwrap_or(0).to_string())])}</span>
-                        <div class="map-tools">
-                            <label class="label inline" title=move || i.t("pdf.auto_hint")>
-                                <input type="checkbox" prop:checked=auto_pdf
-                                    on:change=move |e| { let on = event_target_checked(&e); set_auto_pdf.set(on); set_auto_pdf_on(on); }/>
-                                {move || i.t("pdf.auto")}
-                            </label>
-                            <button class="ghost" title=move || i.t("pdf.rider_hint")
-                                disabled=move || update.with(|u| u.as_ref().is_none_or(|u| u.laps.is_empty()))
-                                on:click=move |_| rider_pdf(i, update.get_untracked(), map.get_untracked())>{move || i.t("pdf.button")}</button>
-                            <MapTools map_view=map_view set_map_view=set_map_view/>
-                        </div>
+                        <div class="map-tools"><MapTools map_view=map_view set_map_view=set_map_view/></div>
                     </div>
-                    {move || auto_note.get().map(|n| view! { <p class="hint small">{move || i.tf("pdf.auto_saved", &[("n", n.to_string())])}</p> })}
                     <LiveMap map=map status=status_view map_view=map_view/>
-                </div>
-                <table class="laps-table">
-                    <thead><tr>
-                        <th>{move || i.t("td.lap")}</th><th class="num">{move || i.t("td.time")}</th>
-                        <th class="num">"S1"</th><th class="num">"S2"</th><th class="num">"S3"</th><th class="num">"S4"</th>
-                        <th class="num">{move || i.t("td.top")}</th>
-                    </tr></thead>
-                    <tbody>
-                        {move || {
-                            let u = update.get();
-                            let laps = u.as_ref().map(|u| u.laps.clone()).unwrap_or_default();
-                            let best = u.as_ref().and_then(|u| u.status.best_ms);
-                            let bests = u.as_ref().map(|u| u.status.best_sectors_ms).unwrap_or_default();
-                            laps.into_iter().rev().map(|l| {
-                                let is_best = l.lap_time_ms.is_some() && l.lap_time_ms == best;
-                                view! {
-                                    <tr class:best=is_best class:pit=l.is_pit>
-                                        <td>{l.lap_number}</td>
-                                        <td class="num">{fmt_lap(l.lap_time_ms)}</td>
-                                        {(0..4).map(|k| {
-                                            let v = l.sectors_ms[k];
-                                            view! { <td class="num" class:sector-best=v.is_some() && v == bests[k]>{v.map(|x| format!("{:.3}", x as f64 / 1000.0)).unwrap_or("–".into())}</td> }
-                                        }).collect_view()}
-                                        <td class="num">{l.top_speed_kmh.map(|v| format!("{v:.0}")).unwrap_or_default()}</td>
-                                    </tr>
-                                }
-                            }).collect_view()
-                        }}
-                    </tbody>
-                </table>
+                    <div class="table-scroll">
+                    <table class="laps-table">
+                        <thead><tr>
+                            <th>{move || i.t("td.lap")}</th>
+                            <th class="num">"S1"</th><th class="num">"S2"</th><th class="num">"S3"</th><th class="num">"S4"</th>
+                            <th class="num">{move || i.t("td.time")}</th>
+                        </tr></thead>
+                        <tbody>
+                            {move || {
+                                let u = update.get();
+                                let laps = u.as_ref().map(|u| u.laps.clone()).unwrap_or_default();
+                                let best = u.as_ref().and_then(|u| u.status.best_ms);
+                                let bests = u.as_ref().map(|u| u.status.best_sectors_ms).unwrap_or_default();
+                                laps.into_iter().rev().map(|l| {
+                                    let is_best = l.lap_time_ms.is_some() && l.lap_time_ms == best;
+                                    view! {
+                                        <tr class:best=is_best class:pit=l.is_pit>
+                                            <td>{l.lap_number}</td>
+                                            {(0..4).map(|k| {
+                                                let v = l.sectors_ms[k];
+                                                let txt = v.map(crate::fmt_sector).unwrap_or("–".into());
+                                                if v.is_some() && v == bests[k] {
+                                                    view! { <td class="num"><span class="best">{txt}</span></td> }.into_any()
+                                                } else {
+                                                    view! { <td class="num">{txt}</td> }.into_any()
+                                                }
+                                            }).collect_view()}
+                                            <td class="num">{fmt_lap(l.lap_time_ms)}</td>
+                                        </tr>
+                                    }
+                                }).collect_view()
+                            }}
+                        </tbody>
+                    </table>
+                    </div>
+                    <p class="hint small">{move || i.t("pit.note")}</p>
+                </details>
             })}
             {move || update.get().and_then(|u| u.session).map(|s| {
                 let (kept, set_kept) = signal(None::<Result<bool, String>>);
@@ -925,7 +974,6 @@ pub fn PitView(
                     </div>
                 }
             })}
-            <p class="hint small">{move || i.t("pit.note")}</p>
         </section>
     }
 }
