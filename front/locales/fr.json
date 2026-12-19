@@ -178,6 +178,7 @@
  "live.connecting": "Connexion au direct…",
  "live.est": "estimée d'après le chrono",
  "live.feed_error": "Erreur du direct : ",
+ "live.first": "Le premier (P1)",
  "live.following": "suivi",
  "live.gps": " · positions GPS",
  "live.hint_gps": "Données envoyées par un injecteur. Les pilotes avec un point GPS récent sont placés d'après lui (survolez un point pour le voir) ; les autres avancent entre les lignes de secteur à leur dernier rythme. Chaque secteur prend la couleur du pilote le plus rapide.",

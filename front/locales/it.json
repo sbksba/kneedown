@@ -178,6 +178,7 @@
  "live.connecting": "Connessione al live…",
  "live.est": "stimate dai tempi",
  "live.feed_error": "Errore del flusso live: ",
+ "live.first": "Il primo (P1)",
  "live.following": "segui",
  "live.gps": " · posizioni GPS",
  "live.hint_gps": "Dati inviati da un iniettore. I piloti con un fix GPS recente sono posizionati da quello (passa sopra un punto per vedere quali); gli altri si muovono tra le linee dei settori al ritmo del loro ultimo settore. I settori prendono il colore del pilota con il tempo migliore.",

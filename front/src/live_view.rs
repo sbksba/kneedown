@@ -31,6 +31,24 @@ fn now_js() -> f64 {
 }
 
 /// Where the rider is now, extrapolated from the snapshot.
+/// What the live card shows. The page is built again only when this
+/// changes, not on every snapshot: the numbers inside update in place.
+#[derive(Clone, PartialEq)]
+enum Phase {
+    Connecting,
+    Error(String),
+    Idle(Option<String>),
+    Live,
+}
+
+/// Reads one value of the last good snapshot.
+fn snap_of<T>(
+    state: ReadSignal<Option<Result<LiveSnapshot, String>>>,
+    f: impl FnOnce(&LiveSnapshot) -> T,
+) -> Option<T> {
+    state.with(|s| s.as_ref().and_then(|s| s.as_ref().ok()).map(f))
+}
+
 fn distance_now(r: &LiveRiderView, server_now: f64, snap_now: u64) -> Option<f64> {
     let d = r.distance?;
     let ahead = r.rate.unwrap_or(0.0) * (server_now - snap_now as f64).max(0.0);
@@ -144,16 +162,51 @@ pub fn LiveMap(
     });
 
     let i = use_i18n();
-    // The followed rider: the first one picked, else the leader.
+    // The followed rider: the one chosen in the card, else the leader (P1).
     let (follow, set_follow) = signal(None::<u32>);
     let followed = move || {
-        let Some(Ok(s)) = state.get() else {
-            return None;
-        };
-        let want = follow.get().or_else(|| selected.get().first().copied());
-        want.and_then(|n| s.riders.iter().find(|r| r.number == n).cloned())
-            .or_else(|| s.riders.first().cloned())
+        snap_of(state, |s| {
+            follow
+                .get()
+                .and_then(|n| s.riders.iter().find(|r| r.number == n).cloned())
+                .or_else(|| s.riders.first().cloned())
+        })
+        .flatten()
     };
+    let phase = Memo::new(move |_| match state.get() {
+        None => Phase::Connecting,
+        Some(Err(e)) => Phase::Error(e),
+        Some(Ok(s)) if s.riders.is_empty() => Phase::Idle(s.error),
+        Some(Ok(_)) => Phase::Live,
+    });
+    let snap_ms = move || snap_of(state, |s| s.server_now_ms).unwrap_or(0);
+    let pushed = Memo::new(move |_| snap_of(state, |s| s.source == "push").unwrap_or(false));
+    let source = Memo::new(move |_| {
+        snap_of(state, |s| {
+            (s.source.clone(), s.riders.iter().any(|r| r.gps))
+        })
+        .unwrap_or_default()
+    });
+    let splits = Memo::new(move |_| snap_of(state, |s| s.splits).flatten());
+    let names = Memo::new(move |_| {
+        snap_of(state, |s| {
+            s.riders
+                .iter()
+                .map(|r| (r.number, r.name.clone()))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default()
+    });
+    let title = Memo::new(move |_| {
+        snap_of(state, |s| {
+            format!(
+                "{} · {}",
+                s.event_short_name.clone().unwrap_or_default(),
+                s.session_name.clone().unwrap_or_default()
+            )
+        })
+        .unwrap_or_default()
+    });
     let rider_laps = move |n: u32| -> Vec<Lap> {
         live_laps
             .get()
@@ -163,34 +216,24 @@ pub fn LiveMap(
             .collect()
     };
     view! {
-        {move || match state.get() {
-            None => view! { <section class="card live-card"><p class="hint">{i.t("live.connecting")}</p></section> }.into_any(),
-            Some(Err(e)) => view! { <section class="card live-card"><p class="error">{i.t("live.unreachable")} {e}</p></section> }.into_any(),
-            Some(Ok(s)) if s.riders.is_empty() => view! {
+        {move || match phase.get() {
+            Phase::Connecting => view! { <section class="card live-card"><p class="hint">{i.t("live.connecting")}</p></section> }.into_any(),
+            Phase::Error(e) => view! { <section class="card live-card"><p class="error">{i.t("live.unreachable")} {e}</p></section> }.into_any(),
+            Phase::Idle(error) => view! {
                 <section class="card live-card"><p class="hint">
-                    {match s.error { Some(e) => format!("{}{e}", i.t("live.feed_error")), None => i.t("live.idle") }}
+                    {match error { Some(e) => format!("{}{e}", i.t("live.feed_error")), None => i.t("live.idle") }}
                 </p></section>
             }.into_any(),
-            Some(Ok(s)) => {
-                let pushed = s.source == "push";
-                let source = match s.source.as_str() {
-                    "push" => i.t("live.pushed_chip"),
-                    "simulated" => i.t("live.simulated_chip"),
-                    _ => i.t("live.public_chip"),
-                };
-                let any_gps = s.riders.iter().any(|r| r.gps);
-                let splits = s.splits;
-                let snap_ms = s.server_now_ms;
-                let names: Vec<(u32, String)> = s.riders.iter().map(|r| (r.number, r.name.clone())).collect();
+            Phase::Live => {
                 view! {
                     <section class="card live-card">
                         <div class="card-head">
                             <span class="live-head"><span class="live-dot"></span>{i.t("live.on")}" · "{i.t("live.following")}" "
                                 <span class="pick inline">
                                     <select aria-label=i.t("live.following") on:change=move |ev| set_follow.set(event_target_value(&ev).parse().ok())>
-                                        {names.iter().map(|(n, name)| {
-                                            let n = *n;
-                                            view! { <option value=n selected=move || followed().is_some_and(|r| r.number == n)>{format!("#{n} {name}")}</option> }
+                                        <option value="" selected=move || follow.get().is_none()>{move || i.t("live.first")}</option>
+                                        {move || names.get().into_iter().map(|(n, name)| {
+                                            view! { <option value=n selected=move || follow.get() == Some(n)>{format!("#{n} {name}")}</option> }
                                         }).collect_view()}
                                     </select>
                                 </span>
@@ -200,7 +243,7 @@ pub fn LiveMap(
                         <div class="live-time">{move || {
                             // the running lap: the share of the lap done times the last lap
                             let r = followed()?;
-                            let (Some(last), Some(d)) = (r.last_lap_ms, distance_now(&r, now.get() + offset.get(), snap_ms)) else { return Some("—".to_string()) };
+                            let (Some(last), Some(d)) = (r.last_lap_ms, distance_now(&r, now.get() + offset.get(), snap_ms())) else { return Some("—".to_string()) };
                             Some(fmt_lap(Some((d.fract() * f64::from(last)) as u32)))
                         }}</div>
                         <div class="live-pills">
@@ -217,46 +260,55 @@ pub fn LiveMap(
                         </div>
                     </section>
                     <div class="sector-cards">
-                        {(0..4).map(|k| view! {
-                            {move || {
-                                let r = followed();
-                                let laps = r.as_ref().map(|r| rider_laps(r.number)).unwrap_or_default();
+                        {(0..4).map(|k| {
+                            // last lap sector, its gap to the rider's best, and whether the rider is in it now
+                            let sector = Memo::new(move |_| {
+                                let laps = followed().map(|r| rider_laps(r.number)).unwrap_or_default();
                                 let last = laps.iter().max_by_key(|l| l.lap_number).and_then(|l| l.sectors_ms[k]);
                                 let best = laps.iter().filter(|l| !l.is_pit && !l.is_cancelled).filter_map(|l| l.sectors_ms[k]).min();
-                                let sp = splits.unwrap_or([0.25, 0.5, 0.75]);
-                                let bounds = [0.0, sp[0], sp[1], sp[2], 1.0];
-                                let now_k = r.as_ref().and_then(|r| distance_now(r, now.get_untracked() + offset.get_untracked(), snap_ms))
-                                    .map(|d| d.fract()).map(|f| (0..4).find(|&j| f >= bounds[j] && f < bounds[j + 1]).unwrap_or(0));
                                 let delta = last.zip(best).filter(|(l, b)| l != b || laps.len() > 1).map(|(l, b)| i64::from(l) - i64::from(b));
-                                view! {
-                                    <div class="card sector-card" class:now={now_k == Some(k)}>
-                                        <span class="label"><i class=format!("sdot s{}", k + 1)></i>{format!("S{}", k + 1)}</span>
-                                        <b>{last.map(crate::fmt_sector).unwrap_or("—".into())}</b>
-                                        {if now_k == Some(k) {
-                                            view! { <small>{i.t("live.in_progress")}</small> }.into_any()
+                                (last, delta)
+                            });
+                            let is_now = Memo::new(move |_| {
+                                let sp = splits.get().unwrap_or([0.25, 0.5, 0.75]);
+                                let bounds = [0.0, sp[0], sp[1], sp[2], 1.0];
+                                followed().and_then(|r| distance_now(&r, now.get() + offset.get(), snap_ms()))
+                                    .map(|d| d.fract())
+                                    .and_then(|f| (0..4).find(|&j| f >= bounds[j] && f < bounds[j + 1]))
+                                    == Some(k)
+                            });
+                            let delta = move || sector.get().1.filter(|_| !is_now.get());
+                            view! {
+                                <div class="card sector-card" class:now=is_now>
+                                    <span class="label"><i class=format!("sdot s{}", k + 1)></i>{format!("S{}", k + 1)}</span>
+                                    <b>{move || sector.get().0.map(crate::fmt_sector).unwrap_or("—".into())}</b>
+                                    <small class:good-text=move || delta().is_some_and(|d| d <= 0) class:bad-text=move || delta().is_some_and(|d| d > 0)>{move || {
+                                        if is_now.get() {
+                                            i.t("live.in_progress")
                                         } else {
-                                            match delta {
-                                                Some(d) => view! { <small class:good-text={d <= 0} class:bad-text={d > 0}>{format!("{}{:.3}", if d <= 0 { "−" } else { "+" }, d.unsigned_abs() as f64 / 1000.0)}</small> }.into_any(),
-                                                None => view! { <small></small> }.into_any(),
-                                            }
-                                        }}
-                                    </div>
-                                }
-                            }}
+                                            delta().map(|d| format!("{}{:.3}", if d <= 0 { "−" } else { "+" }, d.unsigned_abs() as f64 / 1000.0)).unwrap_or_default()
+                                        }
+                                    }}</small>
+                                </div>
+                            }
                         }).collect_view()}
                     </div>
                     <section class="card info-card">
                         <p class="hint">
-                            {if pushed && any_gps { i.t("live.hint_gps") } else if pushed { i.t("live.hint_push") } else { i.t("live.hint_public") }}
+                            {move || { let gps = source.get().1; if pushed.get() && gps { i.t("live.hint_gps") } else if pushed.get() { i.t("live.hint_push") } else { i.t("live.hint_public") } }}
                         </p>
                         <div class="chips">
-                            <span class="chip good">{format!("● {source}")}</span>
-                            <span class="chip">{move || i.tf("live.updated", &[("s", (((now.get() + offset.get()) - snap_ms as f64) / 1000.0).max(0.0).round().to_string())])}</span>
+                            <span class="chip good">{move || format!("● {}", match source.get().0.as_str() {
+                                "push" => i.t("live.pushed_chip"),
+                                "simulated" => i.t("live.simulated_chip"),
+                                _ => i.t("live.public_chip"),
+                            })}</span>
+                            <span class="chip">{move || i.tf("live.updated", &[("s", (((now.get() + offset.get()) - snap_ms() as f64) / 1000.0).max(0.0).round().to_string())])}</span>
                         </div>
                     </section>
                     <section class="card map-card">
                         <div class="card-head">
-                            <span class="label">{format!("{} · {}", s.event_short_name.clone().unwrap_or_default(), s.session_name.clone().unwrap_or_default())}</span>
+                            <span class="label">{move || title.get()}</span>
                             <div class="map-tools"><crate::MapTools map_view=map_view set_map_view=set_map_view/></div>
                         </div>
                         <div class="map-wrap">
@@ -287,7 +339,7 @@ pub fn LiveMap(
                                                     stroke=move || best.get().and_then(|b| b[k]).map(|b| rider_colour(b.rider_number).to_string()).unwrap_or_else(|| "var(--track)".into())/>
                                                 <path d=d class="sector" stroke-width=format!("{:.1}", 4.0 * scale)
                                                     stroke=move || best.get().and_then(|b| b[k]).map(|b| rider_colour(b.rider_number).to_string()).unwrap_or_else(|| "var(--track)".into())/>
-                                                {pushed.then(|| view! {
+                                                {pushed.get().then(|| view! {
                                                     <text x=mid.0 y=-mid.1 class="sector-label" font-size=format!("{:.0}", 22.0 * scale)
                                                         dy=format!("{:.0}", -16.0 * scale) text-anchor="middle">
                                                         {move || sector_label(k, best.get().and_then(|b| b[k]))}
@@ -333,7 +385,7 @@ pub fn LiveMap(
                             <span class="label">{i.t("live.tyres")}</span>
                         </div>
                         <ol class="order">
-                            {s.riders.iter().enumerate().map(|(k, r)| {
+                            {move || snap_of(state, |s| s.riders.clone()).unwrap_or_default().into_iter().enumerate().map(|(k, r)| {
                                 let n = r.number;
                                 let gap = if k == 0 { i.t("replay.leader") } else { r.gap_ms.map(|g| format!("+{:.3}", g as f64 / 1000.0)).unwrap_or("–".into()) };
                                 view! {

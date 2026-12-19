@@ -178,6 +178,7 @@
  "live.connecting": "Connecting to the live feed…",
  "live.est": "estimated from timing",
  "live.feed_error": "Live feed error: ",
+ "live.first": "Leader (P1)",
  "live.following": "following",
  "live.gps": " · GPS positions",
  "live.hint_gps": "Data pushed by an injector. Riders with a recent GPS fix are placed from it (hover a dot to see which); the others move between sector lines at their last sector pace. Sectors take the colour of the rider holding the fastest time.",

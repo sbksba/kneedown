@@ -178,6 +178,7 @@
  "live.connecting": "Conectando con el directo…",
  "live.est": "estimadas a partir de los tiempos",
  "live.feed_error": "Error del directo: ",
+ "live.first": "El primero (P1)",
  "live.following": "siguiendo",
  "live.gps": " · posiciones GPS",
  "live.hint_gps": "Datos enviados por un inyector. Los pilotos con una posición GPS reciente se colocan con ella (pasa el ratón por un punto para ver cuáles); los demás avanzan entre las líneas de sector al ritmo de su último sector. Cada sector toma el color del piloto con el mejor tiempo.",
