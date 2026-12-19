@@ -1,105 +1,71 @@
-/* Shared design tokens: the same values as the web-app (front/style.css).
-   Change a colour here and in the app together. Fonts are OFL, self-hosted in fonts/. */
+/* Shared design tokens of the showcase site: the Aurora look of the web-app.
+   Fonts are OFL, self-hosted in fonts/. */
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/plus-jakarta-sans-latin-var.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 
+/* Aurora, the base theme: a deep night, three colour blobs that drift, glass cards. */
 :root {
   color-scheme: dark;
   /* ground */
-  --bg: #0b0612;
-  --bg-2: #150a1e;
-  --surface: rgba(255, 255, 255, .045);
+  --bg: #120b24;
+  --bg-2: #1b1233;
+  --b1: #7b5cff;   /* the three blobs behind the page */
+  --b2: #ff5c8a;
+  --b3: #2fd4c4;
+  --surface: rgba(22, 12, 44, .42);
   --surface-2: rgba(255, 255, 255, .08);
-  --blur: 12px;
-  --line: rgba(255, 255, 255, .10);
-  --line-2: rgba(255, 255, 255, .18);
-  --text: #f5f1fa;
-  --muted: #a99fb8;
-  /* heat */
-  --red: #ff2a3c;
-  --orange: #ff7a1a;
-  --violet: #8b5cf6;
-  --magenta: #d61f74;
-  --green: #4ade80;
-  --grad-hot: linear-gradient(100deg, var(--violet) 0%, var(--magenta) 40%, var(--red) 70%, var(--orange) 100%);
-  --grad-btn: linear-gradient(90deg, var(--red), #ff4a24 70%, var(--orange));
-  --page-glow:
-    radial-gradient(60vw 60vw at 0% 0%, rgba(139, 92, 246, .30), transparent 60%),
-    radial-gradient(70vw 60vw at 100% 100%, rgba(255, 60, 40, .26), transparent 62%),
-    radial-gradient(40vw 40vw at 90% 70%, rgba(255, 122, 26, .14), transparent 60%);
+  --blur: 22px;
+  --line: rgba(255, 255, 255, .14);
+  --line-2: rgba(255, 255, 255, .26);
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, .72);
+  /* accents: sectors, time gained (green) and lost (red) */
+  --violet: #9d8bff;
+  --orange: #5ce8f2;
+  --magenta: #ff7ac3;
+  --yellow: #ffd166;
+  --red: #ff6b7d;
+  --green: #5cf2b6;
+  --grad-hot: linear-gradient(100deg, var(--violet), var(--magenta) 50%, var(--orange));
+  --grad-btn: linear-gradient(#ffffff, #ffffff);
+  --btn-fg: #1b1030;
+  --page-glow: none;
   /* tyres */
   --soft: #ff2a3c;
   --medium: #ffc21a;
   --hard: #f2f2f2;
   /* type */
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   /* shape */
-  --r: 6px;
-  --r-lg: 10px;
+  --r: 14px;
+  --r-lg: 24px;
 }
 
-/* Alternative themes, chosen by the person on 2026-12-11: Carbone and Suisse minimal.
-   The default above is "Neon". Apply one with <html data-theme="carbon|swiss">.
-   Same variable names, so every component follows. Fonts stay the same files. */
-[data-theme="carbon"] {
-  color-scheme: dark;
-  --bg: #101112;
-  --bg-2: #17181a;
-  --surface: rgba(255, 255, 255, .035);
-  --surface-2: rgba(255, 255, 255, .07);
-  --blur: 8px;
-  --line: #2a2c30;
-  --line-2: #3a3d42;
-  --text: #e9eaec;
-  --muted: #8b8f96;
-  --red: #e10600;      /* racing red, the only hot colour */
-  --orange: #c9ccd1;   /* brushed metal: secondary accent */
-  --violet: #a970ff;   /* best sector */
-  --magenta: #e10600;
-  --green: #3ddc97;
-  --grad-hot: linear-gradient(100deg, #8b8f96 0%, #c9ccd1 45%, #e10600 100%);
-  --grad-btn: linear-gradient(90deg, #e10600, #ff2a1a);
-  --page-glow:
-    radial-gradient(60vw 50vw at 100% 0%, rgba(225, 6, 0, .16), transparent 60%),
-    repeating-linear-gradient(45deg, #141517 0 4px, #1b1c1f 4px 8px);
-  --soft: #e10600;
-  --medium: #ffb81c;
-  --hard: #e9eaec;
-  --r: 8px;
-  --r-lg: 12px;
-}
-[data-theme="swiss"] {
-  color-scheme: light;
-  --bg: #fbfbf9;
-  --bg-2: #ffffff;
-  --surface: transparent;
-  --surface-2: #f1f1ee;
-  --blur: 0px;
-  --line: #d6d6d6;     /* hairline rules */
-  --line-2: #111111;   /* heavy rules */
-  --text: #111111;
-  --muted: #6f6f6f;   /* 4.9:1 on --bg for small labels */
-  --red: #e4002b;      /* the single accent */
-  --orange: #111111;
-  --violet: #e4002b;   /* best sector = the accent, filled */
-  --magenta: #e4002b;
-  --green: #1a7f37;
-  --grad-hot: linear-gradient(#111111, #111111);
-  --grad-btn: linear-gradient(#e4002b, #e4002b);
-  --page-glow: none;
-  --soft: #e4002b;
-  --medium: #f2b400;
-  --hard: #111111;     /* outline only on white */
-  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --mono: "Helvetica Neue", Helvetica, Arial, sans-serif; /* use font-variant-numeric: tabular-nums */
-  --r: 0px;
-  --r-lg: 0px;
-}
+/* The 7 other Aurora themes. <html data-theme="..."> picks one; main.js keeps the
+   choice in localStorage "kneedown.theme", shared with the web-app. Only the ground,
+   the blobs, the glass tint and the accents change. */
+[data-theme="boreale"] { --bg: #06141c; --bg-2: #0b1f29; --b1: #1fd18b; --b2: #2f7bff; --b3: #7df9ff; --surface: rgba(8, 28, 36, .42);
+  --violet: #b98bff; --orange: #7df9ff; --magenta: #5c9dff; --yellow: #c6ff5c; --red: #ff7a7a; --green: #5cf2b6; }
+[data-theme="crepuscule"] { --bg: #1f0a12; --bg-2: #2a101a; --b1: #ff7a3d; --b2: #ff3d7f; --b3: #ffc24d; --surface: rgba(40, 10, 20, .42);
+  --violet: #c9a7ff; --orange: #ffd166; --magenta: #ff5c8a; --yellow: #ff9e7a; --red: #ff5c5c; --green: #7ef2a0; }
+[data-theme="abysses"] { --bg: #040b1f; --bg-2: #08142e; --b1: #1640ff; --b2: #00b3c7; --b3: #5a2cff; --surface: rgba(6, 14, 40, .45);
+  --violet: #b28bff; --orange: #5ce8f2; --magenta: #8fb8ff; --yellow: #ffd166; --red: #ff6b7d; --green: #5cf2b6; }
+[data-theme="aube"] { color-scheme: light; --bg: #f3f0fa; --bg-2: #ffffff; --b1: #b8a6ff; --b2: #ffb3c8; --b3: #9ff0e4; --surface: rgba(255, 255, 254, .55);
+  --surface-2: rgba(30, 20, 60, .06); --line: rgba(30, 20, 60, .16); --line-2: rgba(30, 20, 60, .3); --text: #1b1030; --muted: rgba(27, 16, 48, .72);
+  --violet: #6a4cff; --orange: #0a7f8c; --magenta: #c0306f; --yellow: #a87400; --red: #b8203a; --green: #0b7a53;
+  --grad-btn: linear-gradient(#1b1030, #1b1030); --btn-fg: #ffffff; --hard: #1b1030; }
+[data-theme="graphite"] { --bg: #0d0d0f; --bg-2: #151518; --b1: #3a3a44; --b2: #5a5a66; --b3: #26262e; --surface: rgba(20, 20, 24, .45);
+  --violet: #b26bff; --orange: #7fe7ff; --magenta: #3d7bff; --yellow: #ffd60a; --red: #ff2a3c; --green: #22c55e; }
+[data-theme="volcan"] { --bg: #140605; --bg-2: #1f0b09; --b1: #ff3b1f; --b2: #ff8a00; --b3: #7a0f2e; --surface: rgba(30, 8, 6, .45);
+  --violet: #ff8a5c; --orange: #9be7ff; --magenta: #ff4d6d; --yellow: #ffd166; --red: #ff4d4d; --green: #7ef2a0; }
+[data-theme="paddock"] { --bg: #04140e; --bg-2: #08201a; --b1: #0f7a4f; --b2: #d6b26a; --b3: #1b4d8c; --surface: rgba(4, 24, 16, .45);
+  --violet: #9db7ff; --orange: #7fe7c4; --magenta: #ff9e7a; --yellow: #d6b26a; --red: #ff7a7a; --green: #5cf2b6; }
 
 /* small UPPERCASE letter-spaced label, as in the app */
 .label { font-family: var(--mono); font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }

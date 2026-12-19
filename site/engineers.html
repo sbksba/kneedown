@@ -6,7 +6,7 @@
 <title>Kneedown: race pace analysis for motorcycle racing, in Rust</title>
 <meta name="claude:search" content="Dark violet, red and orange landing page for an open-source race pace analysis app for motorcycle racing. A tilted neon circuit map shows riders lapping with sectors coloured by the fastest rider, a big lap time readout and a timing tower, followed by features, screenshots, a live data flow diagram, a typing terminal and setup steps. A product showcase or portfolio site.">
 <meta name="description" content="Follow MotoGP like a race engineer, and get the same engineer's tools for your own track days: lap times, front and rear tyres, drop-off per lap, and a live circuit map. Open source, in Rust, one container.">
-<meta name="theme-color" content="#0b0612">
+<meta name="theme-color" content="#120b24">
 <!-- The app's name, in one place: main.js writes it into every [data-app-name] and into the title. -->
 <meta name="app-name" content="Kneedown">
 <!-- Set this to your repository URL. On *.github.io it is worked out from the address. -->
@@ -15,11 +15,13 @@
 <meta property="og:description" content="Follow MotoGP like a race engineer. Then use the same tools on your own track days.">
 <meta property="og:image" content="assets/screens/live-en.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plus-jakarta-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{var t=localStorage.getItem("kneedown.theme");if(/^(boreale|crepuscule|abysses|aube|graphite|volcan|paddock)$/.test(t))document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="page-eng">
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="progress" aria-hidden="true"><span></span></div>
 
 <header class="nav">
@@ -57,26 +59,24 @@
     </header>
 
     <div class="feat-grid">
-      <article class="feat glass reveal">
-        <div class="feat-visual tyres" aria-hidden="true">
-          <div class="tyre-pair">
-            <div class="tyre t-medium"><span>F</span></div>
-            <div class="tyre t-soft"><span>R</span></div>
+      <article class="feat feat-wide glass reveal">
+        <div class="feat-duo">
+          <div class="feat-visual tyres" aria-hidden="true">
+            <div class="tyre-pair">
+              <div class="tyre t-medium"><span>F</span></div>
+              <div class="tyre t-soft"><span>R</span></div>
+            </div>
+            <div class="tyre-pair d2">
+              <div class="tyre t-hard"><span>F</span></div>
+              <div class="tyre t-medium"><span>R</span></div>
+            </div>
           </div>
-          <div class="tyre-pair d2">
-            <div class="tyre t-hard"><span>F</span></div>
-            <div class="tyre t-medium"><span>R</span></div>
+          <div class="feat-visual" aria-hidden="true">
+            <svg class="dropoff" viewBox="0 0 320 150" id="dropoff"></svg>
           </div>
         </div>
-        <h3 data-i18n="feat.tyres.title">Two tyres, two choices</h3>
+        <h3 data-i18n="feat.td.title">Two tyres, and how fast they drop</h3>
         <p data-i18n="feat.tyres.text">Front and rear compounds are picked separately and there is no tyre stop: the whole race is one stint. The question is which pair holds up, and the stint table answers it.</p>
-      </article>
-
-      <article class="feat glass reveal">
-        <div class="feat-visual" aria-hidden="true">
-          <svg class="dropoff" viewBox="0 0 320 150" id="dropoff"></svg>
-        </div>
-        <h3 data-i18n="feat.drop.title">Drop-off per lap</h3>
         <p data-i18n="feat.drop.text">A least-squares slope over the clean laps of each stint. The standing start, laps cancelled for track limits and incident laps are left out, so the number means pace, not noise.</p>
       </article>
 
@@ -139,7 +139,7 @@
   <section id="mapd" class="section">
     <header class="sec-head reveal">
       <p class="kicker label" data-i18n="map.kicker">Track map</p>
-      <h2 data-i18n="mapd.title">Three map modes, three themes.</h2>
+      <h2 data-i18n="mapd.title">Three map modes, eight themes.</h2>
     </header>
     <div class="modes">
       <article class="mode glass reveal">
@@ -162,20 +162,11 @@
         <div><span class="label" data-i18n="map.next.community">Community tracks</span><p data-i18n="map.next.community.text">Share your own layout, from a GPS lap or a GeoJSON file: your local circuit, a kart track or a club venue, so other riders can use it too.</p></div>
       </div>
     </div>
-    <div class="themes reveal" data-tmshow="neon">
-      <div class="tn-head"><span class="label soon" data-i18n="map.themes.tag">Three themes</span><h3 data-i18n="map.themes.title">Pick the look of your pit wall.</h3></div>
-      <p class="themes-lede" data-i18n="map.themes.lede">The app ships with three themes, switched next to the language selector. Same data, same layout, three moods.</p>
-      <div class="tm-sel" role="group" aria-label="Theme" data-i18n-attr="aria-label:a.themes"><button type="button" data-tmsel="neon" aria-pressed="true"><span class="tm-sw"><i style="background:#0b0612"></i><i style="background:#ff2a3c"></i><i style="background:#8b5cf6"></i></span><span data-i18n="map.themes.neon">Neon</span></button><button type="button" data-tmsel="carbon" aria-pressed="false"><span class="tm-sw"><i style="background:#101112"></i><i style="background:#e10600"></i><i style="background:#c9ccd1"></i></span><span data-i18n="map.themes.carbon">Carbon</span></button><button type="button" data-tmsel="swiss" aria-pressed="false"><span class="tm-sw"><i style="background:#fbfbf9"></i><i style="background:#e4002b"></i><i style="background:#111111"></i></span><span data-i18n="map.themes.swiss">Swiss minimal</span></button></div>
-      <div class="browser tm-stage">
-        <div class="browser-bar"><i></i><i></i><i></i><span>Replay</span></div>
-          <img class="tm" data-tm="neon" src="assets/screens/theme-neon-en.png" data-screen="theme-neon" data-no-iso alt="Replay in the Neon theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.neon">
-          <img class="tm" data-tm="carbon" src="assets/screens/theme-carbon-en.png" data-screen="theme-carbon" data-no-iso alt="Replay in the Carbon theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.carbon">
-          <img class="tm" data-tm="swiss" src="assets/screens/theme-swiss-en.png" data-screen="theme-swiss" data-no-iso alt="Replay in the Swiss minimal theme" loading="lazy" width="1280" height="920" data-i18n-attr="alt:a.img.theme.swiss">
-      </div>
-      <p class="tm-desc" data-tmd="neon" data-i18n="map.themes.neon.text">Neon: night race, violet to orange glow, big digits. The default.</p>
-      <p class="tm-desc" data-tmd="carbon" data-i18n="map.themes.carbon.text">Carbon: carbon weave, brushed metal and racing red. A factory-bike feel, with no brand.</p>
-      <p class="tm-desc" data-tmd="swiss" data-i18n="map.themes.swiss.text">Swiss minimal: light, a strict grid, black and white and a single red. Just the information, and easy to read in the sun.</p>
-      <p class="caption" data-i18n="map.themes.caption">Design mockups of the Replay screen. Real screenshots will replace them once the themes ship.</p>
+    <div class="site-themes tracks-next glass reveal">
+      <div class="tn-head"><span class="label soon" data-i18n="th.kicker">Themes</span><h3 data-i18n="th.title">Eight moods. Pick yours.</h3></div>
+      <p class="themes-lede" data-i18n="th.lede">Aurora is the default. Pick a theme: this page changes now, and the online demo opens with the same theme.</p>
+      <div class="th-pick" role="group" aria-label="Theme" data-i18n-attr="aria-label:a.themes"><button type="button" data-theme-pick="aurora" aria-pressed="true"><span class="th-sw" style="--c1:#7b5cff;--c2:#ff5c8a;--c3:#2fd4c4"></span><span data-i18n="th.aurora">Aurora</span></button><button type="button" data-theme-pick="boreale" aria-pressed="false"><span class="th-sw" style="--c1:#1fd18b;--c2:#2f7bff;--c3:#7df9ff"></span><span data-i18n="th.boreale">Boreal</span></button><button type="button" data-theme-pick="crepuscule" aria-pressed="false"><span class="th-sw" style="--c1:#ff7a3d;--c2:#ff3d7f;--c3:#ffc24d"></span><span data-i18n="th.crepuscule">Dusk</span></button><button type="button" data-theme-pick="abysses" aria-pressed="false"><span class="th-sw" style="--c1:#1640ff;--c2:#00b3c7;--c3:#5a2cff"></span><span data-i18n="th.abysses">Abyss</span></button><button type="button" data-theme-pick="aube" aria-pressed="false"><span class="th-sw" style="--c1:#b8a6ff;--c2:#ffb3c8;--c3:#9ff0e4"></span><span data-i18n="th.aube">Dawn</span></button><button type="button" data-theme-pick="graphite" aria-pressed="false"><span class="th-sw" style="--c1:#3a3a44;--c2:#5a5a66;--c3:#26262e"></span><span data-i18n="th.graphite">Graphite</span></button><button type="button" data-theme-pick="volcan" aria-pressed="false"><span class="th-sw" style="--c1:#ff3b1f;--c2:#ff8a00;--c3:#7a0f2e"></span><span data-i18n="th.volcan">Volcano</span></button><button type="button" data-theme-pick="paddock" aria-pressed="false"><span class="th-sw" style="--c1:#0f7a4f;--c2:#d6b26a;--c3:#1b4d8c"></span><span data-i18n="th.paddock">Paddock</span></button></div>
+      <p class="themes-lede" data-i18n="th.note">The app also keeps Neon, Carbon and Swiss minimal as extra themes.</p>
     </div>
   </section>
   <section id="ontrack" class="section">
@@ -302,17 +293,17 @@
         <h3 data-i18n="run.s1">Start the container</h3>
         <div class="run-pick">
           <div class="bill rtabs" role="group" aria-label="Container engine"><button type="button" data-rt="podman" aria-pressed="true">Podman</button><button type="button" data-rt="docker" aria-pressed="false">Docker</button><button type="button" data-rt="src" aria-pressed="false" data-i18n="run.tab.src">From source</button></div>
-          <div class="code" data-rtp="podman"><button class="copy" type="button">Copy</button><pre><code>podman pull ghcr.io/sbksba/kneedown:0.4
+          <div class="code" data-rtp="podman"><button class="copy" type="button">Copy</button><pre><code>podman pull ghcr.io/sbksba/kneedown:0.5
 podman run -d --name kneedown -p 8000:8000 \
   -v kneedown-data:/data -e SEED_DEMO=true \
   -e IMPORT_TOKEN=change-me-to-a-long-secret \
-  ghcr.io/sbksba/kneedown:0.4
+  ghcr.io/sbksba/kneedown:0.5
 # open http://localhost:8000</code></pre></div>
-          <div class="code" data-rtp="docker" hidden><button class="copy" type="button">Copy</button><pre><code>docker pull ghcr.io/sbksba/kneedown:0.4
+          <div class="code" data-rtp="docker" hidden><button class="copy" type="button">Copy</button><pre><code>docker pull ghcr.io/sbksba/kneedown:0.5
 docker run -d --name kneedown -p 8000:8000 \
   -v kneedown-data:/data -e SEED_DEMO=true \
   -e IMPORT_TOKEN=change-me-to-a-long-secret \
-  ghcr.io/sbksba/kneedown:0.4
+  ghcr.io/sbksba/kneedown:0.5
 # open http://localhost:8000</code></pre></div>
           <div class="code" data-rtp="src" hidden><button class="copy" type="button">Copy</button><pre><code>git clone https://github.com/sbksba/kneedown &amp;&amp; cd kneedown
 docker compose up -d --build     # or: podman compose up -d --build
@@ -334,10 +325,9 @@ docker compose up -d --build     # or: podman compose up -d --build
       </div>
     </div>
     <div class="run-notes reveal">
-      <div><h3 data-i18n="run.n.tags.t">Tags and machines</h3><p data-i18n="run.n.tags"><code>latest</code> is the newest release, <code>0.4</code> the newest 0.4.x, <code>0.4.0</code> that exact version. Pin <code>0.4</code> on a server you care about. Built for amd64 and arm64, so a Raspberry Pi 4 or 5 works too. No account is needed: the image is public.</p></div>
+      <div><h3 data-i18n="run.n.tags.t">Version</h3><p data-i18n="run.n.tags">Use <code>0.5</code> to get the 0.5 fixes. Works on a PC and on a Raspberry Pi.</p></div>
       <div><h3 data-i18n="run.n.data.t">Your data</h3><p data-i18n="run.n.data">Everything lives in the <code>kneedown-data</code> volume, mounted on <code>/data</code>. <code>SEED_DEMO=true</code> loads the demo session on first start. <code>IMPORT_TOKEN</code> turns on imports and live injection; leave it out to keep them off. All settings are in <a href="https://github.com/sbksba/kneedown/blob/main/docs/DEPLOY.md">DEPLOY.md</a>.</p></div>
       <div><h3 data-i18n="run.n.track.t">At the circuit</h3><p data-i18n="run.n.track"><code>deploy/trackside.sh</code> starts the same image on your laptop and puts an HTTPS link in front of it, so the riders' phones can reach the pit board. Cloudflare quick tunnel by default, or Tailscale Funnel. See <a href="https://github.com/sbksba/kneedown/blob/main/docs/PITS.md">PITS.md</a>.</p></div>
-      <div><h3 data-i18n="run.n.denied.t">Pull refused?</h3><p data-i18n="run.n.denied">A <code>denied</code>, <code>unauthorized</code> or login error usually comes from an old ghcr.io login saved on your machine. Run <code>podman logout ghcr.io</code> (or <code>docker logout ghcr.io</code>) and pull again.</p></div>
     </div>
     <div class="chevrons" aria-hidden="true"></div>
   </section>
@@ -351,8 +341,7 @@ docker compose up -d --build     # or: podman compose up -d --build
     </header>
     <div class="road">
     <div class="road-col">
-      <p class="road-v"><span class="mono">v0.5.0</span><span class="label road-done" data-i18n="road.st.done">Released</span></p>
-      <h3 data-i18n="road.v5.title">Compare and improve</h3>
+      <button type="button" class="road-pick" aria-pressed="false"><span class="road-v"><span class="mono">v0.5.0</span><span class="label road-done" data-i18n="road.st.done">Released</span></span><span class="road-t" data-i18n="road.v5.title">Compare and improve</span></button>
       <ul>
         <li data-i18n="road.v5.i1">Goal of the day, with a progress bar on the phone and at the pits</li>
         <li data-i18n="road.v5.i2">Best lap and consistency per circuit, session after session</li>
@@ -363,8 +352,7 @@ docker compose up -d --build     # or: podman compose up -d --build
       </ul>
     </div>
     <div class="road-col">
-      <p class="road-v"><span class="mono">v0.6.0</span><span class="label road-next" data-i18n="road.st.next">Next</span></p>
-      <h3 data-i18n="road.v6.title">Engineer analysis</h3>
+      <button type="button" class="road-pick" aria-pressed="true"><span class="road-v"><span class="mono">v0.6.0</span><span class="label road-next" data-i18n="road.st.next">Next</span></span><span class="road-t" data-i18n="road.v6.title">Engineer analysis</span></button>
       <ul>
         <li data-i18n="road.v6.i0">Import transponder results (MyLaps, AMB and other timing pages)</li>
         <li data-i18n="road.v6.i1">Named corners, with a time and a record for each</li>
@@ -375,24 +363,21 @@ docker compose up -d --build     # or: podman compose up -d --build
       </ul>
     </div>
     <div class="road-col">
-      <p class="road-v"><span class="mono">v0.7.0</span><span class="label" data-i18n="road.st.planned">Planned</span></p>
-      <h3 data-i18n="road.v7.title">Public top 100</h3>
+      <button type="button" class="road-pick" aria-pressed="false"><span class="road-v"><span class="mono">v0.7.0</span><span class="label" data-i18n="road.st.planned">Planned</span></span><span class="road-t" data-i18n="road.v7.title">Public top 100</span></button>
       <ul>
         <li data-i18n="road.v7.i1">Certified laps: signed on the rider's device, confirmed by an organiser's pit board or a transponder time</li>
         <li data-i18n="road.v7.i2">Top 100 per circuit, with no account</li>
       </ul>
     </div>
     <div class="road-col">
-      <p class="road-v"><span class="mono">v0.8.0</span><span class="label" data-i18n="road.st.planned">Planned</span></p>
-      <h3 data-i18n="road.v8.title">Teams and clubs</h3>
+      <button type="button" class="road-pick" aria-pressed="false"><span class="road-v"><span class="mono">v0.8.0</span><span class="label" data-i18n="road.st.planned">Planned</span></span><span class="road-t" data-i18n="road.v8.title">Teams and clubs</span></button>
       <ul>
         <li data-i18n="road.v8.i1">A team or club account that runs several pit stands, one per group riding</li>
         <li data-i18n="road.v8.i2">Riders, sessions and PDF reports of every stand in one place</li>
       </ul>
     </div>
     <div class="road-col">
-      <p class="road-v"><span class="label" data-i18n="road.st.later">Later</span></p>
-      <h3 data-i18n="road.later.title">Store apps and hardware</h3>
+      <button type="button" class="road-pick" aria-pressed="false"><span class="road-v"><span class="label" data-i18n="road.st.later">Later</span></span><span class="road-t" data-i18n="road.later.title">Store apps and hardware</span></button>
       <ul>
         <li data-i18n="road.later.i1">Android and Apple apps in the stores (Tauri), GPS in the background</li>
         <li data-i18n="road.later.i2">Crash detection, with an alert to the pits</li>
