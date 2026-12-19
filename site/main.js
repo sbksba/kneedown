@@ -429,14 +429,30 @@
     setLab(); langHooks.push(setLab);
   })();
 
-  /* ---------- app theme preview (Neon / Carbon / Swiss minimal mockups) ---------- */
+  /* ---------- site theme: Aurora and 7 variants. Shared with the app in localStorage "kneedown.theme".
+     Unknown values (also the app-only neon, carbon, swiss) show as Aurora. Write the key only on a pick. ---------- */
   (() => {
-    const box = $(".themes"); if (!box) return;
-    $$("[data-tmsel]").forEach((b) => b.addEventListener("click", () => {
-      box.dataset.tmshow = b.dataset.tmsel;
-      $$("[data-tmsel]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const THEMES = ["aurora", "boreale", "crepuscule", "abysses", "aube", "graphite", "volcan", "paddock"];
+    const root = document.documentElement, meta = $('meta[name="theme-color"]');
+    const apply = (id) => {
+      if (id === "aurora") delete root.dataset.theme; else root.dataset.theme = id;
+      $$("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === id)));
+      if (meta) meta.content = getComputedStyle(root).getPropertyValue("--bg").trim();
+    };
+    let cur = "aurora";
+    try { const v = localStorage.getItem("kneedown.theme"); if (THEMES.includes(v)) cur = v; } catch (e) {}
+    apply(cur);
+    $$("[data-theme-pick]").forEach((b) => b.addEventListener("click", () => {
+      apply(b.dataset.themePick);
+      try { localStorage.setItem("kneedown.theme", b.dataset.themePick); } catch (e) {}
     }));
   })();
+
+  /* ---------- roadmap: hover, focus or click a version to show its list ---------- */
+  $$(".road-pick").forEach((b) => {
+    const show = () => $$(".road-pick").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    ["click", "mouseenter", "focus"].forEach((ev) => b.addEventListener(ev, show));
+  });
 
   /* ---------- screenshot tabs, 2D/ISO and language variants + tilt ---------- */
   // Screens come from docs/screens/<view>[-iso]-<lang>.png. List here the views that have an -iso variant.

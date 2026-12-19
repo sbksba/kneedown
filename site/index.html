@@ -6,7 +6,7 @@
 <title>Kneedown: race pace analysis for motorcycle racing, in Rust</title>
 <meta name="claude:search" content="Dark violet, red and orange landing page for an open-source race pace analysis app for motorcycle racing. A tilted neon circuit map shows riders lapping with sectors coloured by the fastest rider, a big lap time readout and a timing tower, followed by features, screenshots, a live data flow diagram, a typing terminal and setup steps. A product showcase or portfolio site.">
 <meta name="description" content="Follow MotoGP like a race engineer, and get the same engineer's tools for your own track days: lap times, front and rear tyres, drop-off per lap, and a live circuit map. Open source, in Rust, one container.">
-<meta name="theme-color" content="#0b0612">
+<meta name="theme-color" content="#120b24">
 <!-- The app's name, in one place: main.js writes it into every [data-app-name] and into the title. -->
 <meta name="app-name" content="Kneedown">
 <!-- Set this to your repository URL. On *.github.io it is worked out from the address. -->
@@ -15,11 +15,13 @@
 <meta property="og:description" content="Follow MotoGP like a race engineer. Then use the same tools on your own track days.">
 <meta property="og:image" content="assets/screens/live-en.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plus-jakarta-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{var t=localStorage.getItem("kneedown.theme");if(/^(boreale|crepuscule|abysses|aube|graphite|volcan|paddock)$/.test(t))document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="page-home">
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="progress" aria-hidden="true"><span></span></div>
 
 <header class="nav">
@@ -160,6 +162,17 @@
     <p class="caption reveal" data-i18n="td.caption">Screenshot taken with a synthetic GPX file, not a real ride.</p>
   </section>
 
+  <!-- THEMES -->
+  <section id="themes" class="section site-themes reveal">
+    <header class="sec-head">
+      <p class="kicker label" data-i18n="th.kicker">Themes</p>
+      <h2 data-i18n="th.title">Eight moods. Pick yours.</h2>
+      <p data-i18n="th.lede">Aurora is the default. Pick a theme: this page changes now, and the online demo opens with the same theme.</p>
+    </header>
+    <div class="th-pick" role="group" aria-label="Theme" data-i18n-attr="aria-label:a.themes"><button type="button" data-theme-pick="aurora" aria-pressed="true"><span class="th-sw" style="--c1:#7b5cff;--c2:#ff5c8a;--c3:#2fd4c4"></span><span data-i18n="th.aurora">Aurora</span></button><button type="button" data-theme-pick="boreale" aria-pressed="false"><span class="th-sw" style="--c1:#1fd18b;--c2:#2f7bff;--c3:#7df9ff"></span><span data-i18n="th.boreale">Boreal</span></button><button type="button" data-theme-pick="crepuscule" aria-pressed="false"><span class="th-sw" style="--c1:#ff7a3d;--c2:#ff3d7f;--c3:#ffc24d"></span><span data-i18n="th.crepuscule">Dusk</span></button><button type="button" data-theme-pick="abysses" aria-pressed="false"><span class="th-sw" style="--c1:#1640ff;--c2:#00b3c7;--c3:#5a2cff"></span><span data-i18n="th.abysses">Abyss</span></button><button type="button" data-theme-pick="aube" aria-pressed="false"><span class="th-sw" style="--c1:#b8a6ff;--c2:#ffb3c8;--c3:#9ff0e4"></span><span data-i18n="th.aube">Dawn</span></button><button type="button" data-theme-pick="graphite" aria-pressed="false"><span class="th-sw" style="--c1:#3a3a44;--c2:#5a5a66;--c3:#26262e"></span><span data-i18n="th.graphite">Graphite</span></button><button type="button" data-theme-pick="volcan" aria-pressed="false"><span class="th-sw" style="--c1:#ff3b1f;--c2:#ff8a00;--c3:#7a0f2e"></span><span data-i18n="th.volcan">Volcano</span></button><button type="button" data-theme-pick="paddock" aria-pressed="false"><span class="th-sw" style="--c1:#0f7a4f;--c2:#d6b26a;--c3:#1b4d8c"></span><span data-i18n="th.paddock">Paddock</span></button></div>
+    <p class="caption" data-i18n="th.note">The app also keeps Neon, Carbon and Swiss minimal as extra themes.</p>
+  </section>
+
   <!-- PLATFORMS -->
   <section id="apps" class="section platforms reveal">
     <header class="sec-head">
@@ -223,7 +236,7 @@
     <h2 data-i18n="run.title">Up in one command, from the ready-made image.</h2>
     <div class="code"><button class="copy" type="button">Copy</button><pre><code>podman run -d --name kneedown -p 8000:8000 \
   -v kneedown-data:/data -e SEED_DEMO=true \
-  ghcr.io/sbksba/kneedown:0.4
+  ghcr.io/sbksba/kneedown:0.5
 # same options with docker run, then open http://localhost:8000</code></pre></div>
     <div class="cta">
       <a class="btn btn-primary" href="engineers.html#run"><span data-i18n="run.guide">Full setup guide</span> <span class="chev" aria-hidden="true">›</span></a>
